@@ -1,0 +1,17 @@
+.env
+.env.*
+*.key
+*.pem
+*.p12
+*service*key*
+*service_role*
+_publicar/
+*.exe
+*.app/
+*.dmg
+*.zip
+*.lcx
+dist/
+build/
+.DS_Store
+Thumbs.db
