@@ -129,7 +129,7 @@ func (c *Client) ChaveApp(ctx context.Context, token, app string) (string, error
 
 // BaixarLCX baixa apps/<app>.lcx do Storage autenticado usando o token do usuário.
 func (c *Client) BaixarLCX(ctx context.Context, token, app, versao string, prog func(baixado, total int64)) ([]byte, error) {
-	obj := fmt.Sprintf("%s/apps/%s.lcx", config.StorageBucket, app)
+	obj := fmt.Sprintf("%s/%s.lcx", config.StorageBucket, app)
 	u := c.base + "/storage/v1/object/authenticated/" + obj
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	req.Header.Set("apikey", c.anon)

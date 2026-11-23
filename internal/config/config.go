@@ -4,8 +4,8 @@ package config
 // Projeto Supabase (a anon key é pública por design — protegida por RLS no banco).
 const (
 	SupabaseURL     = "https://cucwzueinzfgaybzsccr.supabase.co"
-	SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1Y3d6dWVpbnpmZ2F5YnpzY2NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDI2NzMsImV4cCI6MjExMDIxODY3M30.3zuGe6e0r9rJtF_8zHq7w1tQ9a5v3u8yZ9Yw0xqkqkk"
-	StorageBucket   = "sistemas"
+	SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1Y3d6dWVpbnpmZ2F5YnpzY2NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDI2NzMsImV4cCI6MjExMDIxODY3M30.KMVxTNIeIeJFvHwRnYCoPraeK2NHq8Aox-J0qKqasA8"
+	StorageBucket   = "apps"
 	LauncherBucket  = "launcher"
 )
 
