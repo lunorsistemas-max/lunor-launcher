@@ -71,16 +71,45 @@ func main() {
 }
 
 func verificarUpdate(cli *supa.Client) {
-	time.Sleep(4 * time.Second)
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	rel, err := update.Verificar(ctx, cli)
-	if err != nil || rel == nil {
-		return
+	// verifica ao abrir e depois de tempos em tempos (atualização automática)
+	aplicar := func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		rel, err := update.Verificar(ctx, cli)
+		if err != nil || rel == nil {
+			return
+		}
+		log.Printf("atualização %s disponível", rel.Versao)
+		if globalSrv != nil {
+			globalSrv.DefinirAtualizacao("baixando")
+		}
+		novo, err := update.Baixar(ctx, rel, update.DirDoExecutavel())
+		if err != nil {
+			// fail-closed: sem assinatura válida (ou chave não configurada), não aplica.
+			log.Printf("update não aplicado: %v", err)
+			if globalSrv != nil {
+				globalSrv.DefinirAtualizacao("")
+			}
+			return
+		}
+		if globalSrv != nil {
+			globalSrv.DefinirAtualizacao("pronto")
+		}
+		time.Sleep(1 * time.Second)
+		if err := update.Aplicar(novo); err != nil {
+			log.Printf("falha ao aplicar update: %v", err)
+			if globalSrv != nil {
+				globalSrv.DefinirAtualizacao("")
+			}
+		}
 	}
-	// Há versão nova. O download exige assinatura ed25519 válida; se a chave
-	// pública ainda não foi configurada, Baixar recusa e nada é aplicado.
-	log.Printf("atualização %s disponível", rel.Versao)
+	time.Sleep(4 * time.Second)
+	aplicar()
+	tick := time.NewTicker(6 * time.Hour)
+	defer tick.Stop()
+	for range tick.C {
+		aplicar()
+	}
 }
 
 func ociosoLoop(httpSrv *http.Server) {

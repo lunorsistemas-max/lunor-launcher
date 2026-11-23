@@ -469,6 +469,13 @@ func (s *Server) OciosoDesde() time.Duration {
 
 func (s *Server) AnexarAppServer(a *appServer) { s.appSrv = a }
 
+// DefinirAtualizacao informa a fase do auto-update do launcher ("", "baixando", "pronto").
+func (s *Server) DefinirAtualizacao(fase string) {
+	s.mu.Lock()
+	s.atualizac = fase
+	s.mu.Unlock()
+}
+
 // Carregar lê do disco o que já está instalado (no arranque).
 func (s *Server) Carregar() {
 	base, err := paths.DadosLunor()

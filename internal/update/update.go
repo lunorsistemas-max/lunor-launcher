@@ -16,6 +16,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -134,4 +135,42 @@ func Baixar(ctx context.Context, rel *supa.Release, destDir string) (string, err
 		return "", err
 	}
 	return nome, nil
+}
+
+// Aplicar troca o executável atual pelo novo (já verificado) e reinicia.
+// Faz a troca no mesmo volume (rename atômico) e relança o processo.
+func Aplicar(novoPath string) error {
+	atual, err := os.Executable()
+	if err != nil {
+		return err
+	}
+	atual, _ = filepath.EvalSymlinks(atual)
+	velho := atual + ".old"
+	_ = os.Remove(velho)
+	// move o em execução para o lado (permitido em Windows/macOS/Linux)
+	if err := os.Rename(atual, velho); err != nil {
+		return err
+	}
+	if err := os.Rename(novoPath, atual); err != nil {
+		// tenta desfazer
+		_ = os.Rename(velho, atual)
+		return err
+	}
+	_ = os.Chmod(atual, 0o755)
+	cmd := exec.Command(atual, os.Args[1:]...)
+	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	os.Exit(0)
+	return nil
+}
+
+// DirDoExecutavel devolve a pasta onde o launcher está (mesmo volume para rename).
+func DirDoExecutavel() string {
+	e, err := os.Executable()
+	if err != nil {
+		return os.TempDir()
+	}
+	return filepath.Dir(e)
 }
