@@ -509,6 +509,14 @@ const SIS = [
     lista: ["Proponente PF ou PJ, cônjuge, coobrigados e sócios", "Imóvel, matrícula, laudo e LTV", "Capacidade de pagamento e estresse", "Simulação SAC ou Price com CET", "Alçadas, formalização, carteira e alertas"],
     acesso: "<code>teste@homeequity.com.br</code> · senha <code>HomeEquity@2026</code>",
     acento: "#9EA8FF", fundo: "linear-gradient(130deg, #1206A0 0%, #0710E0 40%, #070540 100%)", glow: "rgba(90,110,255,.55)", tinta: "rgba(0,20,255,.35)", ceu: ["#1A2BFF", "#14067E", "#0A0A6E"] },
+  { id: "market", tecla: "4", marca: "MARKET", cat: "Vendas online", nome: "LUNOR Market",
+    titulo: "Sua loja online, <em>do catálogo ao Pix.</em>",
+    resumo: "Loja e vendas online da Lunor: catálogo, pedidos, clientes e pagamentos num só lugar.",
+    texto: "Monte o catálogo, receba pedidos, acompanhe clientes e receba por Pix, cartão e boleto, com relatórios e integrações.",
+    chips: ["Catálogo e estoque", "Pedidos e clientes", "Pix, cartão e boleto"],
+    lista: ["Catálogo, variações e estoque", "Carrinho, checkout e pedidos", "Clientes, cupons e campanhas", "Pagamentos: Pix, cartão e boleto", "Relatórios de vendas e integrações"],
+    acesso: "Em breve · entre na lista de espera",
+    acento: "#F7A8D8", fundo: "linear-gradient(130deg, #E6279B 0%, #7A1247 45%, #2A0940 100%)", glow: "rgba(230,39,155,.5)", tinta: "rgba(150,20,90,.4)", ceu: ["#E6279B", "#5A1150", "#2A0940"] },
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -690,6 +698,22 @@ async function baixar(id) {
   const r = await fetch(`/api/instalar?app=${id}&versao=${encodeURIComponent(c.versao || "1")}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
   if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível iniciar o download.", id); return; }
   aviso(`Baixando ${s.nome}…`, id); LOCAL[id] = Object.assign({}, LOCAL[id], { progresso: "baixando 0" }); desenharTudo(); acompanhar();
+}
+// Atualização automática dos sistemas: quando a versão publicada (CAT) ficar
+// diferente da instalada, o launcher baixa e instala sozinho — uma vez por versão.
+const autoFeito = {};
+function autoAtualizar() {
+  for (const s of SIS) {
+    const st = situacao(s);
+    if (st.tipo === "atualizar") {
+      const chave = s.id + "@" + st.versao;
+      if (!autoFeito[chave]) {
+        autoFeito[chave] = 1;
+        aviso(`Atualizando ${s.nome} para ${esc(st.versao)}…`, s.id);
+        baixar(s.id);
+      }
+    }
+  }
 }
 async function remover(id) {
   const s = SIS.find((x) => x.id === id);
@@ -1059,7 +1083,7 @@ async function estado() {
   fetch("/vivo", { cache: "no-store" }).catch(() => {}); // mantém o launcher aberto enquanto esta janela existir
   try { const r = await fetch("/api/estado", { cache: "no-store" }); const j = await r.json();
     if (j.atualizacao === "baixando" || j.atualizacao === "pronto") { mostrarAtualizacao(j.atualizacao); }
-    LOCAL = j.apps || {}; $("#ver").textContent = j.versao || ""; if (SESSAO && !menuAberto) { desenharCartoes(); const st = situacao(SIS[foco]); const b = $("#destaque .acoes .btn"); if (b && (st.tipo === "baixando" || b.dataset.baixar || b.dataset.abrir)) { const novo = document.createElement("div"); novo.innerHTML = botao(SIS[foco], true); b.replaceWith(novo.firstElementChild); } } } catch (e) {}
+    LOCAL = j.apps || {}; $("#ver").textContent = j.versao || ""; if (SESSAO) autoAtualizar(); if (SESSAO && !menuAberto) { desenharCartoes(); const st = situacao(SIS[foco]); const b = $("#destaque .acoes .btn"); if (b && (st.tipo === "baixando" || b.dataset.baixar || b.dataset.abrir)) { const novo = document.createElement("div"); novo.innerHTML = botao(SIS[foco], true); b.replaceWith(novo.firstElementChild); } } } catch (e) {}
 }
 
 // aviso em tela cheia enquanto o launcher se atualiza sozinho (ele reinicia ao terminar)
