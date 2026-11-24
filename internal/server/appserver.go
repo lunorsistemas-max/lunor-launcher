@@ -3,6 +3,7 @@ package server
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -11,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/lunorsistemas-max/lunor-launcher/internal/config"
 	"github.com/lunorsistemas-max/lunor-launcher/internal/paths"
 )
 
@@ -25,9 +27,14 @@ type appServer struct {
 }
 
 func NovoAppServer() (*appServer, error) {
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	// Porta fixa para os sistemas (origem estável => cada sistema mantém sua
+	// sessão). Cai para porta efêmera só se a fixa estiver ocupada.
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", config.PortaApps))
 	if err != nil {
-		return nil, err
+		ln, err = net.Listen("tcp", "127.0.0.1:0")
+		if err != nil {
+			return nil, err
+		}
 	}
 	a := &appServer{
 		ln:      ln,

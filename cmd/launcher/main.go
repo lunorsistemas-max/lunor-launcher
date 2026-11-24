@@ -24,12 +24,18 @@ import (
 func main() {
 	log.SetFlags(0)
 
-	// instância única + servidor na porta loopback
-	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	// Servidor na PORTA FIXA do loopback (origem estável => a sessão do Supabase
+	// persiste no navegador e o usuário loga uma vez só). Se a porta já estiver
+	// em uso, assume que o launcher já está aberto: abre a janela nele e sai
+	// (instância única).
+	baseURL := fmt.Sprintf("http://127.0.0.1:%d", config.PortaLauncher)
+	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", config.PortaLauncher))
 	if err != nil {
-		log.Fatalf("não foi possível iniciar o servidor local: %v", err)
+		perfil, _ := paths.DadosLunor()
+		perfil = filepath.Join(perfil, "perfis", "_launcher")
+		_, _ = browser.AbrirApp(baseURL+"/", perfil, 1040, 760)
+		return
 	}
-	baseURL := "http://" + ln.Addr().String()
 
 	cli := supa.New()
 	cofre := secretstore.New()

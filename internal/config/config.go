@@ -21,3 +21,11 @@ const Versao = "2.0.0"
 
 // IdleShutdown: segundos sem nenhuma janela viva antes do launcher encerrar.
 const IdleShutdownSegundos = 45
+
+// Portas fixas no loopback. Precisam ser estáveis: a sessão do Supabase é
+// guardada no localStorage do navegador, que é por origem (host+porta). Porta
+// fixa = mesma origem sempre = login uma vez só (não perde a sessão a cada abertura).
+const (
+	PortaLauncher = 47830
+	PortaApps     = 47831
+)
