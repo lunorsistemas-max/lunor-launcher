@@ -17,7 +17,7 @@ const (
 const UpdatePubKeyB64 = ""
 
 // Versão deste launcher.
-const Versao = "2.0.0"
+const Versao = "2.1.0"
 
 // IdleShutdown: segundos sem nenhuma janela viva antes do launcher encerrar.
 const IdleShutdownSegundos = 45
@@ -29,3 +29,15 @@ const (
 	PortaLauncher = 47830
 	PortaApps     = 47831
 )
+
+// AppsEmbutidos são sistemas que já vêm dentro do launcher (em web/apps/embutidos/<id>):
+// não precisam de download nem de liberação e abrem offline. Valor = versão embutida.
+var AppsEmbutidos = map[string]string{
+	"cargo3d": "1.0.0",
+}
+
+// Embutido diz se o app vem dentro do launcher e qual a versão.
+func Embutido(app string) (string, bool) {
+	v, ok := AppsEmbutidos[app]
+	return v, ok
+}

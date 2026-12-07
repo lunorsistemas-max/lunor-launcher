@@ -181,6 +181,14 @@ func (s *Server) hEstado(w http.ResponseWriter, r *http.Request) {
 		c := *v
 		cp[k] = &c
 	}
+	for id, ver := range config.AppsEmbutidos {
+		c := cp[id]
+		if c == nil {
+			c = &estadoApp{}
+			cp[id] = c
+		}
+		c.Instalado = ver
+	}
 	atz := s.atualizac
 	s.vivoEm = time.Now()
 	s.mu.Unlock()
@@ -282,18 +290,20 @@ func (s *Server) hAbrir(w http.ResponseWriter, r *http.Request) {
 		erro(w, http.StatusBadRequest, "app não informado")
 		return
 	}
-	tok := s.tokenDe(r)
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	pode, err := s.cli.PodeApp(ctx, tok, app)
-	cancel()
-	if err != nil || !pode {
-		erro(w, http.StatusForbidden, "você não tem acesso a este sistema")
-		return
-	}
-	dir, _ := paths.PastaApp(app)
-	if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
-		erro(w, http.StatusConflict, "sistema não está instalado")
-		return
+	if _, embutido := config.Embutido(app); !embutido {
+		tok := s.tokenDe(r)
+		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		pode, err := s.cli.PodeApp(ctx, tok, app)
+		cancel()
+		if err != nil || !pode {
+			erro(w, http.StatusForbidden, "você não tem acesso a este sistema")
+			return
+		}
+		dir, _ := paths.PastaApp(app)
+		if _, err := os.Stat(filepath.Join(dir, "index.html")); err != nil {
+			erro(w, http.StatusConflict, "sistema não está instalado")
+			return
+		}
 	}
 	if s.appSrv == nil {
 		erro(w, http.StatusInternalServerError, "servidor de apps indisponível")
@@ -327,6 +337,10 @@ func (s *Server) hRemover(w http.ResponseWriter, r *http.Request) {
 	app := r.URL.Query().Get("app")
 	if app == "" {
 		erro(w, http.StatusBadRequest, "app não informado")
+		return
+	}
+	if _, embutido := config.Embutido(app); embutido {
+		erro(w, http.StatusBadRequest, "este sistema vem dentro do launcher e não pode ser removido")
 		return
 	}
 	dir, err := paths.PastaApp(app)
@@ -467,7 +481,7 @@ func (s *Server) OciosoDesde() time.Duration {
 	return time.Since(s.vivoEm)
 }
 
-func (s *Server) AnexarAppServer(a *appServer) { s.appSrv = a }
+func (s *Server) AnexarAppServer(a *appServer) { a.web = s.web; s.appSrv = a }
 
 // DefinirAtualizacao informa a fase do auto-update do launcher ("", "baixando", "pronto").
 func (s *Server) DefinirAtualizacao(fase string) {

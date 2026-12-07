@@ -4,9 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"io/fs"
 	"net"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -21,6 +24,8 @@ import (
 type appServer struct {
 	ln      net.Listener
 	baseURL string
+
+	web fs.FS // front-end embutido (raiz = apps/), de onde saem os apps embutidos
 
 	mu    sync.Mutex
 	email map[string]string // app -> email da sessão atual
@@ -67,6 +72,10 @@ func (a *appServer) serve(w http.ResponseWriter, r *http.Request) {
 	rel := "index.html"
 	if len(parts) == 2 && parts[1] != "" {
 		rel = parts[1]
+	}
+	if _, ok := config.Embutido(app); ok {
+		a.serveEmbutido(w, r, app, rel)
+		return
 	}
 	dir, err := paths.PastaApp(app)
 	if err != nil {
@@ -116,4 +125,41 @@ func injetarSSO(html []byte, email string) []byte {
 		return out
 	}
 	return append(script, html...)
+}
+
+// serveEmbutido serve um app que vem dentro do binário (web/apps/embutidos/<app>).
+func (a *appServer) serveEmbutido(w http.ResponseWriter, r *http.Request, app, rel string) {
+	if a.web == nil {
+		http.NotFound(w, r)
+		return
+	}
+	limpo := path.Clean("/" + rel)[1:] // sem "..": Clean de caminho absoluto não sobe da raiz
+	if limpo == "" {
+		limpo = "index.html"
+	}
+	base := "embutidos/" + app + "/"
+	b, err := lerFS(a.web, base+limpo)
+	if err != nil {
+		b, err = lerFS(a.web, base+"index.html") // SPA fallback
+		if err != nil {
+			http.NotFound(w, r)
+			return
+		}
+		limpo = "index.html"
+	}
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Content-Type", tipoPorNome(limpo))
+	http.ServeContent(w, r, limpo, time.Time{}, bytes.NewReader(b))
+}
+
+func lerFS(f fs.FS, nome string) ([]byte, error) {
+	arq, err := f.Open(nome)
+	if err != nil {
+		return nil, err
+	}
+	defer arq.Close()
+	if st, err := arq.Stat(); err != nil || st.IsDir() {
+		return nil, fs.ErrNotExist
+	}
+	return io.ReadAll(arq)
 }

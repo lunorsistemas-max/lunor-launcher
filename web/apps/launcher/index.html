@@ -473,6 +473,8 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
       <div><span>LUNOR Finance</span><span><kbd>1</kbd></span></div>
       <div><span>LUNOR RMS</span><span><kbd>2</kbd></span></div>
       <div><span>Lunor Equality</span><span><kbd>3</kbd></span></div>
+      <div><span>LUNOR Market</span><span><kbd>4</kbd></span></div>
+      <div><span>Cargo3D</span><span><kbd>5</kbd></span></div>
       <div><span>Buscar</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
       <div><span>Próximo destaque</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
       <div><span>Fechar janelas</span><span><kbd>Esc</kbd></span></div>
@@ -517,6 +519,14 @@ const SIS = [
     lista: ["Catálogo, variações e estoque", "Carrinho, checkout e pedidos", "Clientes, cupons e campanhas", "Pagamentos: Pix, cartão e boleto", "Relatórios de vendas e integrações"],
     acesso: "Em breve · entre na lista de espera",
     acento: "#F7A8D8", fundo: "linear-gradient(130deg, #E6279B 0%, #7A1247 45%, #2A0940 100%)", glow: "rgba(230,39,155,.5)", tinta: "rgba(150,20,90,.4)", ceu: ["#E6279B", "#5A1150", "#2A0940"] },
+  { id: "cargo3d", tecla: "5", marca: "CARGO3D", cat: "Logística", nome: "Cargo3D", embutido: true,
+    titulo: "Carregamento de veículos <em>planejado em 3D.</em>",
+    resumo: "Planeja a carga do veículo em 3D, respeitando peso, fragilidade e ordem de entrega.",
+    texto: "Distribui os volumes no baú testando 16 combinações de estratégia, confere cada plano com um validador independente e mostra peso por eixo, espaço livre e a ordem de descarga.",
+    chips: ["7 tipos de veículo", "Validador independente", "Ordem de entrega"],
+    lista: ["Van, VUC, baú, truck, semirreboque e contêineres 20' e 40'", "Regras de apoio, frágeis no topo e limite de peso", "Descarga na ordem das paradas da rota", "Modos raio-x, explodido, peso, ordem e espaço livre", "Manifesto editável, importação e exportação em CSV"],
+    acesso: "Já vem dentro do launcher: abre direto, sem baixar e sem internet",
+    acento: "#6FE3C1", fundo: "linear-gradient(130deg, #0E5A55 0%, #0A2E3A 45%, #050C16 100%)", glow: "rgba(80,220,180,.42)", tinta: "rgba(20,140,120,.38)", ceu: ["#0F6B5C", "#0B3A4E", "#08243A"] },
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -668,6 +678,7 @@ function periodoTxt(p) { return p.periodo === "mes" ? "/mês" : p.periodo === "a
 
 // ------------------------------------------------------------ estado de cada app
 function situacao(s) {
+  if (s.embutido) { const E = LOCAL[s.id] || {}; return { tipo: "abrir", instalado: E.instalado || "embutido", aberto: E.aberto }; }
   const L = LOCAL[s.id] || {}, c = CAT[s.id] || {};
   const prog = L.progresso || "";
   if (prog.startsWith("baixando") || prog === "instalando") return { tipo: "baixando", pct: prog === "instalando" ? 100 : Math.max(0, +prog.split(" ")[1] || 0), instalando: prog === "instalando" };
@@ -873,7 +884,7 @@ function desenharCartoes() {
   $("#cartoes").innerHTML = vis.map((s) => {
     const st = situacao(s), ult = (log.find((l) => l.id === s.id) || {}).ts, L = LOCAL[s.id] || {};
     const estadoTxt = { trancado: "A partir de " + precoApp(), baixar: "Disponível para você", atualizar: "Atualização disponível", baixando: "Baixando…", abrir: st.aberto ? "Aberto agora" : "Instalado" }[st.tipo];
-    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
+    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado && !s.embutido ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
     const meta = st.tipo === "trancado" ? `<span>${IC.tag}Unique ${precoApp()}</span><span>${IC.cadeado}ou Personalité</span>`
       : `<span>${IC.relogio}${esc(quando(ult))}</span><span>${IC.tag}${esc(L.instalado ? "versão " + L.instalado : CAT[s.id] && CAT[s.id].versao ? "versão " + CAT[s.id].versao : "")}</span>${L.instalado ? `<span>${IC.ok}Neste computador</span>` : ""}`;
     return `<article class="cartao ${st.tipo === "trancado" ? "trancado" : ""}" style="--acento-c:${s.acento};--sombra-c:${s.glow};--tinta:${s.tinta}">
@@ -890,7 +901,7 @@ function desenharCartoes() {
   $("#resumo-sis").textContent = n ? `${n} liberado${n > 1 ? "s" : ""} para a sua conta · ${inst} instalado${inst === 1 ? "" : "s"} neste computador` : "Os sistemas estarão disponíveis em breve. Você será avisado quando o seu acesso for liberado.";
   $("#ola-sub").textContent = n ? "Escolha um sistema para começar. Tudo roda neste computador, mesmo sem internet." : "Sua conta está pronta. Os sistemas LUNOR serão liberados em breve.";
 }
-const liberadoS = (s) => liberado(s.id);
+const liberadoS = (s) => !!s.embutido || liberado(s.id);
 function desenharAtividade() {
   const log = ler("lunor_launcher_ativ", []);
   $("#ativ").innerHTML = log.slice(0, 6).map((l) => { const s = SIS.find((x) => x.id === l.id); if (!s) return "";
