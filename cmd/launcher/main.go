@@ -3,7 +3,9 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -11,6 +13,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/lunorsistemas-max/lunor-launcher/internal/aviso"
 	"github.com/lunorsistemas-max/lunor-launcher/internal/browser"
 	"github.com/lunorsistemas-max/lunor-launcher/internal/config"
 	"github.com/lunorsistemas-max/lunor-launcher/internal/paths"
@@ -21,8 +24,22 @@ import (
 	"github.com/lunorsistemas-max/lunor-launcher/web"
 )
 
+const tituloAviso = "Lunor Launcher"
+
 func main() {
-	log.SetFlags(0)
+	log.SetFlags(log.LstdFlags)
+	if f := abrirRegistro(); f != nil {
+		defer f.Close()
+	}
+	exe, _ := os.Executable()
+	log.Printf("Lunor Launcher %s iniciando (%s)", config.Versao, exe)
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("falha inesperada: %v", r)
+			aviso.Erro(tituloAviso, fmt.Sprintf("O Lunor Launcher encontrou um erro e precisou fechar.\n\n%v\n\nDetalhes em: %s", r, caminhoRegistro()))
+			os.Exit(1)
+		}
+	}()
 
 	// Servidor na PORTA FIXA do loopback (origem estável => a sessão do Supabase
 	// persiste no navegador e o usuário loga uma vez só). Se a porta já estiver
@@ -31,9 +48,25 @@ func main() {
 	baseURL := fmt.Sprintf("http://127.0.0.1:%d", config.PortaLauncher)
 	ln, err := net.Listen("tcp", fmt.Sprintf("127.0.0.1:%d", config.PortaLauncher))
 	if err != nil {
-		perfil, _ := paths.DadosLunor()
-		perfil = filepath.Join(perfil, "perfis", "_launcher")
-		_, _ = browser.AbrirApp(baseURL+"/", perfil, 1040, 760)
+		log.Printf("porta %d ocupada: %v", config.PortaLauncher, err)
+		outra := versaoEmExecucao(baseURL)
+		if outra == config.Versao {
+			// instância única: este mesmo launcher já está aberto; só mostra a janela.
+			perfil, _ := paths.DadosLunor()
+			perfil = filepath.Join(perfil, "perfis", "_launcher")
+			if _, err := browser.AbrirApp(baseURL+"/", perfil, 1040, 760); err != nil {
+				aviso.Erro(tituloAviso, "O Lunor Launcher já está aberto, mas não foi possível mostrar a janela.\n\nAbra no navegador: "+baseURL)
+			}
+			return
+		}
+		quem := "Outro programa"
+		if outra != "" {
+			quem = "Uma versão antiga do Lunor Launcher (" + outra + ")"
+		}
+		log.Printf("conflito: %s na porta %d", quem, config.PortaLauncher)
+		aviso.Erro(tituloAviso, quem+" já está aberto(a) neste computador e impede a versão "+config.Versao+" de iniciar.\n\n"+
+			"Como resolver:\n1. Feche todas as janelas do Lunor Launcher.\n2. Abra o Gerenciador de Tarefas (Ctrl+Shift+Esc).\n"+
+			"3. Encerre os processos \"Lunor Launcher\" que aparecerem.\n4. Abra este arquivo de novo.\n\nSe continuar, reinicie o computador.")
 		return
 	}
 
@@ -47,7 +80,9 @@ func main() {
 
 	appSrv, err := server.NovoAppServer()
 	if err != nil {
-		log.Fatalf("servidor de apps: %v", err)
+		log.Printf("servidor de apps: %v", err)
+		aviso.Erro(tituloAviso, "Não foi possível iniciar o Lunor Launcher (servidor dos sistemas).\n\n"+err.Error()+"\n\nDetalhes em: "+caminhoRegistro())
+		os.Exit(1)
 	}
 	srv.AnexarAppServer(appSrv)
 
@@ -66,7 +101,10 @@ func main() {
 	perfil = filepath.Join(perfil, "perfis", "_launcher")
 	_ = os.MkdirAll(perfil, 0o700)
 	if _, err := browser.AbrirApp(baseURL+"/", perfil, 1040, 760); err != nil {
-		fmt.Println("Abra o Lunor Launcher em:", baseURL)
+		log.Printf("não abriu a janela: %v", err)
+		aviso.Erro(tituloAviso, "O Lunor Launcher está rodando, mas não conseguiu abrir a janela.\n\nInstale o Google Chrome ou o Microsoft Edge, ou abra no navegador:\n"+baseURL)
+	} else {
+		log.Printf("janela aberta em %s", baseURL)
 	}
 
 	// checagem de atualização em segundo plano (assinada; fail-closed)
@@ -136,3 +174,43 @@ func ociosoLoop(httpSrv *http.Server) {
 
 // globalSrv é preenchido em main para o loop de ociosidade.
 var globalSrv *server.Server
+
+// versaoEmExecucao pergunta ao que estiver na porta do launcher qual versão é.
+// Devolve "" se não for um Lunor Launcher (ou se não responder).
+func versaoEmExecucao(baseURL string) string {
+	cli := &http.Client{Timeout: 3 * time.Second}
+	r, err := cli.Get(baseURL + "/api/estado")
+	if err != nil {
+		return ""
+	}
+	defer r.Body.Close()
+	var e struct {
+		Versao string `json:"versao"`
+	}
+	if json.NewDecoder(io.LimitReader(r.Body, 1<<16)).Decode(&e) != nil {
+		return ""
+	}
+	return e.Versao
+}
+
+func caminhoRegistro() string {
+	dir, err := paths.DadosLunor()
+	if err != nil {
+		return "launcher.log"
+	}
+	return filepath.Join(dir, "launcher.log")
+}
+
+// abrirRegistro grava o log em %LOCALAPPDATA%\Lunor\launcher.log (zera acima de 1 MB).
+func abrirRegistro() *os.File {
+	p := caminhoRegistro()
+	if st, err := os.Stat(p); err == nil && st.Size() > 1<<20 {
+		_ = os.Remove(p)
+	}
+	f, err := os.OpenFile(p, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o600)
+	if err != nil {
+		return nil
+	}
+	log.SetOutput(io.MultiWriter(os.Stderr, f))
+	return f
+}
