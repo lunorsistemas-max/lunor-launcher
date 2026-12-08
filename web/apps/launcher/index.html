@@ -424,7 +424,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
     <div class="e-arte">
       <div class="e-logo"><img src="img/icone-launcher.png" alt=""><svg aria-label="LUNOR"><use href="#lunor"/></svg></div>
       <div><h2>Seus sistemas LUNOR, <em>em um só lugar.</em></h2><p>Entre com a sua conta para acessar os sistemas liberados para você. Cada sistema é baixado separadamente e roda neste computador.</p></div>
-      <div class="e-mini"><img src="img/icone-finance.png" alt="LUNOR Finance"><img src="img/icone-rms.png" alt="LUNOR RMS"><img src="img/icone-equality.png" alt="Lunor Equality"></div>
+      <div class="e-mini"><img src="img/icone-finance.png" alt="LUNOR Finance"><img src="img/icone-rms.png" alt="LUNOR RMS"><img src="img/icone-equality.png" alt="Lunor Equality"><img src="img/icone-properties.png" alt="Lunor Properties"><img src="img/icone-logistics.png" alt="Lunor Logistics"></div>
     </div>
     <form class="e-form" id="e-form" novalidate>
       <div><h3 id="e-titulo">Entrar</h3></div>
@@ -517,13 +517,31 @@ const SIS = [
     lista: ["Catálogo, variações e estoque", "Carrinho, checkout e pedidos", "Clientes, cupons e campanhas", "Pagamentos: Pix, cartão e boleto", "Relatórios de vendas e integrações"],
     acesso: "Em breve · entre na lista de espera",
     acento: "#F7A8D8", fundo: "linear-gradient(130deg, #E6279B 0%, #7A1247 45%, #2A0940 100%)", glow: "rgba(230,39,155,.5)", tinta: "rgba(150,20,90,.4)", ceu: ["#E6279B", "#5A1150", "#2A0940"] },
+  { id: "properties", tecla: "5", marca: "PROPERTIES", cat: "Imobiliárias", nome: "Lunor Properties",
+    titulo: "A carteira inteira <em>como uma cidade viva.</em>",
+    resumo: "Sistema operacional imobiliário: carteira, leads, Match, Radar e Imóvel Vivo 3D.",
+    texto: "Cada imóvel é um prédio em 3D. Troque a lente (carteira, preço/m², procura, match), escreva o que procura em português e abra o imóvel por dentro, cômodo a cômodo.",
+    chips: ["Imóvel Vivo 3D", "Match explicável", "Pulse e Radar"],
+    lista: ["Carteira com filtros e ativos imersivos", "Imóvel Vivo: modelo 3D, planta 2D e camadas", "Match com pesos editáveis e motivos", "Radar por bairro com fonte e amostra", "Simulador de cenários, CRM e Property ID"],
+    acesso: "Já vem dentro do launcher: abre direto, sem baixar e sem internet. Dados de demonstração.",
+    acento: "#C4B5FD", fundo: "linear-gradient(130deg, #3B1D78 0%, #1E0F42 45%, #0B0518 100%)", glow: "rgba(139,92,246,.5)", tinta: "rgba(110,60,220,.38)", ceu: ["#4C2A99", "#24124F", "#160A33"] },
+  { id: "logistics", tecla: "6", marca: "LOGISTICS", cat: "Logística", nome: "Lunor Logistics",
+    titulo: "Carregamento de veículos <em>planejado em 3D.</em>",
+    resumo: "Planeja a carga do veículo em 3D, respeitando peso, fragilidade e ordem de entrega.",
+    texto: "Distribui os volumes no baú testando 16 combinações de estratégia, confere cada plano com um validador independente e mostra peso por eixo, espaço livre e a ordem de descarga.",
+    chips: ["7 tipos de veículo", "Validador independente", "Ordem de entrega"],
+    lista: ["Van, VUC, baú, truck, semirreboque e contêineres 20' e 40'", "Regras de apoio, frágeis no topo e limite de peso", "Descarga na ordem das paradas da rota", "Modos raio-x, explodido, peso, ordem e espaço livre", "Manifesto editável, importação e exportação em CSV"],
+    acesso: "Já vem dentro do launcher: abre direto, sem baixar e sem internet",
+    acento: "#A9B6F2", fundo: "linear-gradient(130deg, #1D2B7A 0%, #141D52 45%, #05060F 100%)", glow: "rgba(110,130,230,.45)", tinta: "rgba(30,45,140,.4)", ceu: ["#22318A", "#141D52", "#0A0E2E"] },
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const ler = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch (e) { return p; } };
 let AJ = ler("lunor_launcher_ajustes", { abertura: true, rotacao: true });
-let LOCAL = {};          // estado vindo do programa: instalado, aberto, progresso
+const EMBUTIDOS = { properties: { instalado: "2.0.0", url: "properties/" }, logistics: { instalado: "1.0.0", url: "logistics/" } };
+const comEmbutidos = (a) => { const o = Object.assign({}, a); for (const k in EMBUTIDOS) o[k] = Object.assign({}, o[k], { instalado: EMBUTIDOS[k].instalado }); return o; };
+let LOCAL = comEmbutidos({});          // estado vindo do programa: instalado, aberto, progresso
 let CAT = {};            // catálogo vindo do servidor: status, preço, versão de cada app
 let LIB = new Set();     // apps liberados para a conta conectada ("*" = todos)
 let PLANOS = [];         // planos de venda vindos do servidor
@@ -660,7 +678,7 @@ async function carregarAcessos() {
   if (a.error || l.error) aviso("Não foi possível atualizar a lista de acessos. Tentando de novo em instantes.");
   try { const cf = await sb.from("config").select("chave,valor"); if (cf.data) { CFG = {}; cf.data.forEach((x) => (CFG[x.chave] = x.valor)); } } catch (e) { /* config é opcional */ }
 }
-const liberado = (id) => LIB.has("*") || LIB.has(id);
+const liberado = (id) => !!EMBUTIDOS[id] || LIB.has("*") || LIB.has(id);
 const reais = (c) => (Number(c) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const planoPorId = (id) => PLANOS.find((p) => p.id === id);
 function precoApp() { const u = planoPorId("unique"); return u ? reais(u.preco_centavos) : "R$ 1.500,00"; }
@@ -688,6 +706,11 @@ async function abrir(id) {
   const s = SIS.find((x) => x.id === id); if (!s) return;
   const st = situacao(s); if (st.tipo === "baixar" || st.tipo === "atualizar") return baixar(id); if (st.tipo !== "abrir") return;
   aviso(`Abrindo ${s.nome}…`, id);
+  if (EMBUTIDOS[id]) {
+    const w = window.open(EMBUTIDOS[id].url, "lunor_" + id, "popup,width=1440,height=900");
+    if (!w) abrirLink(EMBUTIDOS[id].url);
+    const lg = ler("lunor_launcher_ativ", []); lg.unshift({ id, ts: Date.now() }); guardar("lunor_launcher_ativ", lg.slice(0, 30)); return;
+  }
   const r = await fetch(`/api/abrir?app=${id}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
   if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível abrir o sistema.", id); if (r && r.status === 403) { await carregarAcessos(); desenharTudo(); } return; }
   const log = ler("lunor_launcher_ativ", []); log.unshift({ id, ts: Date.now() }); guardar("lunor_launcher_ativ", log.slice(0, 30));
@@ -705,7 +728,7 @@ const autoFeito = {};
 function autoAtualizar() {
   for (const s of SIS) {
     const st = situacao(s);
-    if (st.tipo === "atualizar") {
+    if (st.tipo === "atualizar" && !EMBUTIDOS[s.id]) {
       const chave = s.id + "@" + st.versao;
       if (!autoFeito[chave]) {
         autoFeito[chave] = 1;
@@ -873,7 +896,7 @@ function desenharCartoes() {
   $("#cartoes").innerHTML = vis.map((s) => {
     const st = situacao(s), ult = (log.find((l) => l.id === s.id) || {}).ts, L = LOCAL[s.id] || {};
     const estadoTxt = { trancado: "A partir de " + precoApp(), baixar: "Disponível para você", atualizar: "Atualização disponível", baixando: "Baixando…", abrir: st.aberto ? "Aberto agora" : "Instalado" }[st.tipo];
-    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
+    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado && !EMBUTIDOS[s.id] ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
     const meta = st.tipo === "trancado" ? `<span>${IC.tag}Unique ${precoApp()}</span><span>${IC.cadeado}ou Personalité</span>`
       : `<span>${IC.relogio}${esc(quando(ult))}</span><span>${IC.tag}${esc(L.instalado ? "versão " + L.instalado : CAT[s.id] && CAT[s.id].versao ? "versão " + CAT[s.id].versao : "")}</span>${L.instalado ? `<span>${IC.ok}Neste computador</span>` : ""}`;
     return `<article class="cartao ${st.tipo === "trancado" ? "trancado" : ""}" style="--acento-c:${s.acento};--sombra-c:${s.glow};--tinta:${s.tinta}">
@@ -1083,7 +1106,7 @@ async function estado() {
   fetch("/vivo", { cache: "no-store" }).catch(() => {}); // mantém o launcher aberto enquanto esta janela existir
   try { const r = await fetch("/api/estado", { cache: "no-store" }); const j = await r.json();
     if (j.atualizacao === "baixando" || j.atualizacao === "pronto") { mostrarAtualizacao(j.atualizacao); }
-    LOCAL = j.apps || {}; $("#ver").textContent = j.versao || ""; if (SESSAO) autoAtualizar(); if (SESSAO && !menuAberto) { desenharCartoes(); const st = situacao(SIS[foco]); const b = $("#destaque .acoes .btn"); if (b && (st.tipo === "baixando" || b.dataset.baixar || b.dataset.abrir)) { const novo = document.createElement("div"); novo.innerHTML = botao(SIS[foco], true); b.replaceWith(novo.firstElementChild); } } } catch (e) {}
+    LOCAL = comEmbutidos(j.apps || {}); $("#ver").textContent = j.versao || ""; if (SESSAO) autoAtualizar(); if (SESSAO && !menuAberto) { desenharCartoes(); const st = situacao(SIS[foco]); const b = $("#destaque .acoes .btn"); if (b && (st.tipo === "baixando" || b.dataset.baixar || b.dataset.abrir)) { const novo = document.createElement("div"); novo.innerHTML = botao(SIS[foco], true); b.replaceWith(novo.firstElementChild); } } } catch (e) {}
 }
 
 // aviso em tela cheia enquanto o launcher se atualiza sozinho (ele reinicia ao terminar)
