@@ -424,7 +424,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
     <div class="e-arte">
       <div class="e-logo"><img src="img/icone-launcher.png" alt=""><svg aria-label="LUNOR"><use href="#lunor"/></svg></div>
       <div><h2>Seus sistemas LUNOR, <em>em um só lugar.</em></h2><p>Entre com a sua conta para acessar os sistemas liberados para você. Cada sistema é baixado separadamente e roda neste computador.</p></div>
-      <div class="e-mini"><img src="img/icone-finance.png" alt="LUNOR Finance"><img src="img/icone-rms.png" alt="LUNOR RMS"><img src="img/icone-equality.png" alt="Lunor Equality"></div>
+      <div class="e-mini"><img src="img/icone-finance.png" alt="LUNOR Finance"><img src="img/icone-rms.png" alt="LUNOR RMS"><img src="img/icone-equality.png" alt="Lunor Equality"><img src="img/icone-properties.png" alt="Lunor Properties"></div>
     </div>
     <form class="e-form" id="e-form" novalidate>
       <div><h3 id="e-titulo">Entrar</h3></div>
@@ -473,6 +473,7 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
       <div><span>LUNOR Finance</span><span><kbd>1</kbd></span></div>
       <div><span>LUNOR RMS</span><span><kbd>2</kbd></span></div>
       <div><span>Lunor Equality</span><span><kbd>3</kbd></span></div>
+      <div><span>Lunor Properties</span><span><kbd>4</kbd></span></div>
       <div><span>Buscar</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
       <div><span>Próximo destaque</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
       <div><span>Fechar janelas</span><span><kbd>Esc</kbd></span></div>
@@ -509,6 +510,14 @@ const SIS = [
     lista: ["Proponente PF ou PJ, cônjuge, coobrigados e sócios", "Imóvel, matrícula, laudo e LTV", "Capacidade de pagamento e estresse", "Simulação SAC ou Price com CET", "Alçadas, formalização, carteira e alertas"],
     acesso: "<code>teste@homeequity.com.br</code> · senha <code>HomeEquity@2026</code>",
     acento: "#9EA8FF", fundo: "linear-gradient(130deg, #1206A0 0%, #0710E0 40%, #070540 100%)", glow: "rgba(90,110,255,.55)", tinta: "rgba(0,20,255,.35)", ceu: ["#1A2BFF", "#14067E", "#0A0A6E"] },
+  { id: "properties", tecla: "4", marca: "PROPERTIES", cat: "Imobiliárias", nome: "Lunor Properties",
+    titulo: "A imobiliária inteira, <em>viva em 3D.</em>",
+    resumo: "Sistema operacional imobiliário: carteira, leads, Match, Radar e Imóvel Vivo 3D.",
+    texto: "Carteira, funil de leads, Match explicável, Radar territorial com amostra e fonte, Simulador de cenários, Property ID e o Imóvel Vivo com modelo 3D e planta interativa.",
+    chips: ["Imóvel Vivo 3D", "Match explicável", "Pulse e Radar"],
+    lista: ["Carteira com filtros e ativos imersivos", "Imóvel Vivo: modelo 3D, planta 2D e camadas", "Match com pesos editáveis e motivos", "Radar por bairro com fonte e amostra", "Simulador de cenários, CRM e Property ID"],
+    acesso: "Protótipo · dados de demonstração",
+    acento: "#C4B5FD", fundo: "linear-gradient(130deg, #3B1D78 0%, #1E0F42 45%, #0B0518 100%)", glow: "rgba(139,92,246,.5)", tinta: "rgba(110,60,220,.38)", ceu: ["#4C2A99", "#24124F", "#160A33"] },
 ];
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
