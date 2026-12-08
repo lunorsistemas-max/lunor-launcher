@@ -1,6 +1,6 @@
 # Lunor Properties — pacote do app
 
-`index.html` é o app inteiro (um arquivo, sem dependências externas).
+`index.html` + `three.min.js` (já presente no launcher) formam o app inteiro, sem internet.
 
 Para publicar no Launcher:
 1. Compactar esta pasta em ZIP e cifrar como `properties.lcx` (AES-256-GCM, mesma chave da tabela `chaves`).
