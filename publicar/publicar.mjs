@@ -17,7 +17,8 @@ const [modo, id] = process.argv.slice(2);
 if (!KEY) throw new Error("Falta o segredo SUPABASE_SERVICE_ROLE_KEY.");
 if (!["verificar", "publicar"].includes(modo) || !/^[a-z0-9-]+$/.test(id || "")) throw new Error("Uso: publicar.mjs verificar|publicar <id>");
 
-const H = { apikey: KEY, Authorization: `Bearer ${KEY}` };
+// Chave antiga (JWT "eyJ...") vai também no Authorization; a nova (sb_secret_...) só no apikey.
+const H = KEY.startsWith("eyJ") ? { apikey: KEY, Authorization: `Bearer ${KEY}` } : { apikey: KEY };
 async function sb(path, opt = {}) {
   const r = await fetch(`${URL_SB}${path}`, { ...opt, headers: { ...H, ...(opt.headers || {}) } });
   if (!r.ok) throw new Error(`${opt.method || "GET"} ${path.split("?")[0]} → ${r.status}`);
