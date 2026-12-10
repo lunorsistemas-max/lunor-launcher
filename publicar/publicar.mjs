@@ -15,6 +15,10 @@ import crypto from "node:crypto";
 const URL_SB = process.env.SUPABASE_URL || "https://cucwzueinzfgaybzsccr.supabase.co";
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const [modo, id] = process.argv.slice(2);
+// Apps que não saem como pacote .lcx (Market na Vercel; Properties/Logistics embutidos no Launcher) ficam de fora.
+{ const fs0 = await import("node:fs"); const m = `apps/${id}/lunor.json`;
+  const canal = fs0.existsSync(m) ? (JSON.parse(fs0.readFileSync(m, "utf8")).canal || "lcx") : "lcx";
+  if (canal !== "lcx") { console.log(`${id}: canal "${canal}", não é pacote .lcx; nada a ${modo}.`); process.exit(0); } }
 if (!KEY) throw new Error("Falta o segredo SUPABASE_SERVICE_ROLE_KEY.");
 if (!["verificar", "publicar", "extrair"].includes(modo) || !/^[a-z0-9-]+$/.test(id || "")) throw new Error("Uso: publicar.mjs verificar|publicar <id>");
 

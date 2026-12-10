@@ -50,3 +50,12 @@ A chave de cada app já está na tabela `chaves` do Supabase; ela nunca entra no
 | `4be15c` / `bca31c` | 1.9.0 Windows / Mac |
 | `ad908c` | "2.0.0-win" sem LEIA-ME, origem desconhecida |
 | `b6e527` | 2.0.0 (Properties 4.0 + Logistics): candidato a base do 3.0.0 |
+
+## Apps fora do canal .lcx (10/12/2026)
+| App | Origem exata | Canal |
+|---|---|---|
+| `apps/market` | código-fonte do deploy de produção Vercel `dpl_4wmF8ux88EXSnEvCKYNFu2YEczQ9` (projeto lunor-market) | `vercel` (publica pela Vercel, não pelo workflow) |
+| `apps/properties` | página extraída byte a byte do Launcher 2.0.0 real (sha256 b6e527…) | `launcher-embutido` |
+| `apps/logistics` | build Vite idêntico (15/15 arquivos) ao embutido no Launcher 2.0.0 | `launcher-embutido` |
+
+O campo `canal` no `lunor.json` faz o `publicar.mjs` ignorar esses apps.
