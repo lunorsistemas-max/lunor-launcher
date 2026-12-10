@@ -46,7 +46,7 @@ App.register({
     <div class="quick">${[['pdv', 'receipt', 'Novo pedido'], ['salao', 'table', 'Salão'], ['delivery', 'bike', 'Delivery'], ['caixa', 'cash', 'Caixa'], ['reservas', 'calendar', 'Reservas'], ['estoque', 'box', 'Estoque'], ['financeiro', 'wallet', 'Financeiro'], ['equipe', 'users', 'Equipe'], ['qualidade', 'thermo', 'Temperaturas'], ['avaliacoes', 'star', 'Avaliações'], ['chat', 'msg', 'Mensagens'], ['cadastros', 'file', 'Cadastros'], ['config', 'sliders', 'Ajustes']].filter(q => App.can(q[0])).map(([id, i, l]) => { const b = App.views[id] && App.views[id].badge ? App.views[id].badge() : 0; return `<button class="q-btn" data-go="${id}"><span class="q-ic">${ic(i)}${b ? `<em>${b}</em>` : ''}</span><span>${l}</span></button>`; }).join('')}</div>
     <div class="grid">
       <div class="c-3">${UI.kpi({ label: 'Vendas hoje', icon: 'receipt', value: fmt.k(TODAY.revenue).replace('R$ ', ''), unit: 'R$', foot: `${delta(vsYesterday)} vs ontem`, spark: TODAY.spark.revenue, color: 'var(--pos)' })}</div>
-      <div class="c-3">${UI.kpi({ label: 'Lucro operacional · mês', icon: 'wallet', value: fmt.k(TODAY.profitMonth).replace('R$ ', ''), unit: 'R$', foot: `${delta(TODAY.profitMonth / TODAY.profitPrev - 1)} vs mês anterior`, spark: [70, 74, 72, 79, 81, 84, 83, 88, 90, 93, 94, 96], color: 'var(--pos)' })}</div>
+      <div class="c-3">${UI.kpi({ label: 'Lucro operacional · mês', icon: 'wallet', value: fmt.k(TODAY.profitMonth).replace('R$ ', ''), unit: 'R$', foot: `${delta(TODAY.profitMonth / TODAY.profitPrev - 1)} vs mês anterior`, spark: window.__LUNOR_MARCA__ ? TODAY.spark.revenue : [70, 74, 72, 79, 81, 84, 83, 88, 90, 93, 94, 96], color: 'var(--pos)' })}</div>
       <div class="c-3">${UI.kpi({ label: 'CMV real', icon: 'percent', value: fmt.pct(TODAY.cmv), foot: `meta ${fmt.pct(CONFIG.targetCMV, 0)} · <span class="warn">+${fmt.pct(TODAY.cmv - CONFIG.targetCMV)}</span>`, spark: TODAY.spark.cmv, color: 'var(--warn)' })}</div>
       <div class="c-3">${UI.kpi({ label: 'Ticket médio', icon: 'users', value: fmt.brl(TODAY.ticket).replace('R$ ', ''), unit: 'R$', foot: `${TODAY.covers} couverts · ${TODAY.orders} pedidos`, spark: TODAY.spark.ticket, color: 'var(--info)' })}</div>
 
@@ -426,8 +426,8 @@ Object.assign(App.actions, {
           // um evento atualiza todas as áreas: caixa, estoque teórico, indicadores e CRM
           TODAY.revenue += t.total; TODAY.orders++;
           App.pos.lines.forEach(l => { const p = PRODUCTS.find(x => x.id === l.pid); p.sold += l.q; });
-          if (App.pos.lines.some(l => l.pid === 'p6')) { const i = INVENTORY.find(x => x.id === 'i3'); i.theo = +(i.theo - .3).toFixed(1); i.qty = +(i.qty - .3).toFixed(1); }
-          if (App.pos.lines.some(l => l.pid === 'p5')) { const i = INVENTORY.find(x => x.id === 'i1'); i.qty = +(i.qty - .35).toFixed(2); }
+          // baixa real dos insumos pela ficha técnica de cada produto (uma vez por pagamento)
+          try { if (window.Fichas) Fichas.baixarVenda('pdv:' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), App.pos.lines.map(l => ({ pid: l.pid, q: l.q })), App.user().name); } catch (e) { console.error('baixa', e); }
           feed('cash', `Pagamento ${fmt.brl(t.total)} · ${method}`);
           App.closeOverlay();
           App.toast('Pagamento aprovado', `${fmt.brl(t.total)} · NFC-e emitida · estoque, caixa e indicadores atualizados`, 'pos', 'check');

@@ -79,8 +79,8 @@
     };
     // sem dados ainda, alguns gráficos dividem 0 por 0: deixa as barras e anéis vazios em vez de valores inválidos
     const semNaN = () => { const v = document.getElementById('view'); if (!v) return; v.querySelectorAll('*').forEach(el => { for (const a of el.attributes) if (a.value.includes('NaN')) el.setAttribute(a.name, a.value.replace(/NaN/g, '0')); }); };
-    const r0 = App.render.bind(App); App.render = function (id) { const x = r0(id); setTimeout(() => { semNaN(); por(); }, 0); return x; };
-    setTimeout(por, 300);
+    void por;   // substituído pela Configuração inicial (js/onboarding.js)
+    const r0 = App.render.bind(App); App.render = function (id) { const x = r0(id); setTimeout(semNaN, 0); return x; };
   }
 
   function aplicar(m) {
@@ -121,6 +121,7 @@
     const PA = g('PAYABLES'); if (Array.isArray(PA)) for (let i = PA.length - 1; i >= 0; i--) if (/^cp\d+$/.test(PA[i].id)) PA.splice(i, 1);   // contas de exemplo
     const TD = g('TODAY'); if (TD && TD.spark) Object.values(TD.spark).forEach(a => { if (Array.isArray(a)) a.fill(0); });
     const RV = g('REVIEWS'); if (Array.isArray(RV)) for (let i = RV.length - 1; i >= 0; i--) if (!/^ro-/.test(RV[i].id)) RV.splice(i, 1);   // só avaliações reais da loja
+    const FC = g('FORECAST'); if (Array.isArray(FC)) FC.forEach(f => { ['real', 'f', 'lo', 'hi'].forEach(k => { if (typeof f[k] === 'number') f[k] = 0; }); });
     const RS = g('RESERVATIONS'); if (Array.isArray(RS)) for (let i = RS.length - 1; i >= 0; i--) if (!/^r\d{10,}$/.test(RS[i].id)) RS.splice(i, 1);
   }
   // equipe da casa (aplicada uma vez por versão): usuários com PIN + colaboradores; não apaga quem o dono já cadastrou
@@ -157,7 +158,18 @@
     const feito = +(localStorage.getItem(flag + ':v') || (localStorage.getItem(flag) ? 1 : 0));
     // zera na primeira abertura ou quando a Lunor publica uma nova base inicial (antes de a casa começar a usar)
     if (!m.zerado || feito >= versao) return;
-    try { localStorage.removeItem('lunor-os-data-v1:' + m.marca); } catch (e) { }
+    // BACKUP antes de zerar: guarda o retrato anterior neste aparelho (recuperável com LunorReset.restaurar())
+    try {
+      const ant = localStorage.getItem('lunor-os-data-v1:' + m.marca);
+      if (ant) localStorage.setItem('lunor-backup-' + m.marca, JSON.stringify({ em: new Date().toISOString(), deVersao: feito, dados: ant }));
+    } catch (e) { /* sem espaço: segue sem backup local; o servidor da casa mantém o histórico de operações */ }
+    try {
+      localStorage.removeItem('lunor-os-data-v1:' + m.marca);
+      // equipe e horários da casa voltam a ser aplicados sobre a base zerada; servidor da casa recebe a base nova
+      localStorage.removeItem('lunor-equipe-' + m.marca + ':v'); localStorage.removeItem('lunor-horarios-' + m.marca + ':v');
+      localStorage.setItem('lunor-reset-pendente:' + m.marca, String(versao));
+      localStorage.removeItem('lunor-os');   // sessão anterior (usuário/cargo) não vale mais
+    } catch (e) { }
     const o = Store.objs();   // o espaço desta empresa ainda está vazio: os dados de demonstração não entram
     Object.keys(o).forEach(k => {
       const v = o[k];
@@ -183,6 +195,8 @@
       } catch (e) { }
     }
     if (typeof ORDER_SEQ !== 'undefined') ORDER_SEQ = 1000;
+    Object.assign(CONFIG, { onboarding: { ativo: true, iniciadoEm: new Date().toISOString(), tocadas: {}, dispensadas: {}, confirmadas: {} }, empresa: {}, financeiro: undefined, operacao: undefined, estoqueCfg: undefined });
+    delete CONFIG.financeiro; delete CONFIG.operacao; delete CONFIG.estoqueCfg;
     try { localStorage.setItem(flag, String(Date.now())); localStorage.setItem(flag + ':v', String(versao)); localStorage.removeItem('lunor-rmsorder-lider'); } catch (e) { }
   }
 
@@ -207,5 +221,13 @@
       if (f) { const dono = USERS.find(u => u.role === 'dono' && u.active !== false); if (dono) { App.state.userId = dono.id; App.state.role = dono.role; App.save(); App.markActive(true); App.applyRole(true); } } }   // entrou pelo modo admin: abre como dono
     botaoTroca(extras, extra ? extra.marca : '');
     if (m) cartaoConfigurar(m);
+    if (m && m.zerado) { try { const r = localStorage.getItem('lunor-reset-pendente:' + m.marca); if (r && typeof Sync !== 'undefined') Sync.resetPendente = m.marca; } catch (e) { } }
+    try { window.LunorOnboarding && LunorOnboarding.iniciar(); } catch (e) { console.error('onboarding', e); }
   })();
+  // recuperação do retrato anterior ao reset (uso do suporte): LunorReset.backup() / LunorReset.restaurar()
+  window.LunorReset = {
+    backup() { const m = window.__LUNOR_MARCA__; if (!m) return null; const b = ler('lunor-backup-' + m.marca); return b ? { em: b.em, deVersao: b.deVersao, tamanho: (b.dados || '').length } : null; },
+    restaurar() { const m = window.__LUNOR_MARCA__; if (!m) return false; const b = ler('lunor-backup-' + m.marca); if (!b || !b.dados) return false;
+      try { localStorage.setItem('lunor-os-data-v1:' + m.marca, b.dados); localStorage.removeItem('lunor-reset-pendente:' + m.marca); } catch (e) { return false; } location.reload(); return true; },
+  };
 })();

@@ -1,10 +1,9 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-theme="dark">
 <head>
-<title>Lunor RMS</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-
+<title>LUNOR OS — Restaurante</title>
 <meta name="theme-color" content="#08090c">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,8 +16,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="/_lunor/fontes.css" rel="stylesheet">
 <link rel="stylesheet" href="css/app.css?v=15">
-
-
+</head>
+<body data-mood="calm">
 
 <!-- Filtro de refração "liquid glass" (Chromium aplica no backdrop; demais navegadores caem no blur normal) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -35,7 +34,7 @@
   <div class="grain"></div>
 </div>
 
-
+<header class="topbar">
   <div class="tb-left">
     <button class="brand" data-go="hoje" title="Início">
       <span class="brand-mark"><i></i></span>
@@ -57,7 +56,7 @@
       <span data-i="chevDown"></span>
     </button>
   </div>
-
+</header>
 
 <main id="view" class="view" tabindex="-1"></main>
 
@@ -71,28 +70,29 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
-<script src="js/icons.js?v=34"></script>
-<script src="js/data.js?v=34"></script>
-<script src="js/core.js?v=34"></script>
-<script src="js/charts.js?v=34"></script>
-<script src="js/views-ops.js?v=34"></script>
-<script src="js/views-supply.js?v=34"></script>
-<script src="js/views-finance.js?v=34"></script>
-<script src="js/views-growth.js?v=34"></script>
-<script src="js/views-intel.js?v=34"></script>
-<script src="js/views-more.js?v=34"></script>
-<script src="js/views-atividades.js?v=34"></script>
-<script src="js/views-admin.js?v=34"></script>
-<script src="js/views-notas.js?v=34"></script>
-<script src="js/sync-core.js?v=34"></script>
-<script src="js/store.js?v=34"></script>
-<script src="js/sync.js?v=34"></script>
-<script src="js/banco.js?v=34"></script>
-<script src="js/vendor-qrcode.js?v=34"></script>
-<script src="js/delivery.js?v=34"></script>
-<script src="js/rmsorder.js?v=34"></script>
-<script src="js/marca.js?v=34"></script>
-<script>(function(){function v(){fetch("/vivo",{cache:"no-store"}).catch(function(){});}v();setInterval(v,10000);})();</script>
-
-
-</body></html>
+<script src="js/icons.js?v=35"></script>
+<script src="js/data.js?v=35"></script>
+<script src="js/core.js?v=35"></script>
+<script src="js/charts.js?v=35"></script>
+<script src="js/views-ops.js?v=35"></script>
+<script src="js/views-supply.js?v=35"></script>
+<script src="js/views-finance.js?v=35"></script>
+<script src="js/views-growth.js?v=35"></script>
+<script src="js/views-intel.js?v=35"></script>
+<script src="js/views-more.js?v=35"></script>
+<script src="js/views-atividades.js?v=35"></script>
+<script src="js/views-admin.js?v=35"></script>
+<script src="js/views-notas.js?v=35"></script>
+<script src="js/fichas.js?v=35"></script>
+<script src="js/sync-core.js?v=35"></script>
+<script src="js/store.js?v=35"></script>
+<script src="js/sync.js?v=35"></script>
+<script src="js/banco.js?v=35"></script>
+<script src="js/vendor-qrcode.js?v=35"></script>
+<script src="js/delivery.js?v=35"></script>
+<script src="js/rmsorder.js?v=35"></script>
+<script src="js/importar-ia.js?v=35"></script>
+<script src="js/onboarding.js?v=35"></script>
+<script src="js/marca.js?v=35"></script>
+<script>(function(){function v(){fetch("/vivo",{cache:"no-store"}).catch(function(){});}v();setInterval(v,10000);})();</script></body>
+</html>

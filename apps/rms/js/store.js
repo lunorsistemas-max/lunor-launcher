@@ -18,6 +18,8 @@ const Store = (function () {
     NOTAS: typeof NOTAS !== 'undefined' ? NOTAS : [], STOCK_MOVES: typeof STOCK_MOVES !== 'undefined' ? STOCK_MOVES : [], COST_HISTORY: typeof COST_HISTORY !== 'undefined' ? COST_HISTORY : [],
     // Central de Delivery (configurações por unidade, adicionais e permissões)
     DLV: typeof DLV !== 'undefined' ? DLV : {},
+    // Fichas técnicas e registro de importações inteligentes
+    FICHAS: typeof FICHAS !== 'undefined' ? FICHAS : [], IMPORTACOES: typeof IMPORTACOES !== 'undefined' ? IMPORTACOES : [],
   });
   /* Sistema próprio, sem marketplace: remove o iFood de dados salvos por versões anteriores.
      Roda a cada carregamento e não faz nada quando já não há referências. */
@@ -67,7 +69,7 @@ const Store = (function () {
       const o = objs();
       // a fila da cozinha antiga não volta; o histórico de delivery é mantido (relatórios e pedidos em aberto)
       Object.keys(o).forEach(k => { if (s.data[k] == null) return; if (stale && k === 'ORDERS') return; fill(o[k], s.data[k]); });
-      if (s.seq) ORDER_SEQ = Math.max(ORDER_SEQ, s.seq);
+      if (s.seq) ORDER_SEQ = window.__LUNOR_MARCA__ && window.__LUNOR_MARCA__.zerado ? s.seq : Math.max(ORDER_SEQ, s.seq);   // empresa real: numeração própria, não a da demonstração
       semIfood(o);
       return true;
     },

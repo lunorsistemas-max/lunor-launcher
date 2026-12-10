@@ -117,16 +117,16 @@ App.register({
     const acc = counted.length ? 1 - counted.reduce((s, i) => s + Math.abs(i.theo - i.phys) / Math.max(i.theo, .01), 0) / counted.length : 1;
     const cost = canSeeCost();
     return `${UI.head({
-      eyebrow: `${ic('box')} ${INVENTORY.length} insumos monitorados · baixa automática por ficha técnica`,
+      eyebrow: `${ic('box')} ${INVENTORY.length} insumos monitorados · ${typeof FICHAS !== 'undefined' ? FICHAS.length : 0} fichas técnicas · baixa automática por ficha na venda concluída`,
       title: 'Estoque <em>vivo</em>',
       sub: 'Cada venda baixa o estoque teórico. A contagem guiada compara com o físico e transforma divergência em tarefa.',
-      actions: `${typeof notaDono === 'function' && notaDono() ? `<button class="btn" data-go="notas">${ic('scan')} Leitura de notas</button>` : ''}<button class="btn" data-action="lossReg">${ic('alert')} Registrar perda</button><button class="btn" data-action="receive">${ic('truck')} Recebimento</button><button class="btn primary" data-action="countGuided">${ic('scan')} Contagem guiada</button>${UI.newBtn('insumos', 'Insumo')}`,
+      actions: `${UI.canEdit('insumos') ? `<button class="btn primary" data-action="iaInsumos">${ic('sparkles')} Cadastro inteligente</button><button class="btn" data-action="fichasAbrir">${ic('book')} Fichas técnicas</button>` : ''}${typeof notaDono === 'function' && notaDono() ? `<button class="btn" data-go="notas">${ic('scan')} Leitura de notas</button>` : ''}<button class="btn" data-action="lossReg">${ic('alert')} Registrar perda</button><button class="btn" data-action="receive">${ic('truck')} Recebimento</button><button class="btn" data-action="countGuided">${ic('scan')} Contagem guiada</button>${UI.newBtn('insumos', 'Insumo')}`,
     })}
     <div class="grid">
       ${cost ? `<div class="c-3">${UI.kpi({ label: 'Valor em estoque', icon: 'wallet', value: fmt.k(value).replace('R$ ', ''), unit: 'R$', foot: 'custo médio ponderado' })}</div>` : ''}
       <div class="c-3">${UI.kpi({ label: 'Abaixo do mínimo', icon: 'alert', value: `<span class="${below.length ? 'neg' : ''}">${below.length}</span>`, foot: below.slice(0, 2).map(i => i.name.split(' ')[0]).join(', ') })}</div>
       <div class="c-3">${UI.kpi({ label: 'Vencendo em 3 dias', icon: 'clock', value: `<span class="${expiring.length ? 'warn' : ''}">${expiring.length}</span>`, foot: expiring.slice(0, 2).map(i => i.name.split(' ')[0]).join(', ') })}</div>
-      <div class="c-3">${UI.kpi({ label: 'Acurácia do inventário', icon: 'target', value: fmt.pct(acc, 0), foot: `${counted.length} itens contados hoje` })}</div>
+      <div class="c-3">${UI.kpi({ label: 'Acurácia do inventário', icon: 'target', value: counted.length ? fmt.pct(acc, 0) : '—', foot: `${counted.length} itens contados hoje` })}</div>
       <div class="c-12 glass card">
         <div class="card-h"><h3>${ic('layers')} Insumos</h3><span class="sub">cobertura = estoque ÷ consumo médio diário</span></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Insumo</th><th>Categoria</th><th>Nível</th><th class="r">Em estoque</th><th class="r">Cobertura</th><th class="r">Validade</th><th class="r">Teórico × físico</th>${cost ? '<th class="r">Custo un.</th>' : ''}<th>Status</th></tr></thead><tbody>

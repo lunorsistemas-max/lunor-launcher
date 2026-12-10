@@ -298,7 +298,7 @@ App.register({
   render() {
     const me = STAFF.find(s => s.name === App.user().name) || { ...STAFF[2], name: App.user().name, role: ROLES[App.state.role].name, since: '2024', train: 70, id: 'x' };
     const row = SCHEDULE.find(r => r.staff.id === me.id) || SCHEDULE[2] || { staff: me, week: Array.from({ length: 7 }, () => ({ k: 'f', label: '—' })) };
-    const mods = [['Boas-vindas e cultura', 100], ['Padrão de atendimento', 100], ['Segurança alimentar', me.train >= 60 ? 100 : 40], ['Cardápio e harmonização', me.train >= 80 ? 100 : 0], ['Recuperação de serviço', me.train >= 95 ? 100 : 0]];
+    const mods = [['Boas-vindas e cultura', 100], ['Padrão de atendimento', 100], ['Segurança alimentar', me.train >= 60 ? 100 : 40], ['Cardápio e harmonização', me.train >= 80 ? 100 : 0], ['Recuperação de serviço', me.train >= 95 ? 100 : 0]].map(([n, p]) => [n, window.__LUNOR_MARCA__ && window.__LUNOR_MARCA__.zerado ? Math.min(p, +(me.train) || 0) : p]);
     const myTasks = TASKS.filter(t => !t.done).slice(0, 3);
     return `${UI.head({
       eyebrow: `${ic('user')} ${me.role} · desde ${me.since}`,

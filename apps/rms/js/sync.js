@@ -34,11 +34,18 @@ const Sync = {
 
   async initial() {
     const r = await fetch('/api/state', { headers: this.hdr(), cache: 'no-store' }).then(r => r.json());
+    // empresa recém-zerada: a base nova deste aparelho substitui a do servidor (os dados antigos não voltam)
+    if (r.data && this.resetPendente) {
+      const data = this.snap();
+      const p = await fetch('/api/state', { method: 'PUT', headers: this.hdr(), body: JSON.stringify({ client: this.client, data, reset: true }) }).then(x => x.ok ? x.json() : null).catch(() => null);
+      if (p && p.version != null) { this.version = p.version; this.last = data; try { localStorage.removeItem('lunor-reset-pendente:' + this.resetPendente); } catch (e) { } this.resetPendente = ''; this.lastSyncAt = new Date(); return; }
+    }
     if (!r.data) {
       // servidor novo: este aparelho envia a base atual
       const data = this.snap();
       const p = await fetch('/api/state', { method: 'PUT', headers: this.hdr(), body: JSON.stringify({ client: this.client, data }) }).then(r => r.json());
       this.version = p.version; this.last = data;
+      if (this.resetPendente) { try { localStorage.removeItem('lunor-reset-pendente:' + this.resetPendente); } catch (e) { } this.resetPendente = ''; }
     } else {
       Store.applyAll(r.data); this.version = r.version; this.last = this.snap();
       Store.saveLocal(); this.refresh(true);

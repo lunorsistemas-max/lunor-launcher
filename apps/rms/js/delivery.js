@@ -271,6 +271,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     d.eventos.push({ st, em: Date.now(), por: quem(), nota: nota || '' });
     if (st === 'pronto' && d.orderId) { const o = ORDERS.find(x => x.id === d.orderId); if (o) o.status = 'pronto'; }
     if (st === 'entregue') { if (d.driver) { const dr = DRIVERS.find(x => x.name === d.driver); if (dr) { dr.status = 'disponível'; dr.today = (+dr.today || 0) + 1; } } lancar(d); }
+    if ((st === 'cancelado' || st === 'recusado') && d.baixaRef && window.Fichas) { Fichas.estornarVenda(d.baixaRef, quem()); d.baixaRef = ''; }
     if (st === 'cancelado' || st === 'recusado') {
       tirarDaCozinha(d); liberarEntregador(d);
       if (d.cupom) { const c = lc().cupons.find(x => x.codigo === d.cupom); if (c && c.usos > 0) c.usos--; }
@@ -289,6 +290,8 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     if (k && CASH.sales) CASH.sales[k] = r2((+CASH.sales[k] || 0) + d.total);
     if (d.pagamento.status !== 'pago') { d.pagamento.status = 'pago'; d.pagamento.em = Date.now(); }
     d.linhas.forEach(l => { const p = PRODUCTS.find(x => x.id === l.pid); if (p) p.sold = (+p.sold || 0) + l.q; });
+    // baixa dos insumos pela ficha técnica: só na conclusão, uma única vez por pedido
+    try { if (window.Fichas) { const b = Fichas.baixarVenda('dlv:' + d.id, d.linhas.map(l => ({ pid: l.pid, q: l.q })), quem()); if (b.movimentos) d.baixaRef = b.ref; } } catch (e) { console.error('baixa', e); }
     const emb = lc().config.embalagem;
     if (d.modalidade !== 'mesa' && emb && emb.insumo) {
       const i = INVENTORY.find(x => x.id === emb.insumo);
@@ -853,7 +856,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
   function rCardapio() {
     const tabs = UI.seg([['produtos', 'Produtos'], ['categorias', 'Categorias'], ['adicionais', 'Adicionais e variações'], ['combos', 'Combos']], DC.cardTab, 'dcCardTab');
     const novoBtn = { produtos: `<button class="btn primary" data-action="dcProdNovo">${ic('plus')} Novo produto</button>`, adicionais: `<button class="btn primary" data-action="dcGrupoNovo">${ic('plus')} Novo grupo</button>`, combos: `<button class="btn primary" data-action="dcComboNovo">${ic('plus')} Novo combo</button>` }[DC.cardTab] || '';
-    const head = `<div class="row wrap between" style="gap:10px;margin-bottom:12px">${tabs}<div class="row wrap" style="gap:8px"><button class="btn" data-action="dcPreview">${ic('eye')} Pré-visualizar loja</button>${novoBtn}</div></div>
+    const head = `<div class="row wrap between" style="gap:10px;margin-bottom:12px">${tabs}<div class="row wrap" style="gap:8px"><button class="btn" data-action="iaCardapio">${ic('sparkles')} Importar cardápio inteligente</button><button class="btn" data-action="dcPreview">${ic('eye')} Pré-visualizar loja</button>${novoBtn}</div></div>
       <p class="muted" style="font-size:12.5px;margin:-4px 0 12px">O cardápio digital usa os mesmos produtos do PDV e da cozinha — não existe cadastro paralelo. “Pausado” vale para toda a casa; “No delivery” controla o que aparece nos canais de pedido e na loja virtual.</p>`;
     if (DC.cardTab === 'combos') return head + (window.RMSOrder ? RMSOrder.rCombos() : '');
     if (DC.cardTab === 'categorias') {

@@ -259,7 +259,7 @@ App.register({
   render() {
     if (App.simPreset) { App.sim.pid = App.simPreset; App.sim.price = null; App.sim.costAdj = 0; App.simPreset = null; }
     if (!PRODUCTS.length) return `<div class="glass card empty"><span class="serif">Cadastre os produtos primeiro</span>O simulador usa preço, custo e vendas do cardápio. Cadastre em Cadastros → Produtos.</div>`;
-    if (!PRODUCTS.some(x => x.id === App.sim.pid)) { App.sim.pid = PRODUCTS[0].id; App.sim.price = null; }
+    if (!PRODUCTS.some(x => x.id === App.sim.pid)) { App.sim.pid = (PRODUCTS[0] || {}).id; App.sim.price = null; }
     const S = App.sim; const { p, price, best } = simCalc();
     return `${UI.head({
       eyebrow: `${ic('sliders')} Simule antes · compare com o resultado real depois`,

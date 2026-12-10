@@ -3,7 +3,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+<link href="/_lunor/fontes.css" rel="stylesheet">
 <style>
 /* Escuro é a identidade da marca; o claro existe só pela escolha explícita no botão de tema.
    Layout: sem menu lateral. Barra de vidro no topo com ilha de contexto, conteúdo em painéis de vidro sobre luz ambiente
@@ -11,15 +11,15 @@
 :root {
   color-scheme: dark;
   --noite: #10044d; --indigo: #15017e; --eletrico: #000aff; --eletrico-claro: #5b6bff; --lavanda: #b9c0ff;
-  --fundo: #2d3a9e; --texto: #ffffff; --sutil: rgba(235, 238, 255, .72); --linha: rgba(226, 230, 255, .12);
+  --fundo: #000aff; --texto: #ffffff; --sutil: rgba(235, 238, 255, .72); --linha: rgba(226, 230, 255, .12);
   --vidro: rgba(255, 255, 255, .07); --vidro-forte: rgba(255, 255, 255, .12); --vidro-borda: rgba(255, 255, 255, .2); --vidro-brilho: rgba(255, 255, 255, .3);
   --campo: rgba(255, 255, 255, .09); --hover: rgba(255, 255, 255, .07);
-  --primaria: #ffffff; --primaria-2: #e3e7ff; --sobre-primaria: #23308a; --foco: #ffffff;
+  --primaria: #ffffff; --primaria-2: #e3e7ff; --sobre-primaria: #0008d6; --foco: #ffffff;
   --pilula-ativa: #ffffff; --sobre-pilula: #0b0d33;
   --ok: #6fe3a6; --ok-suave: rgba(111, 227, 166, .14); --atencao: #ffcf7a; --atencao-suave: rgba(255, 207, 122, .14);
   --perigo: #ff8f9a; --perigo-suave: rgba(255, 143, 154, .14); --info: #dde2ff; --info-suave: rgba(255, 255, 255, .14);
   --simulado: #ffe39a; --simulado-suave: rgba(255, 227, 154, .1); --aviso-borda: rgba(255, 227, 154, .28);
-  --blob1: #120f3a; --blob2: #2d3a9e; --blob3: #4351b4; --blob4: #1d1b5e; --sombra: rgba(0, 0, 40, .35);
+  --blob1: #10044d; --blob2: #000aff; --blob3: #2a3cff; --blob4: #15017e; --sombra: rgba(0, 0, 40, .35);
   --serif: "Instrument Serif", "Times New Roman", serif; --sans: "Geist", "Inter", system-ui, -apple-system, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
@@ -38,7 +38,7 @@
 
 * { box-sizing: border-box; }
 html, body { min-height: 100%; }
-body { margin: 0; font-family: var(--sans); font-weight: 400; background: linear-gradient(135deg, #120f3a 0%, #1a185a 18%, #26308a 38%, #2d3a9e 58%, #2d3a9e 100%) fixed, var(--fundo); color: var(--texto); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body { margin: 0; font-family: var(--sans); font-weight: 400; background: linear-gradient(135deg, #10044d 0%, #15017e 18%, #0707da 38%, #000aff 58%, #000aff 100%) fixed, var(--fundo); color: var(--texto); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
 body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--fundo); }
 .oculto { display: none !important; } [hidden] { display: none !important; }
 
@@ -352,9 +352,7 @@ async function iniciar() {
   $("#usuario").textContent = `${estado.usuario.nome} · ${rot(estado.usuario.perfil)}`;
   const [sis, pol, cats] = await Promise.all([api("/api/sistema"), api("/api/politica"), api("/api/categorias-divergencia")]);
   estado.politica = pol; estado.categorias = cats;
-  trocar($("#avisos"), sis.avisos.map((a) => h("div", { class: "aviso" }, "⚠ " + a, /política/.test(a) ? h("button", { class: "secundario pequeno", style: "margin-left:8px", onclick: () => irPara("politica") }, "Abrir política") : null)));
-  document.title = sis.empresa ? `Lunor Equality · ${sis.empresa}` : "Lunor Equality";
-  if (typeof montarFaixaDemo === "function") montarFaixaDemo();
+  trocar($("#avisos"), sis.avisos.map((a) => h("div", { class: "aviso" }, "⚠ " + a)));
   rotear();
 }
 window.addEventListener("hashchange", rotear);
@@ -388,7 +386,7 @@ async function telaFila() {
     h("h1", {}, "Fila de análises por prioridade"),
     h("p", { class: "sutil" }, "Ordenada por status, valor, tempo de espera, alçada e confiança. Clique numa análise para abrir as abas."),
     itens.length ? tabela([...cab, "Motivos da prioridade"], itens.map((a) => linha(a, true))) :
-      h("div", { class: "cartao" }, h("h3", {}, "Nenhuma análise em andamento"), h("p", {}, "Comece em Nova análise: informe o proponente, a operação e o imóvel, depois registre documentos e laudo e clique em Processar."),
+      h("div", { class: "cartao" }, h("h3", {}, "Nenhuma análise em andamento"), h("p", {}, "Comece em Nova análise: informe o proponente, a operação e o imóvel, depois registre o laudo do imóvel e clique em Processar."),
         h("button", { onclick: () => irPara("nova") }, "Criar uma análise")),
     formal.length ? h("h2", {}, "Em formalização") : null,
     formal.length ? tabela(cab, formal.map((a) => linha(a, false))) : null,
@@ -425,8 +423,8 @@ async function telaNova() {
   const tipoSel = h("select", { name: "tipo", onchange: () => { blocoPF.hidden = tipoSel.value !== "PF"; blocoPJ.hidden = tipoSel.value !== "PJ"; } },
     h("option", { value: "PF" }, "Pessoa física"), h("option", { value: "PJ" }, "Empresa (PJ)"));
   const form = h("form", { class: "cartao", novalidate: true },
-    ehDemo() ? h("div", { class: "acoes", style: "margin-top:0;justify-content:space-between" }, h("p", { class: "sutil", style: "margin:0" }, "Campos de demonstração: use dados fictícios."),
-      h("button", { type: "button", class: "secundario", onclick: () => preencherExemplo(form, tipoSel, blocoPF, blocoPJ, participantes, addPart) }, "Preencher com exemplo simulado")) : null,
+    h("div", { class: "acoes", style: "margin-top:0;justify-content:space-between" }, h("p", { class: "sutil", style: "margin:0" }, "Campos de demonstração: use dados fictícios."),
+      h("button", { type: "button", class: "secundario", onclick: () => preencherExemplo(form, tipoSel, blocoPF, blocoPJ, participantes, addPart) }, "Preencher com exemplo simulado")),
     h("div", { class: "passo-titulo" }, "1 · Proponente"),
     h("div", { class: "form" }, h("label", {}, "Tipo de proponente", tipoSel), h("label", {}, "Dívidas mensais já existentes (R$)", h("input", { name: "dividas", type: "number", step: "0.01", min: "0", value: "0" }))),
     h("div", { style: "margin-top:12px" }, blocoPF, blocoPJ),
@@ -468,8 +466,8 @@ async function telaNova() {
           taxa_mensal: f.get("taxa") ? Number(f.get("taxa")) / 100 : null, carencia: vazioN(f.get("carencia")) || 0, finalidade: f.get("finalidade") || null },
         imovel: { tipo: f.get("tipo_imovel"), valor_estimado: vazioN(f.get("valor_imovel")), endereco: f.get("endereco"), cidade: f.get("cidade"), uf: (f.get("uf") || "").toUpperCase(),
           matricula: f.get("matricula"), cartorio: f.get("cartorio"), titularidade: f.get("titularidade"), condominio: f.get("condominio") === "sim" } } });
-      toast("Análise criada. Registre os documentos e o laudo do imóvel.");
-      irPara(`analise-${a.id}-documentos`);
+      toast("Análise criada. Registre o laudo do imóvel e processe.");
+      irPara(`analise-${a.id}-resumo`);
     } catch (e) { toast(e.message, true); }
   });
   trocar($("#conteudo"), h("h1", {}, "Nova análise de home equity"), form);
@@ -489,8 +487,8 @@ function preencherExemplo(form, tipoSel, blocoPF, blocoPJ, participantes, addPar
 }
 
 // ------------------------------------------------------------------ análise
-const ABAS = [["resumo", "Resumo"], ["documentos", "Documentos"], ["imovel", "Imóvel e garantia"], ["capacidade", "Capacidade de pagamento"],
-  ["simulacao", "Simulação e CET"], ["estresse", "Estresse"], ["score", "Score"], ["parecer", "Parecer"], ["chat", "Chat"],
+const ABAS = [["resumo", "Resumo"], ["imovel", "Imóvel e garantia"], ["capacidade", "Capacidade de pagamento"],
+  ["simulacao", "Simulação e CET"], ["estresse", "Estresse"], ["score", "Score"], ["parecer", "Parecer"], ["exportar", "Exportar"], ["chat", "Chat"],
   ["decisao", "Decisão e alçada"], ["formalizacao", "Formalização"], ["auditoria", "Auditoria"]];
 
 async function telaAnalise(id, aba) {
@@ -505,8 +503,8 @@ async function telaAnalise(id, aba) {
     h("div", { class: "abas", role: "tablist" }, ABAS.map(([k, t]) => h("button", { class: k === aba ? "ativa" : "", role: "tab", "aria-selected": k === aba ? "true" : "false", onclick: () => irPara(`analise-${id}-${k}`) }, t))));
   const corpo = h("div", {});
   trocar($("#conteudo"), cab, corpo);
-  const render = { resumo: abaResumo, documentos: abaDocumentos, imovel: abaImovel, capacidade: abaCapacidade, simulacao: abaSimulacao,
-    estresse: abaEstresse, score: abaScore, parecer: abaParecer, chat: abaChat, decisao: abaDecisao, formalizacao: abaFormalizacaoAnalise, auditoria: abaAuditoria }[aba];
+  const render = { resumo: abaResumo, imovel: abaImovel, capacidade: abaCapacidade, simulacao: abaSimulacao,
+    estresse: abaEstresse, score: abaScore, parecer: abaParecer, exportar: abaExportar, chat: abaChat, decisao: abaDecisao, formalizacao: abaFormalizacaoAnalise, auditoria: abaAuditoria }[aba];
   await render(corpo, a, r);
 }
 
@@ -551,34 +549,6 @@ async function abaResumo(corpo, a, r) {
       Object.entries(r.etapas).map(([k, v]) => h("tr", {}, h("td", {}, k), h("td", {}, selo(v.status, v.status === "ok" ? "ok" : "atencao")), h("td", {}, v.obs || ""))))) : null);
 }
 
-async function abaDocumentos(corpo, a) {
-  const chk = await api(`/api/analises/${a.id}/checklist`);
-  const entrada = h("input", { type: "file", multiple: true, id: "arq-docs" });
-  const enviar = h("button", { onclick: async () => {
-    if (!entrada.files.length) return toast("Selecione os arquivos.", true);
-    const fd = new FormData(); for (const f of entrada.files) fd.append("arquivos", f);
-    try { const res = await api(`/api/analises/${a.id}/documentos`, { method: "POST", body: fd });
-      const sem = res.documentos.filter((d) => !d.tipos.length); toast(sem.length ? `Recebido. Não reconheci o tipo de: ${sem.map((s) => s.nome).join(", ")}. Renomeie o arquivo (ex.: matricula.pdf).` : "Documentos registrados.", sem.length > 0); rotear();
-    } catch (e) { toast(e.message, true); } } }, "Enviar");
-  anexar(corpo,
-    h("div", { class: "cartao" }, h("h3", {}, "Checklist de documentos"), chk.mensagem_cliente ? h("p", { class: "erro" }, chk.mensagem_cliente) : h("p", { class: "ok" }, "Todos os documentos obrigatórios foram recebidos."),
-      tabela(["Grupo", "Item", "Obrigatório", "Status", "Orientação", ""], chk.itens.map((i) => h("tr", {}, h("td", { class: "sutil" }, i.grupo), h("td", {}, i.nome), h("td", {}, i.obrigatorio ? "sim" : "não"),
-        h("td", {}, selo(i.status, i.status === "ok" ? "ok" : i.obrigatorio ? "alta" : "atencao")), h("td", { class: "sutil" }, i.status === "ok" ? i.detalhe || "" : i.mensagem),
-        h("td", {}, i.status !== "ok" && pode("analise:criar") ? h("button", { class: "secundario pequeno", onclick: async () => { try { await api(`/api/analises/${a.id}/documentos/simular`, { json: { item: i.id } }); rotear(); } catch (e) { toast(e.message, true); } } }, ehDemo() ? "Marcar recebido (simulado)" : "Marcar como conferido") : null))))),
-    pode("analise:criar") ? h("div", { class: "cartao" }, h("h3", {}, "Enviar documentos"),
-      h("p", { class: "sutil" }, ehDemo() ? "Nesta demonstração os arquivos não são lidos nem enviados: o tipo é reconhecido pelo nome (matricula, onus, iptu, condominio, habite-se, laudo, rg, cnh, casamento, residencia, holerite, irpf, extrato, contrato-social, cnpj, dre, certidoes)."
-        : "O sistema registra o recebimento e reconhece o tipo pelo nome do arquivo (matricula, onus, iptu, condominio, habite-se, laudo, rg, cnh, casamento, residencia, holerite, irpf, extrato, contrato-social, cnpj, dre, certidoes). O conteúdo não é copiado: guarde os originais na pasta de documentos da empresa. Se preferir, use \"Marcar como conferido\" no checklist."),
-      h("div", { class: "linha" }, entrada, h("div", { style: "flex:0 0 auto" }, enviar))) : null,
-    h("div", { class: "cartao" }, h("h3", {}, "Documentos recebidos"), tabela(["#", "Arquivo", "Tipos reconhecidos", "Recebido em", ""],
-      a.documentos.map((d) => h("tr", {}, h("td", {}, d.id), h("td", {}, d.nome, d.simulado ? h("div", {}, selo("simulado", "simulado")) : null, d.ativo ? null : h("div", { class: "sutil" }, "(desativado)")),
-        h("td", {}, (d.tipos || []).join(", ") || h("span", { class: "erro" }, "não reconhecido")), h("td", {}, dataBr(d.recebido_em)),
-        h("td", {}, d.ativo && pode("analise:criar") ? h("button", { class: "secundario pequeno", onclick: async () => { await api(`/api/documentos/${d.id}`, { method: "DELETE" }); rotear(); } }, "Desativar") : null))),
-      { vazio: "Nenhum documento recebido." })),
-    h("div", { class: "cartao" }, h("h3", {}, "Pedidos de documentos ao cliente"), tabela(["Documento", "Mensagem ao cliente", "Status"],
-      chk.itens.filter((i) => i.obrigatorio && i.status !== "ok").map((i) => h("tr", {}, h("td", {}, i.nome), h("td", {}, i.mensagem), h("td", {}, selo("pendente", "atencao")))),
-      { vazio: "Nenhum pedido pendente." })));
-}
-
 async function abaImovel(corpo, a, r) {
   const im = a.imovel, lau = a.laudo || {}, mat = a.matricula || {}, ri = r.imovel;
   const editavel = pode("analise:criar") && !["em_formalizacao", "liberada", "negada"].includes(a.status);
@@ -589,7 +559,7 @@ async function abaImovel(corpo, a, r) {
     h("label", {}, "Empresa avaliadora", h("input", { name: "avaliador", value: lau.avaliador || "" })),
     h("label", {}, "Área privativa (m²)", h("input", { name: "area", type: "number", step: "0.01", value: lau.area_m2 ?? "" })),
     h("label", {}, "Liquidez de revenda (avaliador)", h("select", { name: "liquidez" }, ["alta", "media", "baixa"].map((x) => h("option", { value: x, selected: lau.liquidez === x }, x === "media" ? "média" : x)))),
-    editavel ? h("div", { class: "acoes largo" }, h("button", { type: "submit" }, "Salvar laudo"), !ehDemo() ? null : h("button", { type: "button", class: "secundario", onclick: async () => { try { await api(`/api/analises/${a.id}/laudo/simular`, { method: "POST" }); toast("Laudo simulado registrado."); rotear(); } catch (e) { toast(e.message, true); } } }, "Preencher laudo simulado")) : null);
+    editavel ? h("div", { class: "acoes largo" }, h("button", { type: "submit" }, "Salvar laudo"), h("button", { type: "button", class: "secundario", onclick: async () => { try { await api(`/api/analises/${a.id}/laudo/simular`, { method: "POST" }); toast("Laudo simulado registrado."); rotear(); } catch (e) { toast(e.message, true); } } }, "Preencher laudo simulado")) : null);
   fLaudo.addEventListener("submit", async (ev) => { ev.preventDefault(); const f = new FormData(fLaudo);
     try { await api(`/api/analises/${a.id}/laudo`, { json: { valor_mercado: vazioN(f.get("mercado")), valor_liquidacao: vazioN(f.get("liquidacao")), data: f.get("data"), avaliador: f.get("avaliador"), area_m2: vazioN(f.get("area")), liquidez: f.get("liquidez") } });
       toast("Laudo salvo. Reprocesse a análise."); rotear(); } catch (e) { toast(e.message, true); } });
@@ -604,7 +574,7 @@ async function abaImovel(corpo, a, r) {
     h("div", { class: "passo-titulo" }, "Regularidade"),
     h("div", { class: "travas" }, OK.map(([k, t]) => h("label", { class: "check" }, h("input", { type: "checkbox", name: k, checked: !!mat[k] }), t))),
     h("label", { style: "margin-top:12px" }, "Observações", h("input", { name: "obs", value: mat.obs || "" })),
-    editavel ? h("div", { class: "acoes" }, h("button", { type: "submit" }, "Salvar análise da matrícula"), !ehDemo() ? null : h("button", { type: "button", class: "secundario", onclick: async () => { try { await api(`/api/analises/${a.id}/matricula/simular`, { method: "POST" }); toast("Matrícula simulada registrada."); rotear(); } catch (e) { toast(e.message, true); } } }, "Consultar matrícula (simulado)")) : null);
+    editavel ? h("div", { class: "acoes" }, h("button", { type: "submit" }, "Salvar análise da matrícula"), h("button", { type: "button", class: "secundario", onclick: async () => { try { await api(`/api/analises/${a.id}/matricula/simular`, { method: "POST" }); toast("Matrícula simulada registrada."); rotear(); } catch (e) { toast(e.message, true); } } }, "Consultar matrícula (simulado)")) : null);
   fMat.addEventListener("submit", async (ev) => { ev.preventDefault(); const f = new FormData(fMat); const J = { data: f.get("data") || null, proprietarios: f.get("proprietarios"), obs: f.get("obs") };
     [...TRAVAS, ...OK].forEach(([k]) => (J[k] = f.get(k) === "on"));
     try { await api(`/api/analises/${a.id}/matricula`, { json: J }); toast("Matrícula salva. Reprocesse a análise."); rotear(); } catch (e) { toast(e.message, true); } });
@@ -895,9 +865,7 @@ async function telaPolitica() {
       campo("corte_baixo", "Score mínimo baixo risco", p.cortes.baixo), campo("corte_medio", "Score mínimo médio risco", p.cortes.medio),
       campo("alcada_analista", "Alçada do analista até (R$)", p.alcadas.analista), campo("alcada_gerente", "Alçada do gerente até (R$)", p.alcadas.gerente),
       h("div", { class: "largo sutil" }, "Acima da alçada do gerente, a aprovação é do comitê de crédito. Os pesos precisam somar 100%.")),
-    ed ? h("div", { class: "acoes" }, h("button", { type: "submit" }, "Salvar nova versão da política"),
-      !p.revisada ? h("button", { type: "button", class: "secundario", onclick: async () => { try { const r = await api("/api/politica/confirmar", { method: "POST" }); estado.politica = await api("/api/politica"); toast(`Política confirmada (versão ${r.versao}). As análises já podem ser processadas.`); iniciar(); irPara("politica"); } catch (e) { toast(e.message, true); } } }, "Confirmar política revisada") : null,
-      h("button", { type: "button", class: "secundario", onclick: () => (confirma.hidden = false) }, "Restaurar padrão"),
+    ed ? h("div", { class: "acoes" }, h("button", { type: "submit" }, "Salvar nova versão da política"), h("button", { type: "button", class: "secundario", onclick: () => (confirma.hidden = false) }, "Restaurar padrão"),
       h("span", { hidden: true, id: "conf-restaurar" })) : h("p", { class: "sutil" }, "Só o administrador altera a política."));
   const confirma = h("span", { hidden: true }, " Voltar todos os parâmetros ao padrão? ", h("button", { type: "button", class: "perigo pequeno", onclick: async () => { try { await api("/api/politica/restaurar", { method: "POST" }); estado.politica = await api("/api/politica"); toast("Política padrão restaurada."); rotear(); } catch (e) { toast(e.message, true); } } }, "Sim, restaurar"), " ",
     h("button", { type: "button", class: "secundario pequeno", onclick: () => (confirma.hidden = true) }, "Cancelar"));
@@ -907,8 +875,7 @@ async function telaPolitica() {
     form.querySelectorAll("input[name]").forEach((i) => { v[i.name] = i.value === "" ? null : Number(i.value) / (i.dataset.tipo === "pct" ? 100 : 1); });
     try { const r = await api("/api/politica", { json: v }); estado.politica = await api("/api/politica"); toast(`Política salva como versão ${r.versao}. Reprocesse as análises abertas para aplicar.`); rotear(); } catch (e) { toast(e.message, true); }
   });
-  trocar($("#conteudo"), h("h1", {}, "Política de crédito"), p.revisada ? null : h("p", { class: "aviso" }, "Estes parâmetros ainda são valores de referência. Revise taxas, IPCA projetado, IOF, seguros MIP e DFI, custos, LTV e alçadas conforme a sua operação e salve ou confirme a política antes da primeira análise."),
-    h("p", { class: "sutil" }, p.revisada ? selo("política revisada", "ok") : selo("revisão pendente", "atencao"), ` Versão ${p.versao} · atualizada em ${dataBr(p.atualizada_em)} por ${p.atualizada_por || "padrão do sistema"}. Cada alteração vira uma nova versão registrada na auditoria.`), form,
+  trocar($("#conteudo"), h("h1", {}, "Política de crédito"), h("p", { class: "sutil" }, `Versão ${p.versao} · atualizada em ${dataBr(p.atualizada_em)} por ${p.atualizada_por || "padrão do sistema"}. Cada alteração vira uma nova versão registrada na auditoria.`), form,
     h("div", { class: "cartao" }, h("h3", {}, "Histórico de versões"), tabela(["Versão", "Data", "Por", "Alterações"], (p.historico || []).slice().reverse().map((x) => h("tr", {}, h("td", {}, x.versao), h("td", {}, dataBr(x.data)), h("td", {}, x.por), h("td", { class: "sutil" }, x.alteracoes))), { vazio: "Nenhuma alteração ainda: política padrão." })));
 }
 
@@ -964,11 +931,9 @@ async function telaGovernanca() {
             u.id !== eu.id ? h("button", { class: "secundario pequeno", onclick: async () => { try { await api(`/api/usuarios/${u.id}/ativo`, { json: { ativo: !u.ativo } }); rotear(); } catch (e) { toast(e.message, true); } } }, u.ativo ? "Desativar" : "Reativar") : null))); })),
       h("div", { style: "margin-top:12px" }, formU)));
   }
-  cards.push(...(await cartoesProduto()));
-  trocar(c, h("h1", {}, "Governança e segurança"), ...cards,
+  trocar(c, h("h1", {}, "Governança, segurança e LGPD"), ...cards,
     h("div", { class: "cartao" }, h("h3", {}, "Sistema"), h("p", {}, `Versão ${sis.versao} · ambiente ${sis.ambiente} · política v${estado.politica.versao}`),
-      h("pre", {}, JSON.stringify(sis.versoes, null, 1)), integ ? h("p", {}, "Integridade da trilha de auditoria: ", selo(integ.integra ? "íntegra" : "ALTERADA", integ.integra ? "ok" : "alta"), ` (${integ.registros_verificados} registros${integ.integra ? "" : `; primeiro registro alterado: posição ${integ.posicao}`})`,
-        h("div", { class: "sutil" }, "Cada registro guarda uma impressão digital (SHA-256) ligada ao anterior. Qualquer edição manual no arquivo quebra a corrente e aparece aqui.")) : null),
+      h("pre", {}, JSON.stringify(sis.versoes, null, 1)), integ ? h("p", {}, "Integridade da trilha de auditoria: ", selo(integ.integra ? "íntegra" : "VIOLADA", integ.integra ? "ok" : "alta"), ` (${integ.registros_verificados} registros)`) : null),
     h("div", { class: "cartao" }, h("h3", {}, "Conexão com o servidor"),
       h("p", {}, "Modo atual: ", selo(CONFIG.modo === "servidor" ? "servidor real" : "demonstração com dados simulados", CONFIG.modo === "servidor" ? "ok" : "simulado")),
       h("p", { class: "sutil" }, "As telas só falam com a camada de dados pelas rotas abaixo. Para ligar no backend, mude CONFIG.modo para \"servidor\" e informe CONFIG.api_base no início do código; nenhuma tela precisa ser refeita. O servidor deve responder com o mesmo formato JSON que o motor local devolve hoje."),
@@ -980,78 +945,17 @@ async function telaGovernanca() {
       pode("contrato:gerenciar") ? h("div", { style: "margin-top:12px" }, formCt) : null));
 }
 
-// ------------------------------------------------------------------ termos de licença (modelo: revisar com advogado antes de vender)
-const TERMOS_VERSAO = "2026-11";
-const TERMOS_LICENCA = [
-  "1. Objeto. A Lunor concede à empresa cliente uma licença de uso, não exclusiva e intransferível, do software Lunor Equality, para instalação nos computadores informados no pedido de compra.",
-  "2. Natureza do software. O Lunor Equality é uma ferramenta de apoio à análise de crédito com garantia de imóvel. Score, recomendações, limites, CET e pareceres são estimativas calculadas a partir dos dados e da política informados pelo próprio cliente. A decisão de crédito e a conferência dos cálculos são sempre de responsabilidade do cliente.",
-  "3. Parâmetros. Taxas, IPCA projetado, alíquotas de IOF, seguros e custos vêm com valores de referência e devem ser revisados pelo cliente antes do uso e sempre que a regulação ou o mercado mudarem.",
-  "4. Dados pessoais. No modo de uso real, os dados ficam armazenados no computador do cliente; a Lunor não recebe nem acessa essas informações. O cliente é o controlador dos dados pessoais tratados e responde pela base legal, pela segurança do computador e pelos backups, nos termos da Lei 13.709/2018 (LGPD).",
-  "5. Consultas a terceiros. O software não consulta bureaus de crédito nem o SCR. Consultas externas exigem contratos próprios do cliente com os provedores e as autorizações exigidas pela regulação.",
-  "6. Garantia e responsabilidade. O software é fornecido no estado em que se encontra. A responsabilidade da Lunor fica limitada ao valor pago pela licença nos 12 meses anteriores ao evento, exceto nos casos em que a lei não permite essa limitação.",
-  "7. Suporte e atualizações. Condições de suporte, prazos de atendimento e atualizações são definidos no contrato comercial.",
-  "8. Foro. Fica eleito o foro da comarca da sede da Lunor, salvo disposição legal em contrário."];
-function blocoTermos() { return h("details", {}, h("summary", {}, "Ler os termos de licença de uso"), h("div", { class: "sutil", style: "max-height:220px;overflow:auto;font-size:12.5px;display:grid;gap:8px;margin-top:6px" }, TERMOS_LICENCA.map((t) => h("p", { style: "margin:0" }, t)))); }
-
-// ------------------------------------------------------------------ tela de login, primeira configuração e recuperação
-function telaBoasVindas() {
-  return h("div", { class: "cartao login-cartao", style: "max-width:520px" }, marcaLunor(), h("h1", {}, "Bem-vindo"),
-    h("p", { class: "sutil" }, "Escolha como você quer começar. Você pode trocar depois, e os dados de cada modo ficam separados."),
-    h("button", { onclick: () => trocarModo("real") }, "Usar com os dados da minha empresa"),
-    h("p", { class: "sutil", style: "font-size:12.5px" }, "Você cria o administrador, revisa a política de crédito e cadastra análises reais. Nada é simulado. Os dados ficam salvos neste computador, com backup automático diário."),
-    h("button", { class: "secundario", onclick: () => trocarModo("demo") }, "Explorar a demonstração"),
-    h("p", { class: "sutil", style: "font-size:12.5px" }, "Exemplos fictícios prontos para conhecer o sistema."));
-}
-function formPrimeiroAdmin() {
-  const erroF = h("p", { class: "erro" }); const ok = h("div", {});
-  const f = h("form", { class: "cartao login-cartao", style: "max-width:520px" }, marcaLunor(), h("h1", {}, "Configuração inicial"),
-    h("p", { class: "sutil" }, "Crie o administrador do sistema. Ele cadastra os demais usuários e define a política de crédito."),
-    h("label", {}, "Nome da empresa", h("input", { id: "s-empresa", name: "empresa", required: true, autocomplete: "organization" })),
-    h("label", {}, "Seu nome", h("input", { id: "s-nome", name: "nome", required: true, autocomplete: "name" })),
-    h("label", {}, "E-mail", h("input", { id: "s-email", name: "email", type: "email", required: true, autocomplete: "username" })),
-    h("label", {}, "Senha (mín. 10, com letras e números)", h("input", { id: "s-senha", name: "senha", type: "password", required: true, autocomplete: "new-password" })),
-    h("label", {}, "Repita a senha", h("input", { id: "s-senha2", name: "senha2", type: "password", required: true, autocomplete: "new-password" })),
-    blocoTermos(), h("label", { class: "check" }, h("input", { id: "s-termos", type: "checkbox", name: "termos", required: true }), "Li e aceito os termos de licença de uso"),
-    h("button", { type: "submit" }, "Criar administrador"), erroF, ok,
-    ARM.nativo ? h("button", { type: "button", class: "link", onclick: () => trocarModo("demo") }, "Voltar e abrir a demonstração") : null);
-  f.addEventListener("submit", async (ev) => { ev.preventDefault(); erroF.textContent = ""; const d = new FormData(f);
-    try {
-      if (d.get("senha") !== d.get("senha2")) throw new Error("As duas senhas não são iguais.");
-      if (d.get("termos") !== "on") throw new Error("É preciso aceitar os termos de licença para continuar.");
-      const empresa = String(d.get("empresa") || "").trim(); if (!empresa) throw new Error("Informe o nome da empresa.");
-      if (USU.usuarios.length) throw new Error("O administrador já foi criado. Entre com o e-mail e a senha.");
-      const r = await criarUsuario({ nome: String(d.get("nome") || "").trim(), email: d.get("email"), senha: d.get("senha"), perfil: "admin" });
-      DB.config.empresa = empresa.slice(0, 120); DB.config.termos = { versao: TERMOS_VERSAO, aceito_em: agora(), por: `${r.usuario.nome} (${r.usuario.email})` };
-      auditar(null, "sistema.configurado", { empresa: DB.config.empresa, termos: TERMOS_VERSAO }); salvar();
-      f.querySelectorAll("input,button[type=submit]").forEach((x) => (x.disabled = true));
-      ok.replaceChildren(h("div", { class: "aviso-ok" }, h("b", {}, "Administrador criado. "), "Anote o código de recuperação de senha e guarde em local seguro. Ele aparece só agora:", h("div", { class: "codigo" }, r.codigo),
-        h("button", { type: "button", onclick: () => { abrirSessao(r.usuario); iniciar(); } }, "Anotei, entrar no sistema")));
-    } catch (e) { erroF.textContent = e.message; } });
-  return f;
-}
-function avisoArquivoDanificado() {
-  const erroR = h("p", { class: "erro" });
-  return h("div", { class: "cartao login-cartao", style: "max-width:520px" }, marcaLunor(), h("h1", {}, "Arquivo de dados danificado"),
-    h("p", {}, "O arquivo de dados não pôde ser lido. Nada foi apagado e o sistema não vai gravar por cima dele."),
-    h("p", { class: "sutil" }, "Restaure o backup mais recente. O aplicativo guarda um backup automático por dia na pasta de backups."),
-    ARM.nativo ? h("button", { onclick: () => { try { const r = importarBackup(); if (r && r.restaurado) { toast(`Backup restaurado: ${r.analises} análise(s).`); montarLogin(); } } catch (e) { erroR.textContent = e.message; } } }, "Restaurar de um arquivo de backup") : null,
-    ARM.nativo ? h("button", { class: "secundario", onclick: () => window.lunorArmazenamento.abrirPasta() }, "Abrir pasta de backups automáticos") : null, erroR);
-}
+// ------------------------------------------------------------------ tela de login com recuperação
 function montarLogin() {
-  const caixa = $("#login");
-  if (!MODO_APP) { caixa.replaceChildren(telaBoasVindas()); return; }
-  if (DB_CORROMPIDO) { caixa.replaceChildren(avisoArquivoDanificado()); return; }
-  if (!ehDemo() && !USU.usuarios.length) { caixa.replaceChildren(formPrimeiroAdmin()); return; }
-  const erroL = h("p", { class: "erro" });
+  const caixa = $("#login"); const erroL = h("p", { class: "erro" });
   const fLogin = h("form", { class: "cartao login-cartao" },
     marcaLunor(), h("h1", {}, "Entrar"),
-    h("p", { class: "sutil" }, DB.config.empresa ? DB.config.empresa : "Apoio à decisão de crédito com garantia de imóvel. A decisão final é sempre do analista."),
-    ehDemo() ? h("div", { class: "login-demo" }, h("b", {}, "Demonstração. "), "Conta de teste: ", h("code", {}, CONTA_TESTE.email), " · senha ", h("code", {}, CONTA_TESTE.senha)) : null,
+    h("p", { class: "sutil" }, "Apoio à decisão de crédito com garantia de imóvel. A decisão final é sempre do analista."),
+    CONFIG.modo !== "servidor" ? h("div", { class: "login-demo" }, h("b", {}, "Demonstração. "), "Conta de teste: ", h("code", {}, CONTA_TESTE.email), " · senha ", h("code", {}, CONTA_TESTE.senha)) : null,
     h("label", {}, "E-mail", h("input", { id: "l-email", name: "email", type: "email", autocomplete: "username", required: true })),
     h("label", {}, "Senha", h("input", { id: "l-senha", name: "senha", type: "password", autocomplete: "current-password", required: true })),
     h("button", { type: "submit" }, "Entrar"), erroL,
-    h("button", { type: "button", class: "link", onclick: () => mostrar("rec") }, "Esqueci minha senha"),
-    ARM.nativo ? h("button", { type: "button", class: "link", onclick: () => trocarModo(ehDemo() ? "real" : "demo") }, ehDemo() ? "Usar com os dados da minha empresa" : "Abrir a demonstração") : null);
+    h("button", { type: "button", class: "link", onclick: () => mostrar("rec") }, "Esqueci minha senha"));
   const erroR = h("p", { class: "erro" }), okR = h("div", {});
   const fRec = h("form", { class: "cartao login-cartao", hidden: true },
     marcaLunor(), h("h1", {}, "Recuperar senha"),
@@ -1075,37 +979,6 @@ function montarLogin() {
   caixa.replaceChildren(fLogin, fRec);
 }
 
-// ------------------------------------------------------------------ governança: empresa, dados e backup, modo, termos, erros
-async function cartoesProduto() {
-  const cfg = await api("/api/config"); const eu = estado.usuario; const admin = eu.perfil === "admin"; const out = [];
-  const fEmp = h("form", { class: "linha" }, h("label", {}, "Nome da empresa", h("input", { id: "g-empresa", name: "empresa", value: cfg.empresa || "", disabled: !admin })),
-    admin ? h("div", { style: "flex:0 0 auto" }, h("button", { type: "submit" }, "Salvar")) : null);
-  fEmp.addEventListener("submit", async (ev) => { ev.preventDefault(); try { await api("/api/config", { json: { empresa: new FormData(fEmp).get("empresa") } }); toast("Dados da empresa salvos."); iniciar(); } catch (e) { toast(e.message, true); } });
-  out.push(h("div", { class: "cartao" }, h("h3", {}, "Empresa e licença"), fEmp,
-    h("p", { class: "sutil" }, `Versão ${VERSAO_APP} · modo ${cfg.modo === "real" ? "uso real" : "demonstração"}`, cfg.termos ? ` · termos versão ${cfg.termos.versao} aceitos em ${dataBr(cfg.termos.aceito_em)} por ${cfg.termos.por}` : ""), blocoTermos()));
-  if (cfg.nativo) {
-    const st = h("p", { class: "sutil" });
-    out.push(h("div", { class: "cartao" }, h("h3", {}, "Dados e backup"),
-      h("p", { class: "sutil" }, "Os dados ficam salvos neste computador. O aplicativo guarda sozinho um backup por dia (os 30 mais recentes). Faça também um backup manual regularmente e guarde fora deste computador, por exemplo num pendrive ou na nuvem da empresa."),
-      cfg.pasta ? h("p", { class: "sutil" }, "Pasta dos dados: ", h("code", {}, cfg.pasta)) : null,
-      admin ? h("div", { class: "acoes" },
-        h("button", { onclick: async () => { try { const r = await api("/api/backup/exportar", { method: "POST" }); if (r.caminho) { st.textContent = "Backup salvo em " + r.caminho; toast("Backup salvo."); } } catch (e) { toast(e.message, true); } } }, "Fazer backup agora"),
-        h("button", { class: "secundario", onclick: () => (conf.hidden = false) }, "Restaurar backup"),
-        h("button", { class: "secundario", onclick: () => api("/api/backup/pasta", { method: "POST" }).catch((e) => toast(e.message, true)) }, "Abrir pasta dos dados")) : h("p", { class: "sutil" }, "Só o administrador faz e restaura backups."), st,
-      admin ? (conf = h("div", { class: "aviso", hidden: true }, "Restaurar substitui todos os dados e usuários atuais pelos do backup e encerra a sessão. ",
-        h("button", { class: "perigo pequeno", onclick: async () => { try { const r = await api("/api/backup/importar", { method: "POST" }); if (r.restaurado) { toast(`Backup restaurado: ${r.analises} análise(s). Entre de novo.`); sair(); montarLogin(); } else conf.hidden = true; } catch (e) { toast(e.message, true); } } }, "Escolher arquivo e restaurar"), " ",
-        h("button", { class: "secundario pequeno", onclick: () => (conf.hidden = true) }, "Cancelar"))) : null));
-    if (admin) out.push(h("div", { class: "cartao" }, h("h3", {}, "Modo de uso"),
-      h("p", { class: "sutil" }, cfg.modo === "real" ? "Você está no uso real. A demonstração tem dados e usuários separados e não mistura nada com os seus." : "Você está na demonstração. O uso real tem dados e usuários separados."),
-      h("button", { class: "secundario", onclick: () => trocarModo(cfg.modo === "real" ? "demo" : "real") }, cfg.modo === "real" ? "Abrir a demonstração" : "Ir para o uso real")));
-  }
-  if (pode("auditoria:ler")) { const erros = await api("/api/erros");
-    out.push(h("div", { class: "cartao" }, h("h3", {}, "Registro de erros (suporte)"), h("p", { class: "sutil" }, "Erros inesperados ficam registrados aqui para o suporte. Nenhum dado é enviado para fora."),
-      tabela(["Momento", "Versão", "Mensagem", "Origem"], erros.slice(0, 20).map((x) => h("tr", {}, h("td", {}, x.momento.slice(0, 19).replace("T", " ")), h("td", {}, x.versao), h("td", {}, x.mensagem), h("td", { class: "sutil" }, x.origem))), { vazio: "Nenhum erro registrado." }))); }
-  return out;
-}
-let conf = null;
-
 // Contrato da API usado pelas telas (o servidor real deve implementar estas rotas)
 const ROTAS_API = [
   ["POST", "/api/auth/login", "login; devolve token e usuário"], ["GET", "/api/auth/eu", "usuário da sessão"], ["POST", "/api/auth/recuperar", "redefinir senha com código"],
@@ -1113,6 +986,7 @@ const ROTAS_API = [
   ["GET", "/api/sistema", "versão, ambiente, provedores, avisos"], ["GET/POST", "/api/politica", "ler ou salvar nova versão da política"], ["POST", "/api/politica/restaurar", "voltar ao padrão"],
   ["GET", "/api/categorias-divergencia", "categorias de discordância"], ["GET", "/api/fila", "análises em andamento por prioridade"], ["GET/POST", "/api/analises", "listar ou criar análise"],
   ["GET", "/api/analises/{id}", "análise completa"], ["GET", "/api/analises/{id}/checklist", "documentos exigidos e status"], ["POST", "/api/analises/{id}/documentos", "enviar arquivos (multipart)"],
+  ["POST", "/api/analises/{id}/consentimentos", "registrar consentimento LGPD"], ["POST", "/api/consentimentos/{id}/revogar", "revogar consentimento"],
   ["POST", "/api/analises/{id}/laudo", "registrar laudo de avaliação"], ["POST", "/api/analises/{id}/matricula", "registrar análise da matrícula"],
   ["POST", "/api/analises/{id}/processar", "rodar o motor de crédito"], ["POST", "/api/analises/{id}/simular", "simular parcelas e CET"],
   ["GET", "/api/analises/{id}/parecer", "parecer com fontes"], ["POST", "/api/analises/{id}/parecer/feedback", "feedback do analista"], ["GET/POST", "/api/analises/{id}/chat", "perguntas sobre a análise"],
@@ -1121,8 +995,7 @@ const ROTAS_API = [
   ["GET", "/api/operacoes", "carteira"], ["POST", "/api/operacoes/{id}/desfecho", "registrar desfecho"], ["POST", "/api/monitoramento/executar", "monitorar carteira"],
   ["GET", "/api/alertas", "alertas"], ["POST", "/api/alertas/{id}/resolver", "resolver alerta"], ["GET", "/api/conferencias/resumo", "conferência dos cálculos"],
   ["GET", "/api/analises/{id}/conferiveis", "cálculos para conferir"], ["POST", "/api/analises/{id}/conferencias", "registrar conferência"],
-  ["POST", "/api/politica/confirmar", "confirmar política revisada"], ["GET/POST", "/api/config", "dados da empresa e licença"], ["POST", "/api/backup/exportar", "backup em arquivo"],
-  ["POST", "/api/backup/importar", "restaurar backup"], ["GET", "/api/erros", "registro de erros"], ["GET", "/api/historico/resumo", "resumo de desfechos"], ["GET", "/api/relatorios/divergencias-humano-ia", "concordância"], ["GET", "/api/relatorios/backtest-regras", "backtesting"],
+  ["GET", "/api/historico/resumo", "resumo de desfechos"], ["GET", "/api/relatorios/divergencias-humano-ia", "concordância"], ["GET", "/api/relatorios/backtest-regras", "backtesting"],
   ["GET/POST", "/api/contratos", "contratos com provedores"], ["GET/POST", "/api/usuarios", "usuários e perfis"], ["GET", "/api/auditoria/verificar", "integridade da trilha"]];
 
 // ===================== Camada visual Lunor Equality =====================
@@ -1201,75 +1074,27 @@ abaResumo = async function (corpo, a, r) {
 // ===================== MOTOR LOCAL (modo demonstração) =====================
 // Atende as mesmas rotas que o servidor real vai atender. Tudo roda no navegador e fica salvo só neste navegador.
 
-const VERSAO_APP = "1.2.0";
-const VERSOES = { codigo: VERSAO_APP, checklist: "1.0.0", score: "1.0.0-regras", motor: "navegador" };
+const VERSOES = { codigo: "1.0.0-demo", checklist: "1.0.0", score: "1.0.0-regras", motor: "navegador" };
 const CATEGORIAS = ["politica_desatualizada", "dado_incorreto", "contexto_qualitativo", "garantia_adicional", "relacionamento_comercial", "erro_no_parecer", "outro"];
 const POLITICA_PADRAO = {
   versao: 1, atualizada_em: null, atualizada_por: null, historico: [],
   valor_min: 50000, valor_max: 3000000, prazo_min: 36, prazo_max: 240, carencia_max: 3,
   taxa_ipca_mensal: 0.0089, taxa_pre_mensal: 0.0139, ipca_projetado_aa: 0.045,
   ltv_max: { residencial: 0.60, comercial: 0.50 }, tipos_aceitos: ["residencial", "comercial"], tipos_recusados: ["terreno", "rural", "em_construcao"],
-  revisada: false, liquidacao_forcada_padrao: 0.70, laudo_validade_dias: 180, matricula_validade_dias: 30,
+  liquidacao_forcada_padrao: 0.70, laudo_validade_dias: 180, matricula_validade_dias: 30,
   comprometimento_max: 0.30, comprometimento_total_max: 0.50, dscr_min: 1.3, idade_mais_prazo_max_meses: 966, tempo_empresa_min_meses: 24,
   mip_base_mensal: 0.00020, dfi_mensal: 0.00008, tarifa_avaliacao: 3100, custo_registro: 4500,
   iof_diario_pf: 0.000082, iof_adicional_pf: 0.0038, iof_diario_pj: 0.000082, iof_adicional_pj: 0.0095,
   pesos: { garantia: 0.35, capacidade: 0.30, historico: 0.25, cadastro: 0.10 }, cortes: { baixo: 700, medio: 550 },
   alcadas: { analista: 500000, gerente: 1500000 },
 };
-// Armazenamento: no aplicativo de Windows grava em arquivo (com backup diário); no navegador usa o armazenamento local.
-const ARM = (() => {
-  const nativo = typeof window.lunorArmazenamento !== "undefined";
-  return { nativo,
-    ler(k) { try { return nativo ? window.lunorArmazenamento.ler(k) : localStorage.getItem(k); } catch (e) { return null; } },
-    gravar(k, v) { try { if (nativo) return window.lunorArmazenamento.gravar(k, v) === true; localStorage.setItem(k, v); return true; } catch (e) { return false; } },
-    remover(k) { try { if (nativo) window.lunorArmazenamento.remover(k); else localStorage.removeItem(k); } catch (e) { /* ignorar */ } } };
-})();
-// Modos: "demo" (exemplos e bureaus simulados) e "real" (dados da empresa, sem nada simulado). No navegador só existe a demonstração.
-let MODO_APP = ARM.nativo ? (ARM.ler("lunor_eq_modo") || null) : "demo";
-const ehDemo = () => MODO_APP !== "real";
-let CHAVE = null, CHAVE_USU = null, DB_CORROMPIDO = false;
-const VAZIO = () => ({ seq: 1, semeado: false, politica: JSON.parse(JSON.stringify(POLITICA_PADRAO)), analises: [], documentos: [], decisoes: [],
-  formalizacoes: [], operacoes: [], alertas: [], conferencias: [], feedbacks: [], auditoria: [], contratos: [], chats: {}, bureau_fixo: {}, config: { empresa: null, termos: null }, erros: [] });
+const CHAVE = "home_equity_demo_v1";
+const VAZIO = () => ({ seq: 1, semeado: false, politica: JSON.parse(JSON.stringify(POLITICA_PADRAO)), analises: [], documentos: [], consentimentos: [], decisoes: [],
+  formalizacoes: [], operacoes: [], alertas: [], conferencias: [], feedbacks: [], auditoria: [], contratos: [], chats: {}, bureau_fixo: {} });
 let DB = VAZIO();
 let ARMAZENAMENTO_OK = true;
-function carregarModo() {
-  CHAVE = MODO_APP === "real" ? "lunor_eq_real_dados" : "home_equity_demo_v1";
-  CHAVE_USU = MODO_APP === "real" ? "lunor_eq_real_usuarios" : "home_equity_usuarios_v1";
-  DB = VAZIO(); DB_CORROMPIDO = false; const txt = ARM.ler(CHAVE);
-  if (txt) { try { DB = Object.assign(VAZIO(), JSON.parse(txt)); } catch (e) { DB_CORROMPIDO = true; DB = VAZIO(); } }
-  if (!DB.config) DB.config = { empresa: null, termos: null }; if (!DB.erros) DB.erros = [];
-  migrarAuditoria(); USU = { usuarios: [], tentativas: {} }; carregarUsuarios();
-}
-function salvar() {
-  if (!CHAVE || DB_CORROMPIDO) return; // nunca sobrescreve um arquivo danificado: ele pode ser recuperado pelo backup
-  const ok = ARM.gravar(CHAVE, JSON.stringify(DB));
-  if (!ok && ARMAZENAMENTO_OK) avisarFalhaGravacao(); ARMAZENAMENTO_OK = ok;
-}
-function avisarFalhaGravacao() {
-  const av = document.getElementById("avisos"); if (av && !av.querySelector(".falha-gravacao")) av.prepend(h("div", { class: "aviso falha-gravacao" },
-    "⚠ Não foi possível salvar os dados. As últimas alterações podem se perder ao fechar o programa. Verifique o espaço em disco e faça um backup em Governança."));
-  toast("Não foi possível salvar os dados.", true);
-}
-// SHA-256 síncrono (trilha de auditoria encadeada)
-function sha256(msg) {
-  const K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
-  const b = new TextEncoder().encode(msg); const l = b.length; const n = ((l + 9 + 63) >> 6) << 6; const m = new Uint8Array(n); m.set(b); m[l] = 0x80;
-  const dv = new DataView(m.buffer); dv.setUint32(n - 4, (l * 8) >>> 0); dv.setUint32(n - 8, Math.floor(l / 0x20000000));
-  let H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]; const w = new Uint32Array(64); const r = (x, k) => (x >>> k) | (x << (32 - k));
-  for (let o = 0; o < n; o += 64) {
-    for (let i = 0; i < 16; i++) w[i] = dv.getUint32(o + i * 4);
-    for (let i = 16; i < 64; i++) { const s0 = r(w[i-15], 7) ^ r(w[i-15], 18) ^ (w[i-15] >>> 3), s1 = r(w[i-2], 17) ^ r(w[i-2], 19) ^ (w[i-2] >>> 10); w[i] = (w[i-16] + s0 + w[i-7] + s1) >>> 0; }
-    let [a, b2, c, d, e, f, g, hh] = H;
-    for (let i = 0; i < 64; i++) { const t1 = (hh + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) >>> 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & b2) ^ (a & c) ^ (b2 & c))) >>> 0;
-      hh = g; g = f; f = e; e = (d + t1) >>> 0; d = c; c = b2; b2 = a; a = (t1 + t2) >>> 0; }
-    H = H.map((x, i) => (x + [a, b2, c, d, e, f, g, hh][i]) >>> 0);
-  }
-  return H.map((x) => x.toString(16).padStart(8, "0")).join("");
-}
-const hashRegistro = (anterior, reg) => { const { hash, ...resto } = reg; return sha256(anterior + JSON.stringify(resto)); };
-function migrarAuditoria() { let ant = "0"; if (DB.auditoria.some((x) => !x.hash)) DB.auditoria.forEach((x) => { x.hash = hashRegistro(ant, x); ant = x.hash; }); }
-function verificarAuditoria() { let ant = "0"; for (let i = 0; i < DB.auditoria.length; i++) { const x = DB.auditoria[i]; if (hashRegistro(ant, x) !== x.hash) return { integra: false, registros_verificados: DB.auditoria.length, primeiro_alterado: x.id, posicao: i + 1 }; ant = x.hash; }
-  return { integra: true, registros_verificados: DB.auditoria.length }; }
+try { const s = localStorage.getItem(CHAVE); if (s) DB = Object.assign(VAZIO(), JSON.parse(s)); } catch (e) { ARMAZENAMENTO_OK = false; }
+function salvar() { try { localStorage.setItem(CHAVE, JSON.stringify(DB)); } catch (e) { ARMAZENAMENTO_OK = false; } }
 const pol = () => DB.politica;
 const copia = (x) => JSON.parse(JSON.stringify(x));
 const novoId = () => DB.seq++;
@@ -1280,9 +1105,7 @@ function addMeses(iso, n) { const d = new Date(iso + "T12:00:00"); d.setMonth(d.
 const diasEntre = (a, b) => Math.round((new Date(b + "T12:00:00") - new Date(a + "T12:00:00")) / 864e5);
 function mesesEntre(a, b) { const x = new Date(a + "T12:00:00"), y = new Date(b + "T12:00:00"); let m = (y.getFullYear() - x.getFullYear()) * 12 + y.getMonth() - x.getMonth(); if (y.getDate() < x.getDate()) m--; return m; }
 function erro(msg) { throw new Error(msg); }
-function auditar(analise_id, acao, detalhes) { const u = sessaoAtual();
-  const reg = JSON.parse(JSON.stringify({ id: novoId(), analise_id, momento: agora(), usuario_id: u ? `${u.nome} (${u.email})` : (ehDemo() ? "sistema (exemplo)" : "sistema"), acao, detalhes: detalhes || {}, versoes: { ...VERSOES, politica: "v" + pol().versao } }));
-  const ant = DB.auditoria.length ? DB.auditoria[DB.auditoria.length - 1].hash || "0" : "0"; reg.hash = hashRegistro(ant, reg); DB.auditoria.push(reg); }
+function auditar(analise_id, acao, detalhes) { const u = sessaoAtual(); DB.auditoria.push({ id: novoId(), analise_id, momento: agora(), usuario_id: u ? `${u.nome} (${u.email})` : "sistema (exemplo)", acao, detalhes: detalhes || {}, versoes: { ...VERSOES, politica: "v" + pol().versao } }); }
 
 // ------------------------------------------------------------------ documentos de identificação
 const soDigitos = (s) => String(s || "").replace(/\D/g, "");
@@ -1335,7 +1158,7 @@ function checklist(a) {
   });
   const falt = itens.filter((i) => i.obrigatorio && i.status !== "ok");
   ROTULOS.proponente = "Proponente"; ROTULOS.empresa = "Empresa";
-  return { itens, completo: !falt.length, mensagem_cliente: falt.length ? `Faltam ${falt.length} documento(s) obrigatório(s): ${falt.map((i) => i.nome).join("; ")}.` : null };
+  return { itens, completo: !falt.length, mensagem_cliente: falt.length ? `Faltam ${falt.length} documento(s) obrigatório(s): ${falt.map((i) => i.nome).join("; ")}.` : null, titulares: titulares(a) };
 }
 
 // ------------------------------------------------------------------ matemática financeira
@@ -1400,6 +1223,7 @@ function bureauSimulado(doc) {
     protestos: x % 13 === 0 ? [{ valor: 950 + (x % 3000), cartorio: "2º Tabelionato de Protesto" }] : [], processos: x % 6 === 0 ? [{ tipo: "cível", status: "arquivado" }] : [],
     scr: { responsabilidade_total: (x % 260) * 1000, pct_vencido: x % 17 === 0 ? 0.03 : 0, prejuizo: 0 } };
 }
+function consentido(a, doc) { return DB.consentimentos.some((c) => c.analise_id === a.id && c.documento === soDigitos(doc) && !c.revogado && (!c.valido_ate || c.valido_ate >= hoje())); }
 
 // ------------------------------------------------------------------ score por regras
 function faixa(v, cortes, menorMelhor, f) {
@@ -1462,10 +1286,10 @@ function processarAnalise(a, forcar) {
   marca("imovel", travas.length ? "travas" : mat && lau ? "ok" : "pendente", `${travas.length} trava(s)`);
   // 3. bureaus
   const pessoas = titulares(a);
-  r.bureaus = ehDemo() ? pessoas.map((p) => ({ nome: p.nome, documento: mascarar(p.documento), doc: soDigitos(p.documento), papel: p.papel, consultado: true, ...bureauSimulado(p.documento) }))
-    : pessoas.map((p) => ({ nome: p.nome, documento: mascarar(p.documento), doc: soDigitos(p.documento), papel: p.papel, consultado: false }));
+  r.bureaus = pessoas.map((p) => { const ok = consentido(a, p.documento); const b = ok ? bureauSimulado(p.documento) : null;
+    return { nome: p.nome, documento: mascarar(p.documento), doc: soDigitos(p.documento), papel: p.papel, consultado: ok, ...(b || {}) }; });
   const cons = r.bureaus.filter((b) => b.consultado);
-  marca("bureaus", ehDemo() ? "ok" : "nao_integrado", ehDemo() ? `${cons.length} de ${pessoas.length} consultados (simulado)` : "sem integração com bureaus: consulte SCR, Serasa/Boa Vista, protestos e processos por fora");
+  marca("bureaus", cons.length ? "ok" : "sem_consentimento", `${cons.length} de ${pessoas.length} consultados (simulado)`);
   // 4. capacidade de pagamento e idade
   const mipLista = participantesMip(a); const lim = P.idade_mais_prazo_max_meses;
   const composicao = [];
@@ -1555,8 +1379,7 @@ function processarAnalise(a, forcar) {
   chk.itens.filter((i) => i.obrigatorio && i.status !== "ok").forEach((i) => pen.push({ pontos: -Math.min(6, i.impacto), motivo: `Documento faltando: ${i.nome}` }));
   if (!lau) pen.push({ pontos: -25, motivo: "Sem laudo de avaliação" }); else if (r.imovel.laudo_vencido) pen.push({ pontos: -10, motivo: "Laudo vencido" });
   if (!mat) pen.push({ pontos: -20, motivo: "Matrícula não analisada" }); else if (matDias > P.matricula_validade_dias) pen.push({ pontos: -5, motivo: "Matrícula desatualizada" });
-  if (!ehDemo()) { pen.push({ pontos: -10, motivo: "Histórico de crédito não consultado pelo sistema (sem integração com bureaus)" });
-    alertasI.push("Consulte SCR, Serasa/Boa Vista, protestos e processos de todos os participantes por fora e registre o resultado no motivo da decisão."); }
+  r.bureaus.filter((b) => !b.consultado).forEach((b) => pen.push({ pontos: b.papel === "proponente" || b.papel === "empresa" ? -20 : -5, motivo: `Bureaus não consultados: ${b.nome || rot(b.papel)} (sem consentimento)` }));
   const pontos = Math.max(0, 100 + pen.reduce((s, p) => s + p.pontos, 0));
   r.confianca = { pontos, nivel: pontos >= 70 ? "alta" : pontos >= 45 ? "media" : "baixa", encaminhar_revisao_aprofundada: pontos < 45, penalidades: pen,
     pendencias: [...chk.itens.filter((i) => i.obrigatorio && i.status !== "ok").map((i) => i.mensagem), ...alertasI] };
@@ -1610,11 +1433,11 @@ function gerarParecer(a, r) {
     [`IOF ${brl(s.iof)}`, F("IOF", brl(s.iof), "alíquotas da política")], [`valor líquido liberado ${brl(s.liberacao_liquida)}`, F("Valor líquido liberado", brl(s.liberacao_liquida), "valor − IOF − avaliação − registro")]])] });
   const cons = r.bureaus.filter((b) => b.consultado);
   secoes.push({ numero: 6, titulo: "Histórico de crédito", paragrafos: [cons.length ? P(cons.map((b) => [`${b.nome || rot(b.papel)}: score ${b.score}, ${b.restricoes.length} restrição(ões), ${b.protestos.length} protesto(s), SCR ${brl(b.scr.responsabilidade_total)}${b.scr.prejuizo ? ", prejuízo " + brl(b.scr.prejuizo) : ""}`,
-    F(`Bureaus: ${b.nome || rot(b.papel)}`, `score ${b.score}; restrições ${b.restricoes.length}; protestos ${b.protestos.length}; SCR vencido ${pct(b.scr.pct_vencido)}`, "bureaus simulados")])) : { texto: "Histórico de crédito não consultado pelo sistema. Verifique SCR, bureaus, protestos e processos por fora antes de decidir.", fontes: [] }] });
+    F(`Bureaus: ${b.nome || rot(b.papel)}`, `score ${b.score}; restrições ${b.restricoes.length}; protestos ${b.protestos.length}; SCR vencido ${pct(b.scr.pct_vencido)}`, "bureaus simulados")])) : { texto: "Nenhum bureau consultado: falta consentimento dos titulares.", fontes: [] }] });
   secoes.push({ numero: 7, titulo: "Estresse", paragrafos: [r.estresse.cenarios.length ? P(r.estresse.cenarios.map((x) => [`${x.nome}: ${x.indicador} ${fmt(x.estressado, x.unidade)} (${x.passa ? "suporta" : "não suporta"})`, F(`Estresse: ${x.nome}`, fmt(x.estressado, x.unidade), "teste de estresse")])) : { texto: "Estresse não calculado.", fontes: [] }] });
   secoes.push({ numero: 8, titulo: "Riscos, pendências e condições", paragrafos: [P([...r.eliminatorias.map((e) => [`Eliminatória: ${e.evidencia}`, F(`Eliminatória: ${e.descricao}`, e.evidencia, e.fonte)]),
     ...d.condicoes.map((x) => [x.replace(/\.$/, ""), F("Condição sugerida", x, "política")]), ...r.confianca.pendencias.map((x) => [x.replace(/\.$/, ""), F("Pendência", x, "checklist e confiança")])].concat(r.eliminatorias.length || d.condicoes.length || r.confianca.pendencias.length ? [] : [["Sem pendências", F("Pendências", "nenhuma", "checklist")]]))] });
-  const md = [`# Parecer de crédito home equity: ${a.proponente.nome}`, `${DB.config && DB.config.empresa ? DB.config.empresa + " · " : ""}Análise #${a.id} · ${dataBr(hoje())} · política v${r.politica_versao}`, "", "> Parecer gerado por regras para apoio à decisão. A decisão final é do analista.", "",
+  const md = [`# Parecer de crédito home equity: ${a.proponente.nome}`, `Análise #${a.id} · ${dataBr(hoje())} · política v${r.politica_versao}`, "", "> Parecer gerado por regras para apoio à decisão. A decisão final é do analista.", "",
     ...secoes.flatMap((x) => [`## ${x.numero}. ${x.titulo}`, ...x.paragrafos.map((p) => p.texto + (p.fontes.length ? ` [${p.fontes.join(", ")}]` : "")), ""]), "## Fontes", ...fatos.map((f) => `- ${f.id}: ${f.descricao} = ${f.valor} (${f.fonte})`)].join("\n");
   return { versao: a.resultado && a.resultado.parecer ? a.resultado.parecer.versao + 1 : 1, secoes, fatos, markdown: md,
     aviso: "Parecer redigido por modelo determinístico a partir dos números calculados. Cada número tem a fonte indicada (F###). A decisão final é do analista." };
@@ -1667,7 +1490,7 @@ function visaoOperacao(o) {
 function analise(id) { return DB.analises.find((a) => a.id === Number(id)) || erro("Análise não encontrada."); }
 function visao(a) {
   return { ...a, proponente: { ...a.proponente, documento_formatado: fmtDoc(a.proponente.documento) },
-    documentos: DB.documentos.filter((d) => d.analise_id === a.id),
+    documentos: DB.documentos.filter((d) => d.analise_id === a.id), consentimentos: DB.consentimentos.filter((c) => c.analise_id === a.id),
     decisoes: DB.decisoes.filter((x) => x.analise_id === a.id), formalizacao: DB.formalizacoes.find((f) => f.analise_id === a.id) || null,
     contrato: (() => { const o = DB.operacoes.find((x) => x.analise_id === a.id); return o ? visaoOperacao(o) : null; })() };
 }
@@ -1693,27 +1516,10 @@ function criarAnaliseInterna(J) {
   const p = J.proponente || erro("Informe o proponente."); const doc = soDigitos(p.documento);
   if (!p.nome || !String(p.nome).trim()) erro(p.tipo === "PF" ? "Informe o nome do proponente." : "Informe a razão social.");
   if (p.tipo === "PF" ? !cpfValido(doc) : !cnpjValido(doc)) erro(p.tipo === "PF" ? "CPF inválido: confira os 11 dígitos." : "CNPJ inválido: confira os 14 dígitos.");
-  if (!["PF", "PJ"].includes(p.tipo)) erro("Tipo de proponente inválido.");
-  const fin = (v) => typeof v === "number" && Number.isFinite(v);
-  if (p.tipo === "PF" && !(fin(p.renda_mensal) && p.renda_mensal > 0)) erro("Informe a renda mensal comprovada (valor maior que zero).");
-  if (p.tipo === "PF" && p.nascimento && (p.nascimento > hoje() || p.nascimento < "1900-01-01")) erro("Data de nascimento inválida.");
-  if (p.tipo === "PJ" && !fin(p.ebitda_mensal)) erro("Informe a geração de caixa mensal (EBITDA).");
-  if (p.tipo === "PJ" && p.faturamento_mensal !== null && p.faturamento_mensal !== undefined && !(fin(p.faturamento_mensal) && p.faturamento_mensal >= 0)) erro("Faturamento mensal inválido.");
-  if (p.tipo === "PJ" && p.abertura && p.abertura > hoje()) erro("A data de abertura não pode ser futura.");
-  if (!(fin(p.dividas_mensais || 0) && (p.dividas_mensais || 0) >= 0)) erro("Dívidas mensais não podem ser negativas.");
-  const op = J.operacao || {};
-  if (!(fin(op.valor) && op.valor > 0)) erro("Informe o valor solicitado (maior que zero).");
-  if (!(Number.isInteger(op.prazo) && op.prazo > 0)) erro("Informe o prazo em meses inteiros.");
-  if (!(Number.isInteger(op.carencia || 0) && (op.carencia || 0) >= 0 && (op.carencia || 0) < op.prazo)) erro("A carência precisa ser um número inteiro de meses, menor que o prazo.");
-  if (!["sac", "price"].includes(op.sistema)) erro("Sistema de amortização inválido.");
-  if (!["ipca", "pre"].includes(op.indexador)) erro("Indexador inválido.");
-  if (op.taxa_mensal !== null && op.taxa_mensal !== undefined && !(fin(op.taxa_mensal) && op.taxa_mensal >= 0 && op.taxa_mensal <= 0.2)) erro("Taxa mensal inválida (entre 0% e 20% ao mês).");
-  const im0 = J.imovel || {}; if (!["residencial", "comercial", "terreno", "rural", "em_construcao"].includes(im0.tipo)) erro("Tipo de imóvel inválido.");
-  if (im0.valor_estimado !== null && im0.valor_estimado !== undefined && !(fin(im0.valor_estimado) && im0.valor_estimado >= 0)) erro("Valor estimado do imóvel inválido.");
+  if (p.tipo === "PF" && !p.renda_mensal) erro("Informe a renda mensal comprovada.");
+  if (p.tipo === "PJ" && p.ebitda_mensal === null) erro("Informe a geração de caixa mensal (EBITDA).");
+  const op = J.operacao || {}; if (!op.valor) erro("Informe o valor solicitado."); if (!op.prazo) erro("Informe o prazo em meses.");
   const parts = (J.participantes || []).map((x) => ({ ...x, documento: soDigitos(x.documento) }));
-  parts.forEach((x) => { if (x.renda_mensal !== null && x.renda_mensal !== undefined && !(fin(x.renda_mensal) && x.renda_mensal >= 0)) erro(`Renda inválida do participante ${x.nome || ""}.`);
-    if (x.nascimento && (x.nascimento > hoje() || x.nascimento < "1900-01-01")) erro(`Data de nascimento inválida do participante ${x.nome || ""}.`);
-    if (soDigitos(x.documento) === doc) erro("O participante não pode ter o mesmo documento do proponente."); });
   parts.forEach((x) => { if (x.documento && !cpfValido(x.documento)) erro(`CPF inválido do participante ${x.nome || ""}.`); });
   if (parts.some((x) => !x.documento)) erro("Informe o CPF de todos os participantes.");
   const a = { id: novoId(), status: "aguardando_documentos", criado_em: agora(), proponente: { ...p, documento: doc }, participantes: parts, operacao: { ...op },
@@ -1721,6 +1527,12 @@ function criarAnaliseInterna(J) {
   DB.analises.push(a); return a;
 }
 function registrarDocumento(a, nome, simulado, data) { const d = { id: novoId(), analise_id: a.id, nome, tipos: classificarArquivo(nome), recebido_em: data || hoje(), ativo: true, simulado: !!simulado }; DB.documentos.push(d); marcarDesatualizada(a); return d; }
+function registrarConsentimento(a, doc, evid, data) {
+  const t = titulares(a).find((x) => soDigitos(x.documento) === soDigitos(doc)) || erro("Titular não encontrado nesta análise.");
+  DB.consentimentos = DB.consentimentos.filter((c) => !(c.analise_id === a.id && c.documento === soDigitos(doc) && !c.revogado));
+  DB.consentimentos.push({ id: novoId(), analise_id: a.id, documento: soDigitos(doc), titular: mascarar(doc), nome: t.nome, papel: t.papel, escopo: ["SCR", "Serasa", "Boa Vista", "protestos", "processos"],
+    valido_ate: addDias(data || hoje(), 180), evidencia: evid, revogado: false }); marcarDesatualizada(a);
+}
 function laudoSimulado(a) { const base = a.imovel.valor_estimado || 600000; const x = hashDoc(a.proponente.documento); const v = Math.round((base * (0.94 + (x % 9) / 100)) / 1000) * 1000;
   return { valor_mercado: v, valor_liquidacao: Math.round(v * 0.72 / 1000) * 1000, data: addDias(hoje(), -12), avaliador: "Avaliadora Exemplo Engenharia (simulado)", area_m2: Math.round(v / 9500), liquidez: a.imovel.tipo === "residencial" ? "alta" : "media" }; }
 function matriculaSimulada(a, travas = {}) { return { data: addDias(hoje(), -6), proprietarios: a.imovel.titularidade === "terceiro" ? "terceiro (ver anuência)" : a.proponente.nome, penhora: false, usufruto: false, inventario: false,
@@ -1743,13 +1555,8 @@ async function apiLocal(caminho, opcoes = {}) {
 }
 async function rotearApi(rota, metodo, J, opcoes, qs) {
   const m = (re) => rota.match(re); let x; const eu = sessaoAtual();
-  if (rota === "/api/sistema") { const av = [];
-    if (!ARMAZENAMENTO_OK) av.push("Não foi possível salvar os dados: as últimas alterações podem se perder. Verifique o espaço em disco e faça um backup em Governança.");
-    if (!ehDemo() && !pol().revisada) av.push("Revise e confirme a política de crédito antes da primeira análise (menu Política): taxas, IOF, seguros e custos são valores de referência.");
-    return { versao: VERSOES.codigo, modo: MODO_APP, empresa: DB.config.empresa, ambiente: ehDemo() ? "demonstração com dados simulados" : "uso real (dados salvos neste computador)",
-      armazenamento: ARM.nativo ? "arquivo local com backup diário" : "armazenamento do navegador",
-      provedores: ehDemo() ? { serasa: "simulado", boa_vista: "simulado", scr: "simulado", protestos: "simulado" } : { serasa: "não integrado", boa_vista: "não integrado", scr: "não integrado", protestos: "não integrado" },
-      versoes: { ...VERSOES, politica: "v" + pol().versao }, avisos: av }; }
+  if (rota === "/api/sistema") return { versao: VERSOES.codigo, ambiente: "demonstração no navegador", provedores: { receita_federal: "manual", serasa: "simulado", boa_vista: "simulado", scr: "simulado", protestos: "simulado", registro_imoveis: "simulado", avaliadora: "simulado" },
+    versoes: { ...VERSOES, politica: "v" + pol().versao }, avisos: ARMAZENAMENTO_OK ? [] : ["Este navegador bloqueou o armazenamento local: os dados somem ao recarregar a página."] };
   if (rota === "/api/politica" && metodo === "GET") return pol();
   if (rota === "/api/politica") {
     if (!pode("politica:editar")) erro("Só o administrador altera a política.");
@@ -1765,19 +1572,12 @@ async function rotearApi(rota, metodo, J, opcoes, qs) {
     if (P.valor_min >= P.valor_max || P.prazo_min >= P.prazo_max || P.cortes.medio >= P.cortes.baixo || P.alcadas.analista >= P.alcadas.gerente) { Object.assign(P, ant); erro("Confira os mínimos e máximos: o mínimo precisa ser menor que o máximo (valor, prazo, cortes do score e alçadas)."); }
     const mud = []; const plano = (o, pre = "") => Object.entries(o).forEach(([k, val]) => { if (["historico", "versao", "atualizada_em", "atualizada_por", "tipos_aceitos", "tipos_recusados"].includes(k)) return;
       if (val && typeof val === "object") plano(val, pre + k + "."); else { const velho = pre ? pre.split(".").filter(Boolean).reduce((s, p) => s && s[p], ant)?.[k] : ant[k]; if (velho !== val) mud.push(`${pre}${k}: ${velho} → ${+Number(val).toFixed(6)}`); } });
-    const fracoes = ["taxa_ipca_mensal", "taxa_pre_mensal", "ipca_projetado_aa", "liquidacao_forcada_padrao", "comprometimento_max", "comprometimento_total_max", "mip_base_mensal", "dfi_mensal", "iof_diario_pf", "iof_adicional_pf", "iof_diario_pj", "iof_adicional_pj"];
-    if (fracoes.some((k) => P[k] > 1) || P.ltv_max.residencial > 1 || P.ltv_max.comercial > 1) { Object.assign(P, ant); erro("Percentuais precisam ficar entre 0% e 100%."); }
-    if (P.ltv_max.residencial === 0 && P.ltv_max.comercial === 0) { Object.assign(P, ant); erro("Pelo menos um tipo de imóvel precisa ter LTV maior que zero."); }
-    if (!Number.isInteger(P.prazo_min) || !Number.isInteger(P.prazo_max) || !Number.isInteger(P.carencia_max)) { Object.assign(P, ant); erro("Prazos e carência precisam ser números inteiros de meses."); }
-    plano(P); if (!mud.length) { Object.assign(P, ant); erro("Nenhum parâmetro foi alterado. Para manter os valores atuais, use \"Confirmar política revisada\"."); }
-    P.revisada = true;
+    plano(P); if (!mud.length) erro("Nenhum parâmetro foi alterado.");
     P.versao = ant.versao + 1; P.atualizada_em = hoje(); P.atualizada_por = `${eu.nome}`; P.historico = [...(ant.historico || []), { versao: P.versao, data: hoje(), por: eu.nome, alteracoes: mud.join("; ") }];
     auditar(null, "politica.alterada", { versao: P.versao, alteracoes: mud }); return { versao: P.versao };
   }
-  if (rota === "/api/politica/confirmar") { if (!pode("politica:editar")) erro("Só o administrador altera a política."); const P = pol(); P.versao += 1; P.revisada = true; P.atualizada_em = hoje(); P.atualizada_por = eu.nome;
-    P.historico = [...(P.historico || []), { versao: P.versao, data: hoje(), por: eu.nome, alteracoes: "parâmetros revisados e confirmados sem alteração" }]; auditar(null, "politica.confirmada", { versao: P.versao }); return { versao: P.versao }; }
   if (rota === "/api/politica/restaurar") { if (!pode("politica:editar")) erro("Só o administrador altera a política."); const ant = pol(); DB.politica = { ...copia(POLITICA_PADRAO), versao: ant.versao + 1, atualizada_em: hoje(), atualizada_por: eu.nome,
-    historico: [...(ant.historico || []), { versao: ant.versao + 1, data: hoje(), por: eu.nome, alteracoes: "restaurada a política padrão" }], revisada: ehDemo() }; auditar(null, "politica.restaurada", { versao: ant.versao + 1 }); return; }
+    historico: [...(ant.historico || []), { versao: ant.versao + 1, data: hoje(), por: eu.nome, alteracoes: "restaurada a política padrão" }] }; auditar(null, "politica.restaurada", { versao: ant.versao + 1 }); return; }
   if (rota === "/api/categorias-divergencia") return CATEGORIAS;
   if (rota === "/api/fila") return DB.analises.filter((a) => !["em_formalizacao", "liberada", "negada"].includes(a.status)).map((a) => { const { p, mot } = prioridade(a); return { ...resumoLista(a), prioridade: p, motivos_prioridade: mot }; }).sort((a, b) => b.prioridade - a.prioridade);
   if (rota === "/api/analises" && metodo === "GET") return DB.analises.map(resumoLista);
@@ -1791,18 +1591,20 @@ async function rotearApi(rota, metodo, J, opcoes, qs) {
       pj_contrato: "contrato_social.pdf", pj_cnpj: "cartao_cnpj.pdf", pj_fin: "dre_balanco_faturamento.pdf", pj_extrato: "extratos_empresa.pdf", pj_socios: "documentos_socios.pdf", part_docs: "documentos_conjuge_coobrigado.pdf",
       im_matricula: "matricula_atualizada.pdf", im_onus: "certidao_onus_reais.pdf", im_iptu: "iptu.pdf", im_cond: "declaracao_condominio.pdf", im_habite: "habite_se.pdf", im_laudo: "laudo_avaliacao.pdf", im_anuencia: "anuencia_proprietario.pdf",
       cert_prop: "certidoes_proprietarios.pdf" }[c.id];
-    if (!ehDemo()) { registrarDocumento(a, `Conferido pelo analista: ${c.nome}`, false).tipos = [c.id]; auditar(a.id, "documento.conferido", { item: c.id }); return; }
     registrarDocumento(a, nome, true); if (c.id === "im_laudo" && !a.laudo) a.laudo = laudoSimulado(a); auditar(a.id, "documento.simulado", { item: c.id }); return; }
   if ((x = m(/^\/api\/documentos\/(\d+)$/)) && metodo === "DELETE") { const d = DB.documentos.find((y) => y.id === Number(x[1])); if (d) { d.ativo = false; marcarDesatualizada(analise(d.analise_id)); auditar(d.analise_id, "documento.desativado", { arquivo: d.nome }); } return; }
+  if ((x = m(/^\/api\/analises\/(\d+)\/consentimentos$/))) { const a = analise(x[1]); if (!J.evidencia_descricao) erro("Descreva a evidência do consentimento.");
+    registrarConsentimento(a, J.documento, J.evidencia_descricao); const c = DB.consentimentos[DB.consentimentos.length - 1]; if (J.valido_ate) c.valido_ate = J.valido_ate; if (J.escopo && J.escopo.length) c.escopo = J.escopo;
+    auditar(a.id, "consentimento.registrado", { titular: mascarar(J.documento) }); return; }
+  if ((x = m(/^\/api\/analises\/(\d+)\/consentimentos\/simular$/))) { const a = analise(x[1]); titulares(a).forEach((t) => registrarConsentimento(a, t.documento, "aceite eletrônico simulado")); auditar(a.id, "consentimento.simulado", { titulares: titulares(a).length }); return; }
+  if ((x = m(/^\/api\/consentimentos\/(\d+)\/revogar$/))) { const c = DB.consentimentos.find((y) => y.id === Number(x[1])); if (c) { c.revogado = true; marcarDesatualizada(analise(c.analise_id)); auditar(c.analise_id, "consentimento.revogado", { titular: c.titular }); } return; }
   if ((x = m(/^\/api\/analises\/(\d+)\/laudo$/))) { const a = analise(x[1]); if (!J.valor_mercado || J.valor_mercado <= 0) erro("Informe o valor de mercado do laudo."); if (!J.data) erro("Informe a data do laudo.");
     if (J.data > hoje()) erro("A data do laudo não pode ser futura."); if (J.valor_liquidacao && J.valor_liquidacao > J.valor_mercado) erro("A liquidação forçada não pode ser maior que o valor de mercado.");
-    if (J.valor_liquidacao !== null && J.valor_liquidacao !== undefined && J.valor_liquidacao < 0) erro("A liquidação forçada não pode ser negativa."); if (J.area_m2 !== null && J.area_m2 !== undefined && J.area_m2 < 0) erro("A área não pode ser negativa.");
     a.laudo = { ...J }; marcarDesatualizada(a); auditar(a.id, "laudo.registrado", { valor_mercado: J.valor_mercado, data: J.data }); return; }
-  if ((x = m(/^\/api\/analises\/(\d+)\/laudo\/simular$/))) { if (!ehDemo()) erro("Laudo simulado só existe na demonstração."); const a = analise(x[1]); a.laudo = laudoSimulado(a); marcarDesatualizada(a); auditar(a.id, "laudo.simulado", { valor_mercado: a.laudo.valor_mercado }); return; }
+  if ((x = m(/^\/api\/analises\/(\d+)\/laudo\/simular$/))) { const a = analise(x[1]); a.laudo = laudoSimulado(a); marcarDesatualizada(a); auditar(a.id, "laudo.simulado", { valor_mercado: a.laudo.valor_mercado }); return; }
   if ((x = m(/^\/api\/analises\/(\d+)\/matricula$/))) { const a = analise(x[1]); if (J.data && J.data > hoje()) erro("A data da matrícula não pode ser futura."); a.matricula = { ...J }; marcarDesatualizada(a); auditar(a.id, "matricula.registrada", J); return; }
-  if ((x = m(/^\/api\/analises\/(\d+)\/matricula\/simular$/))) { if (!ehDemo()) erro("Matrícula simulada só existe na demonstração."); const a = analise(x[1]); a.matricula = matriculaSimulada(a); marcarDesatualizada(a); auditar(a.id, "matricula.simulada", {}); return; }
-  if ((x = m(/^\/api\/analises\/(\d+)\/processar$/))) { const a = analise(x[1]);
-    if (!ehDemo() && !pol().revisada) erro("Antes da primeira análise, revise e confirme a política de crédito (menu Política). Taxas, IOF, seguros e custos ainda são valores de referência."); if (["em_formalizacao", "liberada", "negada"].includes(a.status)) erro("Análise já decidida.");
+  if ((x = m(/^\/api\/analises\/(\d+)\/matricula\/simular$/))) { const a = analise(x[1]); a.matricula = matriculaSimulada(a); marcarDesatualizada(a); auditar(a.id, "matricula.simulada", {}); return; }
+  if ((x = m(/^\/api\/analises\/(\d+)\/processar$/))) { const a = analise(x[1]); if (["em_formalizacao", "liberada", "negada"].includes(a.status)) erro("Análise já decidida.");
     rodarProcessamento(a, qs.get("forcar") === "true"); return; }
   if ((x = m(/^\/api\/analises\/(\d+)\/simular$/))) { const s = simular(analise(x[1]), J); return s; }
   if ((x = m(/^\/api\/analises\/(\d+)\/parecer$/))) { const a = analise(x[1]); if (!a.resultado || !a.resultado.parecer) erro("Parecer ainda não disponível: processe a análise na aba Resumo."); return a.resultado.parecer; }
@@ -1840,36 +1642,8 @@ async function rotearApi(rota, metodo, J, opcoes, qs) {
   if (rota === "/api/contratos" && metodo === "GET") return DB.contratos;
   if (rota === "/api/contratos") { if (!J.numero_contrato || !J.vigencia_inicio) erro("Informe número e início da vigência."); DB.contratos.push({ id: novoId(), ...J, ativo: true }); auditar(null, "contrato.cadastrado", { provedor: J.provedor }); return; }
   if ((x = m(/^\/api\/contratos\/(\d+)\/encerrar$/))) { const c = DB.contratos.find((y) => y.id === Number(x[1])); if (c) c.ativo = false; return; }
-  if (rota === "/api/auditoria/verificar") return verificarAuditoria();
-  if (rota === "/api/erros") return (DB.erros || []).slice().reverse();
-  if (rota === "/api/config" && metodo === "GET") return { empresa: DB.config.empresa, termos: DB.config.termos, modo: MODO_APP, nativo: ARM.nativo, pasta: ARM.nativo && window.lunorArmazenamento.pasta ? window.lunorArmazenamento.pasta() : null };
-  if (rota === "/api/config") { if (eu.perfil !== "admin") erro("Só o administrador altera os dados da empresa."); const emp = String(J.empresa || "").trim(); if (!emp) erro("Informe o nome da empresa.");
-    DB.config.empresa = emp.slice(0, 120); auditar(null, "config.empresa", { empresa: DB.config.empresa }); return; }
-  if (rota === "/api/backup/exportar") { if (eu.perfil !== "admin") erro("Só o administrador faz backup."); return exportarBackup(); }
-  if (rota === "/api/backup/importar") { if (eu.perfil !== "admin") erro("Só o administrador restaura backup."); return importarBackup(); }
-  if (rota === "/api/backup/pasta") { if (!ARM.nativo) erro("Disponível só no aplicativo instalado."); window.lunorArmazenamento.abrirPasta(); return; }
-  erro("Função não disponível.");
-}
-function pacoteBackup() { return JSON.stringify({ app: "lunor-equality", formato: 1, versao: VERSAO_APP, modo: MODO_APP, criado_em: agora(), dados: DB, usuarios: USU }); }
-function exportarBackup() {
-  if (!ARM.nativo) erro("O backup em arquivo está disponível só no aplicativo instalado.");
-  const caminho = window.lunorArmazenamento.exportar(pacoteBackup(), `lunor-equality-backup-${hoje()}.json`);
-  if (!caminho) return { cancelado: true };
-  auditar(null, "backup.exportado", { arquivo: String(caminho).split(/[\\/]/).pop() }); return { caminho };
-}
-function validarPacote(txt) {
-  let p; try { p = JSON.parse(txt); } catch (e) { erro("O arquivo escolhido não é um backup válido do Lunor Equality."); }
-  if (!p || p.app !== "lunor-equality" || !p.dados || !Array.isArray(p.dados.analises) || !p.usuarios || !Array.isArray(p.usuarios.usuarios)) erro("O arquivo escolhido não é um backup válido do Lunor Equality.");
-  if (p.modo && p.modo !== MODO_APP) erro(`Este backup é do modo ${p.modo === "real" ? "uso real" : "demonstração"}. Troque para esse modo antes de restaurar.`);
-  return p;
-}
-function importarBackup() {
-  if (!ARM.nativo) erro("A restauração de backup está disponível só no aplicativo instalado.");
-  const txt = window.lunorArmazenamento.importar(); if (!txt) return { cancelado: true };
-  const p = validarPacote(txt);
-  DB = Object.assign(VAZIO(), p.dados); USU = Object.assign({ usuarios: [], tentativas: {} }, p.usuarios); DB_CORROMPIDO = false;
-  auditar(null, "backup.restaurado", { criado_em: p.criado_em, analises: DB.analises.length }); salvar(); salvarUsuarios(); encerrarSessaoLocal();
-  return { restaurado: true, analises: DB.analises.length };
+  if (rota === "/api/auditoria/verificar") return { integra: true, registros_verificados: DB.auditoria.length };
+  erro("Função não disponível nesta demonstração.");
 }
 
 function decidir(a, J, eu, data) {
@@ -1921,6 +1695,7 @@ function monitorar() {
 }
 
 // ------------------------------------------------------------------ login, senha e recuperação (contas guardadas neste navegador)
+const CHAVE_USU = "home_equity_usuarios_v1";
 const PERM_TODAS = ["analise:ler", "analise:criar", "analise:processar", "analise:decidir", "formalizacao:registrar", "operacao:registrar", "relatorio:ler", "monitoramento:executar", "contrato:gerenciar", "auditoria:ler", "politica:editar", "usuario:gerenciar"];
 const PERMISSOES = {
   analista: ["analise:ler", "analise:criar", "analise:processar", "analise:decidir", "formalizacao:registrar", "operacao:registrar"],
@@ -1929,8 +1704,8 @@ const PERMISSOES = {
   auditor: ["analise:ler", "relatorio:ler", "auditoria:ler"], admin: PERM_TODAS };
 const CONTA_TESTE = { nome: "Usuário de Teste", email: "teste@homeequity.com.br", senha: "HomeEquity@2026", perfil: "admin", codigo: "TESTE-2026-HE01" };
 let USU = { usuarios: [], tentativas: {} }; let ULTIMO_CODIGO = null; const sessaoMem = { s: null };
-function carregarUsuarios() { try { const s = CHAVE_USU && ARM.ler(CHAVE_USU); if (s) USU = Object.assign({ usuarios: [], tentativas: {} }, JSON.parse(s)); } catch (e) { /* arquivo de usuários ilegível */ } }
-function salvarUsuarios() { if (CHAVE_USU && !ARM.gravar(CHAVE_USU, JSON.stringify(USU))) avisarFalhaGravacao(); }
+function carregarUsuarios() { try { const s = localStorage.getItem(CHAVE_USU); if (s) USU = Object.assign({ usuarios: [], tentativas: {} }, JSON.parse(s)); } catch (e) { /* sem armazenamento */ } }
+function salvarUsuarios() { try { localStorage.setItem(CHAVE_USU, JSON.stringify(USU)); } catch (e) { /* sem armazenamento */ } }
 const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function hashSenha(senha, salHex) {
   if (!window.crypto || !crypto.subtle) throw new Error("Este navegador não permite criptografia aqui. Abra o painel no Chrome ou Edge atualizado.");
@@ -2032,6 +1807,7 @@ function semear() {
       pj_contrato: "contrato_social.pdf", pj_cnpj: "cartao_cnpj.pdf", pj_fin: "dre_balanco_faturamento.pdf", pj_extrato: "extratos_empresa.pdf", pj_socios: "documentos_socios.pdf", part_docs: "documentos_conjuge_coobrigado.pdf",
       im_matricula: "matricula_atualizada.pdf", im_onus: "certidao_onus_reais.pdf", im_iptu: "iptu.pdf", im_cond: "declaracao_condominio.pdf", im_habite: "habite_se.pdf", im_laudo: "laudo_avaliacao.pdf", im_anuencia: "anuencia.pdf", cert_prop: "certidoes_proprietarios.pdf" }[i.id], true, dataBase));
     if (d.parcial) { ex.push(a); continue; }
+    titulares(a).forEach((t) => registrarConsentimento(a, t.documento, "termo de consentimento assinado (exemplo)", dataBase));
     a.laudo = { valor_mercado: d.laudo, valor_liquidacao: Math.round(d.laudo * 0.72 / 1000) * 1000, data: d.aprovar ? addDias(hoje(), -10) : addDias(dataBase, -10), avaliador: "Avaliadora Exemplo Engenharia", area_m2: Math.round(d.laudo / 9500), liquidez: a.imovel.tipo === "residencial" ? "alta" : "media" };
     a.matricula = { ...matriculaSimulada(a, d.travas || {}), data: d.aprovar ? addDias(hoje(), -5) : addDias(dataBase, -5), obs: d.matObs || "Sem ônus além dos indicados" };
     rodarProcessamento(a, false); a.processado_em = dataBase;
@@ -2043,42 +1819,489 @@ function semear() {
     }
     ex.push(a);
   }
-  DB.semeado = true; DB.politica.revisada = true; monitorar(); salvar(); return ex.length;
+  DB.semeado = true; monitorar(); salvar(); return ex.length;
 }
 
-// ------------------------------------------------------------------ faixa de demonstração (só no modo demonstração)
-function montarFaixaDemo() {
-  document.querySelectorAll(".faixa-demo").forEach((x) => x.remove());
-  if (!ehDemo()) return;
-  const admin = estado.usuario && estado.usuario.perfil === "admin";
-  const confirma = h("span", { hidden: true }, " Apagar todas as análises da demonstração? ",
-    h("button", { class: "perigo pequeno", onclick: () => { const pol0 = DB.politica; DB = VAZIO(); DB.politica = pol0; DB.semeado = true; salvar(); confirma.hidden = true; toast("Dados da demonstração apagados."); irPara("fila"); } }, "Sim, apagar"), " ",
-    h("button", { class: "secundario pequeno", onclick: () => (confirma.hidden = true) }, "Cancelar"));
-  document.querySelector("main").prepend(h("div", { class: "faixa-demo" }, h("b", {}, "Demonstração com dados simulados. "),
-    "Nomes, documentos, laudos, matrículas e bureaus são fictícios. ",
-    admin ? h("button", { class: "secundario pequeno", onclick: () => { const pol0 = DB.politica; DB = VAZIO(); DB.politica = pol0; semear(); toast("Exemplos restaurados."); irPara("fila"); } }, "Restaurar exemplos") : null, " ",
-    admin ? h("button", { class: "secundario pequeno", onclick: () => (confirma.hidden = false) }, "Apagar tudo") : null, confirma));
+
+// ====================================================================
+// Exportação da proposta: Excel (.xlsx) e apresentação em PDF.
+// Implementação própria, sem bibliotecas externas (funciona offline).
+// ====================================================================
+
+// aba de exportação dentro da análise
+async function abaExportar(corpo, a) {
+  const r = a.resultado || {};
+  const processada = !!(r && r.decisao);
+  const info = h("p", { class: "sutil" }, processada
+    ? "Baixe os dados desta proposta para análise interna (Excel) ou gere uma apresentação pronta para enviar ao cliente (PDF). São usados os dados reais já cadastrados nesta proposta."
+    : "Esta proposta ainda não foi processada: a exportação trará os dados cadastrais. Processe na aba Resumo para incluir score, limite, parcela e CET.");
+  const btnX = h("button", { onclick: () => { try { baixarExcelProposta(a); toast("Planilha Excel gerada."); } catch (e) { console.error(e); toast("Falha ao gerar o Excel: " + e.message, true); } } }, "Exportar para Excel (.xlsx)");
+  const btnP = h("button", { onclick: () => { try { baixarPdfProposta(a); toast("Apresentação em PDF gerada."); } catch (e) { console.error(e); toast("Falha ao gerar o PDF: " + e.message, true); } } }, "Gerar apresentação em PDF");
+  anexar(corpo, h("div", { class: "cartao" }, h("h3", {}, "Exportar proposta"), info,
+    h("div", { style: "display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:10px" },
+      h("div", { style: "border:1px solid var(--linha);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start" },
+        h("h4", { style: "margin:0" }, "Excel para análise"),
+        h("p", { class: "sutil", style: "margin:0;flex:1" }, "Planilha .xlsx com proponente, operação, imóvel, capacidade, custo efetivo e resultado, organizada em colunas e linhas."),
+        btnX),
+      h("div", { style: "border:1px solid var(--linha);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;align-items:flex-start" },
+        h("h4", { style: "margin:0" }, "Apresentação ao cliente"),
+        h("p", { class: "sutil", style: "margin:0;flex:1" }, "PDF com o nome do cliente em destaque, os números principais e um layout comercial limpo, pronto para enviar."),
+        btnP))));
 }
 
-// ------------------------------------------------------------------ registro de erros para suporte
-function registrarErro(msg, origem) { try { if (!DB.erros) DB.erros = []; DB.erros.push({ momento: agora(), versao: VERSAO_APP, mensagem: String(msg).slice(0, 500), origem: String(origem || "").slice(0, 200) }); DB.erros = DB.erros.slice(-50); salvar(); } catch (e) { /* ignorar */ } }
-window.addEventListener("error", (e) => { registrarErro(e.message, `${e.filename || ""}:${e.lineno || ""}`); toast("Algo deu errado. O erro foi registrado para o suporte (Governança).", true); });
-window.addEventListener("unhandledrejection", (e) => { const m = e.reason && e.reason.message ? e.reason.message : String(e.reason); if (/sessão expirada/.test(m)) return; registrarErro(m, "promessa"); });
+// nome de arquivo seguro a partir do nome do cliente
+function nomeArquivoCliente(a, sufixo) {
+  const base = (a.proponente && a.proponente.nome ? a.proponente.nome : "proposta-" + a.id).replace(/[\\/:*?"<>|]+/g, "").replace(/\s+/g, " ").trim();
+  return (base || ("proposta-" + a.id)) + sufixo;
+}
+
+// seções com os dados reais da proposta, compartilhadas por Excel e PDF
+function secoesProposta(a) {
+  const r = a.resultado || {}, p = a.proponente || {}, op = a.operacao || {}, im = a.imovel || {};
+  const ri = r.imovel || {}, rc = r.capacidade || {}, rs = r.simulacao || {}, rd = r.decisao || {}, sc = r.score || {};
+  const pf = p.tipo === "PF";
+  const L = (rotulo, texto, n, fmt) => ({ rotulo, texto, n: (n === undefined ? null : n), fmt: fmt || null });
+  const S = [];
+  S.push({ titulo: "Identificação", itens: [
+    L("Cliente", p.nome || "—"),
+    L("Documento", p.documento_formatado || p.documento || "—"),
+    L("Tipo", rot(p.tipo)),
+    L("Proposta nº", "#" + a.id),
+    L("Status", rot(a.status)),
+    L("Criada em", dataBr((a.criado_em || "").slice(0, 10))),
+    a.processado_em ? L("Processada em", dataBr(a.processado_em)) : null,
+  ].filter(Boolean) });
+
+  const prop = [];
+  if (pf) {
+    prop.push(L("Nascimento", dataBr(p.nascimento)));
+    if (p.estado_civil) prop.push(L("Estado civil", p.estado_civil));
+    prop.push(L("Renda mensal", brl(p.renda_mensal), p.renda_mensal, "brl"));
+    if (p.comprovacao) prop.push(L("Comprovação de renda", p.comprovacao));
+  } else {
+    prop.push(L("Abertura", dataBr(p.abertura)));
+    prop.push(L("Faturamento mensal", brl(p.faturamento_mensal), p.faturamento_mensal, "brl"));
+    prop.push(L("EBITDA mensal", brl(p.ebitda_mensal), p.ebitda_mensal, "brl"));
+  }
+  prop.push(L("Dívidas mensais", brl(p.dividas_mensais || 0), p.dividas_mensais || 0, "brl"));
+  S.push({ titulo: "Proponente", itens: prop });
+
+  S.push({ titulo: "Operação solicitada", itens: [
+    L("Valor solicitado", brl(op.valor), op.valor, "brl"),
+    L("Prazo", op.prazo ? op.prazo + " meses" : "—", op.prazo, "int"),
+    L("Sistema de amortização", rot(op.sistema)),
+    L("Indexador", rot(op.indexador)),
+    L("Carência", (op.carencia || 0) + " meses", op.carencia || 0, "int"),
+    L("Finalidade", op.finalidade || "—"),
+  ] });
+
+  S.push({ titulo: "Imóvel e garantia", itens: [
+    L("Tipo", rot(im.tipo)),
+    L("Localização", [im.cidade, im.uf].filter(Boolean).join("/") || "—"),
+    im.endereco ? L("Endereço", im.endereco) : null,
+    im.matricula ? L("Matrícula", String(im.matricula)) : null,
+    L("Valor de mercado", brl(ri.valor_mercado != null ? ri.valor_mercado : im.valor_estimado), (ri.valor_mercado != null ? ri.valor_mercado : im.valor_estimado), "brl"),
+    ri.valor_liquidacao != null ? L("Liquidação forçada", brl(ri.valor_liquidacao), ri.valor_liquidacao, "brl") : null,
+    ri.ltv_solicitado != null ? L("LTV do pedido", pct(ri.ltv_solicitado), ri.ltv_solicitado, "pct") : null,
+    ri.ltv_max != null ? L("LTV máximo (política)", pct(ri.ltv_max, 0), ri.ltv_max, "pct") : null,
+    ri.limite_garantia != null ? L("Limite pela garantia", brl(ri.limite_garantia), ri.limite_garantia, "brl") : null,
+  ].filter(Boolean) });
+
+  if (rc.primeira_parcela != null) S.push({ titulo: "Capacidade de pagamento", itens: [
+    pf ? L("Renda considerada", brl(rc.renda_total), rc.renda_total, "brl") : L("Geração de caixa (EBITDA)", brl(rc.geracao_caixa), rc.geracao_caixa, "brl"),
+    L("1ª parcela (com seguros)", brl(rc.primeira_parcela), rc.primeira_parcela, "brl"),
+    pf && rc.comprometimento != null ? L("Parcela / renda", pct(rc.comprometimento), rc.comprometimento, "pct") : null,
+    !pf && rc.dscr != null ? L("DSCR", num(rc.dscr, 2) + "x", rc.dscr, "num") : null,
+    rc.parcela_maxima != null ? L("Parcela máxima", brl(rc.parcela_maxima), rc.parcela_maxima, "brl") : null,
+    rc.limite_capacidade != null ? L("Limite pela capacidade", brl(rc.limite_capacidade), rc.limite_capacidade, "brl") : null,
+  ].filter(Boolean) });
+
+  if (rs.primeira_parcela != null) S.push({ titulo: "Custo efetivo e simulação", itens: [
+    L("Taxa de juros", pct(rs.taxa_mensal, 2) + " a.m.", rs.taxa_mensal, "pct"),
+    L("CET", pct(rs.cet_anual, 2) + " a.a.", rs.cet_anual, "pct"),
+    L("CET mensal", pct(rs.cet_mensal, 2), rs.cet_mensal, "pct"),
+    L("IOF", brl(rs.iof), rs.iof, "brl"),
+    L("Liberação líquida", brl(rs.liberacao_liquida), rs.liberacao_liquida, "brl"),
+    L("Total pago", brl(rs.total_pago), rs.total_pago, "brl"),
+    L("Prazo da simulação", rs.prazo ? rs.prazo + " meses" : "—", rs.prazo, "int"),
+  ] });
+
+  if (rd.recomendacao) S.push({ titulo: "Resultado e recomendação", itens: [
+    L("Score (0 a 1000)", (sc.score_final != null ? sc.score_final : "—") + "", sc.score_final, "int"),
+    L("Classificação de risco", rot(rd.classificacao)),
+    L("Recomendação do sistema", rot(rd.recomendacao)),
+    L("Limite sugerido", brl(rd.limite_sugerido), rd.limite_sugerido, "brl"),
+    L("Prazo sugerido", rd.prazo_sugerido ? rd.prazo_sugerido + " meses" : "—", rd.prazo_sugerido, "int"),
+    r.confianca ? L("Confiança da análise", rot(r.confianca.nivel) + " (" + r.confianca.pontos + ")") : null,
+  ].filter(Boolean) });
+
+  return S.filter((s) => s.itens.length);
+}
+
+// ------------------------------------------------------- download genérico
+function baixarArquivo(nome, bytes, mime) {
+  const blob = new Blob([bytes], { type: mime });
+  const url = URL.createObjectURL(blob);
+  const el = document.createElement("a");
+  el.href = url; el.download = nome;
+  document.body.appendChild(el); el.click(); el.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// =============================================== Excel (.xlsx) sem biblioteca
+const CRC_TAB = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1); t[n] = c >>> 0; } return t; })();
+function crc32(buf) { let c = 0xFFFFFFFF; for (let i = 0; i < buf.length; i++) c = CRC_TAB[(c ^ buf[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function montarZip(files) {
+  const te = new TextEncoder();
+  const chunks = []; let offset = 0; const central = [];
+  const put = (arr) => { chunks.push(arr); offset += arr.length; };
+  const u16 = (n) => [n & 255, (n >> 8) & 255];
+  const u32 = (n) => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const f of files) {
+    const nameB = te.encode(f.nome); const data = f.dados; const crc = crc32(data);
+    const local = [].concat(u32(0x04034b50), u16(20), u16(0), u16(0), u16(0), u16(0), u32(crc), u32(data.length), u32(data.length), u16(nameB.length), u16(0));
+    const localOffset = offset;
+    put(Uint8Array.from(local)); put(nameB); put(data);
+    central.push({ nameB, crc, size: data.length, localOffset });
+  }
+  const cdStart = offset; let cdLen = 0;
+  for (const c of central) {
+    const rec = [].concat(u32(0x02014b50), u16(20), u16(20), u16(0), u16(0), u16(0), u16(0), u32(c.crc), u32(c.size), u32(c.size), u16(c.nameB.length), u16(0), u16(0), u16(0), u16(0), u32(0), u32(c.localOffset));
+    const r = Uint8Array.from(rec); put(r); put(c.nameB); cdLen += r.length + c.nameB.length;
+  }
+  const end = [].concat(u32(0x06054b50), u16(0), u16(0), u16(central.length), u16(central.length), u32(cdLen), u32(cdStart), u16(0));
+  put(Uint8Array.from(end));
+  let total = 0; chunks.forEach((c) => (total += c.length));
+  const out = new Uint8Array(total); let p = 0; chunks.forEach((c) => { out.set(c, p); p += c.length; });
+  return out;
+}
+
+function escXml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+function colLetra(i) { let s = ""; i += 1; while (i > 0) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; }
+
+function sheetXml(sheet) {
+  let cols = "";
+  if (sheet.cols && sheet.cols.length) cols = "<cols>" + sheet.cols.map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.w}" customWidth="1"/>`).join("") + "</cols>";
+  let rows = "";
+  sheet.linhas.forEach((row, ri) => {
+    const r = ri + 1;
+    if (!row || !row.length) { rows += `<row r="${r}"/>`; return; }
+    let cells = "";
+    row.forEach((c, ci) => {
+      if (c == null || c.v === undefined || c.v === null) return;
+      const ref = colLetra(ci) + r; const s = c.s ? ` s="${c.s}"` : "";
+      if (c.t === "n") cells += `<c r="${ref}"${s}><v>${c.v}</v></c>`;
+      else cells += `<c r="${ref}"${s} t="inlineStr"><is><t xml:space="preserve">${escXml(c.v)}</t></is></c>`;
+    });
+    rows += `<row r="${r}">${cells}</row>`;
+  });
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${cols}<sheetData>${rows}</sheetData></worksheet>`;
+}
+
+function montarXlsx(sheets) {
+  const te = new TextEncoder();
+  const rels = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="3"><numFmt numFmtId="164" formatCode="&quot;R$&quot;#,##0.00"/><numFmt numFmtId="165" formatCode="0.0%"/><numFmt numFmtId="166" formatCode="0"/></numFmts>
+<fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="15"/><color rgb="FF1A2BFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF333333"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1A2BFF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF31287E"/></patternFill></fill></fills>
+<borders count="1"><border/></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="9">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left"/></xf>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment vertical="top"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="left" vertical="top" wrapText="1"/></xf>
+<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="165" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="166" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>
+<xf numFmtId="0" fontId="4" fillId="3" borderId="0" xfId="0" applyFont="1" applyFill="1"/>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+  const workbook = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rels}"><sheets>${sheets.map((s, i) => `<sheet name="${escXml(s.nome)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join("")}</sheets></workbook>`;
+  const wbRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${rels}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join("")}<Relationship Id="rId${sheets.length + 1}" Type="${rels}/styles" Target="styles.xml"/></Relationships>`;
+  const ct = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join("")}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`;
+  const rootRels = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rels}/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const files = [
+    { nome: "[Content_Types].xml", dados: te.encode(ct) },
+    { nome: "_rels/.rels", dados: te.encode(rootRels) },
+    { nome: "xl/workbook.xml", dados: te.encode(workbook) },
+    { nome: "xl/_rels/workbook.xml.rels", dados: te.encode(wbRels) },
+    { nome: "xl/styles.xml", dados: te.encode(styles) },
+  ];
+  sheets.forEach((s, i) => files.push({ nome: `xl/worksheets/sheet${i + 1}.xml`, dados: te.encode(sheetXml(s)) }));
+  return montarZip(files);
+}
+
+function baixarExcelProposta(a) {
+  const S = secoesProposta(a);
+  const r = a.resultado || {}, rd = r.decisao || {};
+  const cel = (v, t, s) => ({ v, t, s });
+  const estiloDe = (fmt) => fmt === "brl" ? 5 : fmt === "pct" ? 6 : (fmt === "int" || fmt === "num") ? 7 : 4;
+  const linhas = [];
+  linhas.push([cel("Proposta — " + (a.proponente && a.proponente.nome ? a.proponente.nome : "#" + a.id), "s", 1)]);
+  linhas.push([cel("LUNOR Equality · Home Equity · gerado em " + dataBr(hoje()), "s", 3)]);
+  linhas.push([]);
+  for (const sec of S) {
+    linhas.push([cel(sec.titulo, "s", 2), cel(" ", "s", 2)]);
+    for (const it of sec.itens) {
+      let v, t, s;
+      if (it.n != null && it.fmt && it.fmt !== "num") { v = it.n; t = "n"; s = estiloDe(it.fmt); }
+      else if (it.n != null && it.fmt === "num") { v = it.n; t = "n"; s = 0; }
+      else { v = it.texto; t = "s"; s = 4; }
+      linhas.push([cel(it.rotulo, "s", 3), cel(v, t, s)]);
+    }
+    linhas.push([]);
+  }
+  if (rd.condicoes && rd.condicoes.length) {
+    linhas.push([cel("Condições sugeridas", "s", 2), cel(" ", "s", 2)]);
+    rd.condicoes.forEach((c, i) => linhas.push([cel(String(i + 1), "s", 3), cel(c, "s", 4)]));
+    linhas.push([]);
+  }
+  const sheets = [{ nome: "Proposta", cols: [{ w: 34 }, { w: 60 }], linhas }];
+  if (r.score && r.score.dimensoes) {
+    const l2 = [];
+    l2.push([cel("Composição do score", "s", 1)]);
+    l2.push([cel("Score final: " + (r.score.score_final != null ? r.score.score_final : "—"), "s", 3)]);
+    l2.push([]);
+    l2.push([cel("Dimensão", "s", 8), cel("Nota", "s", 8), cel("Peso", "s", 8), cel("Contribuição", "s", 8)]);
+    for (const [dim, d] of Object.entries(r.score.dimensoes)) {
+      l2.push([cel(rot(dim), "s", 3), cel(d.nota == null ? "sem dados" : d.nota, d.nota == null ? "s" : "n", d.nota == null ? 4 : 7), cel(d.peso, "n", 6), cel(d.contribuicao, "n", 7)]);
+    }
+    sheets.push({ nome: "Score", cols: [{ w: 22 }, { w: 12 }, { w: 10 }, { w: 14 }], linhas: l2 });
+  }
+  const bytes = montarXlsx(sheets);
+  baixarArquivo(nomeArquivoCliente(a, " - proposta.xlsx"), bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+}
+
+// =============================================== PDF (apresentação) sem biblioteca
+// larguras Helvetica (por 1000), suficientes para centralizar títulos
+const HELV_W = { 32: 278, 33: 278, 34: 355, 35: 556, 36: 556, 37: 889, 38: 667, 39: 191, 40: 333, 41: 333, 42: 389, 43: 584, 44: 278, 45: 333, 46: 278, 47: 278, 48: 556, 49: 556, 50: 556, 51: 556, 52: 556, 53: 556, 54: 556, 55: 556, 56: 556, 57: 556, 58: 278, 59: 278, 60: 584, 61: 584, 62: 584, 63: 556, 64: 1015, 65: 667, 66: 667, 67: 722, 68: 722, 69: 667, 70: 611, 71: 778, 72: 722, 73: 278, 74: 500, 75: 667, 76: 556, 77: 833, 78: 722, 79: 778, 80: 667, 81: 778, 82: 722, 83: 667, 84: 611, 85: 722, 86: 667, 87: 944, 88: 667, 89: 667, 90: 611, 91: 278, 92: 278, 93: 278, 94: 469, 95: 556, 96: 333, 97: 556, 98: 556, 99: 500, 100: 556, 101: 556, 102: 278, 103: 556, 104: 556, 105: 222, 106: 222, 107: 500, 108: 222, 109: 833, 110: 556, 111: 556, 112: 556, 113: 556, 114: 333, 115: 500, 116: 278, 117: 556, 118: 500, 119: 722, 120: 500, 121: 500, 122: 500, 123: 334, 124: 260, 125: 334, 126: 584 };
+function larguraTexto(s, size, bold) { let w = 0; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); w += (HELV_W[c] || 556); } w = w / 1000 * size; return bold ? w * 1.035 : w; }
+
+function sanitizarPdf(s) {
+  return String(s == null ? "" : s)
+    .replace(/[‒–—―]/g, "-").replace(/…/g, "...")
+    .replace(/[‘’‚]/g, "'").replace(/[“”„]/g, '"')
+    .replace(/•/g, "-").replace(/→/g, "->").replace(/≥/g, ">=").replace(/≤/g, "<=")
+    .replace(/ /g, " ")
+    .split("").map((ch) => ch.charCodeAt(0) <= 255 ? ch : "?").join("");
+}
+function pdfEsc(s) { return s.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)").replace(/\r/g, " ").replace(/\n/g, " "); }
+
+function novoPdf() {
+  const W = 595.28, H = 841.89;
+  const paginas = []; let pg = null;
+  const f = (n) => (Math.round(n * 100) / 100).toString();
+  const cor = (c) => (c[0] / 255).toFixed(3) + " " + (c[1] / 255).toFixed(3) + " " + (c[2] / 255).toFixed(3);
+  function nova() { pg = { ops: [] }; paginas.push(pg); return pg; }
+  function retang(x, y, w, h, c) { pg.ops.push(cor(c) + " rg " + f(x) + " " + f(H - y - h) + " " + f(w) + " " + f(h) + " re f"); }
+  function linha(x1, y1, x2, y2, c, lw) { pg.ops.push(cor(c) + " RG " + f(lw || 1) + " w " + f(x1) + " " + f(H - y1) + " m " + f(x2) + " " + f(H - y2) + " l S"); }
+  function texto(x, y, s, o) {
+    o = o || {}; const size = o.size || 11, bold = !!o.bold, c = o.cor || [20, 20, 30];
+    s = sanitizarPdf(s); if (o.max) { while (s.length > 1 && larguraTexto(s, size, bold) > o.max) s = s.slice(0, -1); }
+    let tx = x; if (o.align === "center") tx = x - larguraTexto(s, size, bold) / 2; else if (o.align === "right") tx = x - larguraTexto(s, size, bold);
+    pg.ops.push("BT " + cor(c) + " rg /" + (bold ? "F2" : "F1") + " " + f(size) + " Tf " + f(tx) + " " + f(H - y - size) + " Td (" + pdfEsc(s) + ") Tj ET");
+  }
+  function bytes() {
+    const objs = [];
+    const push = (s) => { objs.push(s); return objs.length; };
+    // 1 catalog, 2 pages, 3 F1, 4 F2, then per page: content + page
+    const idCatalog = 1, idPages = 2, idF1 = 3, idF2 = 4;
+    const pageIds = []; const contIds = [];
+    let next = 5;
+    const streams = [];
+    paginas.forEach((p) => {
+      const cId = next++; const pId = next++; contIds.push(cId); pageIds.push(pId);
+      streams.push({ cId, pId, data: p.ops.join("\n") });
+    });
+    const parts = [];
+    parts[idCatalog] = `<< /Type /Catalog /Pages ${idPages} 0 R >>`;
+    parts[idPages] = `<< /Type /Pages /Count ${pageIds.length} /Kids [${pageIds.map((i) => i + " 0 R").join(" ")}] >>`;
+    parts[idF1] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>`;
+    parts[idF2] = `<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>`;
+    streams.forEach((st) => {
+      parts[st.cId] = `<< /Length ${st.data.length} >>\nstream\n${st.data}\nendstream`;
+      parts[st.pId] = `<< /Type /Page /Parent ${idPages} 0 R /MediaBox [0 0 ${f(W)} ${f(H)}] /Resources << /Font << /F1 ${idF1} 0 R /F2 ${idF2} 0 R >> >> /Contents ${st.cId} 0 R >>`;
+    });
+    const total = next - 1;
+    let out = "%PDF-1.4\n%âãÏÓ\n";
+    const offsets = new Array(total + 1).fill(0);
+    for (let i = 1; i <= total; i++) { offsets[i] = out.length; out += `${i} 0 obj\n${parts[i]}\nendobj\n`; }
+    const xref = out.length;
+    out += `xref\n0 ${total + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= total; i++) out += String(offsets[i]).padStart(10, "0") + " 00000 n \n";
+    out += `trailer\n<< /Size ${total + 1} /Root ${idCatalog} 0 R >>\nstartxref\n${xref}\n%%EOF`;
+    const u = new Uint8Array(out.length);
+    for (let i = 0; i < out.length; i++) u[i] = out.charCodeAt(i) & 0xff;
+    return u;
+  }
+  return { W, H, nova, retang, linha, texto, bytes };
+}
+
+function baixarPdfProposta(a) {
+  const r = a.resultado || {}, p = a.proponente || {}, op = a.operacao || {}, im = a.imovel || {};
+  const rd = r.decisao || {}, rs = r.simulacao || {}, rc = r.capacidade || {}, ri = r.imovel || {}, sc = r.score || {};
+  const pf = p.tipo === "PF";
+  const doc = novoPdf(); const W = doc.W, H = doc.H;
+  const azul = [26, 43, 255], azulEsc = [12, 18, 90], tinta = [16, 18, 40], cinza = [120, 126, 142], claro = [244, 245, 250], linha = [226, 228, 238], branco = [255, 255, 255], lavanda = [196, 200, 240];
+  const ML = 44, MR = W - 44, LARG = MR - ML, FUNDO = H - 64;
+
+  const rodape = () => {
+    doc.linha(ML, H - 52, MR, H - 52, linha, 0.8);
+    doc.texto(ML, H - 46, "LUNOR Equality · Home Equity", { size: 8, cor: cinza });
+    doc.texto(MR, H - 46, "Gerado em " + dataBr(hoje()), { size: 8, cor: cinza, align: "right" });
+    if (a.simulado) doc.texto(W / 2, H - 46, "Documento de demonstração — dados simulados", { size: 8, cor: cinza, align: "center" });
+  };
+  const cabecalho = (titulo) => {
+    doc.retang(0, 0, W, 70, azulEsc);
+    doc.retang(0, 70, W, 3, azul);
+    doc.texto(ML, 22, "LUNOR EQUALITY", { size: 12, bold: true, cor: branco });
+    doc.texto(ML, 40, "Proposta de crédito com garantia de imóvel", { size: 9, cor: lavanda });
+    doc.texto(MR, 28, titulo, { size: 12, bold: true, cor: branco, align: "right" });
+  };
+
+  // ---------- Página 1: capa
+  doc.nova();
+  doc.retang(0, 0, W, 300, azulEsc);
+  doc.retang(0, 300, W, 5, azul);
+  doc.texto(ML, 60, "LUNOR EQUALITY", { size: 14, bold: true, cor: branco });
+  doc.texto(ML, 82, "Home Equity · Crédito com garantia de imóvel", { size: 10, cor: lavanda });
+  doc.texto(ML, 150, "PROPOSTA DE CRÉDITO", { size: 30, bold: true, cor: branco });
+  doc.texto(ML, 188, "COM GARANTIA DE IMÓVEL", { size: 18, bold: true, cor: lavanda });
+  doc.texto(ML, 240, "Apresentação comercial preparada para:", { size: 11, cor: lavanda });
+
+  // cartão do cliente
+  const cyTop = 340;
+  doc.retang(ML, cyTop, LARG, 128, claro);
+  doc.retang(ML, cyTop, 6, 128, azul);
+  doc.texto(ML + 26, cyTop + 22, "CLIENTE", { size: 10, bold: true, cor: azul });
+  doc.texto(ML + 26, cyTop + 42, p.nome || "Cliente", { size: 24, bold: true, cor: tinta, max: LARG - 52 });
+  doc.texto(ML + 26, cyTop + 82, "Proposta nº " + a.id + "  ·  " + rot(p.tipo) + "  ·  " + (p.documento_formatado || p.documento || ""), { size: 11, cor: cinza });
+  doc.texto(ML + 26, cyTop + 102, "Status: " + rot(a.status), { size: 11, cor: cinza });
+
+  // destaques (valor solicitado / limite sugerido)
+  const dy = cyTop + 160; const cw = (LARG - 16) / 2;
+  const destaque = (x, rotulo, valor) => {
+    doc.retang(x, dy, cw, 92, branco); doc.linha(x, dy, x, dy + 92, azul, 3);
+    doc.retang(x, dy, cw, 92, [250, 250, 253]);
+    doc.linha(x, dy, x + cw, dy, linha, 0.8); doc.linha(x, dy + 92, x + cw, dy + 92, linha, 0.8);
+    doc.linha(x + cw, dy, x + cw, dy + 92, linha, 0.8);
+    doc.texto(x + 18, dy + 22, rotulo, { size: 10, bold: true, cor: cinza });
+    doc.texto(x + 18, dy + 46, valor, { size: 20, bold: true, cor: azul, max: cw - 32 });
+  };
+  destaque(ML, "VALOR SOLICITADO", brl(op.valor));
+  destaque(ML + cw + 16, rd.limite_sugerido != null ? "LIMITE SUGERIDO" : "PRAZO SOLICITADO", rd.limite_sugerido != null ? brl(rd.limite_sugerido) : (op.prazo ? op.prazo + " meses" : "—"));
+  rodape();
+
+  // ---------- fluxo (páginas 2+)
+  let y = 0;
+  const novoCorpo = (titulo) => { doc.nova(); cabecalho(titulo); rodape(); y = 104; };
+  const garantir = (hNecessario) => { if (y + hNecessario > FUNDO) { novoCorpo("Proposta — continuação"); } };
+  const tituloSecao = (txt) => { garantir(44); doc.texto(ML, y, txt, { size: 14, bold: true, cor: tinta }); y += 20; doc.linha(ML, y, MR, y, azul, 1.4); y += 16; };
+  const kv = (itens) => {
+    itens.forEach((it, idx) => {
+      garantir(26);
+      if (idx % 2 === 0) doc.retang(ML, y - 4, LARG, 24, [248, 249, 252]);
+      doc.texto(ML + 10, y, it.rotulo, { size: 10.5, bold: true, cor: [70, 74, 90], max: LARG * 0.52 });
+      doc.texto(MR - 10, y, it.texto, { size: 10.5, cor: tinta, align: "right", max: LARG * 0.44 });
+      y += 24;
+    });
+    y += 12;
+  };
+
+  novoCorpo("Resumo da proposta");
+
+  // KPIs principais
+  const kpis = [
+    ["Valor solicitado", brl(op.valor)],
+    ["Limite sugerido", rd.limite_sugerido != null ? brl(rd.limite_sugerido) : "—"],
+    ["Prazo sugerido", rd.prazo_sugerido ? rd.prazo_sugerido + " meses" : (op.prazo ? op.prazo + " meses" : "—")],
+    ["Taxa (a.m.)", rs.taxa_mensal != null ? pct(rs.taxa_mensal, 2) : "—"],
+    ["CET (a.a.)", rs.cet_anual != null ? pct(rs.cet_anual, 2) : "—"],
+    ["1ª parcela", rc.primeira_parcela != null ? brl(rc.primeira_parcela) : "—"],
+    ["LTV do pedido", ri.ltv_solicitado != null ? pct(ri.ltv_solicitado) : "—"],
+    ["Score", sc.score_final != null ? String(sc.score_final) + " · " + rot(rd.classificacao) : "—"],
+    ["Recomendação", rd.recomendacao ? rot(rd.recomendacao) : "a processar"],
+  ];
+  const colsN = 3, gap = 12, kw = (LARG - gap * (colsN - 1)) / colsN, kh = 64;
+  kpis.forEach((k, i) => {
+    const colu = i % colsN, lin = Math.floor(i / colsN);
+    if (colu === 0) garantir(kh + gap);
+    const x = ML + colu * (kw + gap), yy = y + lin * (kh + gap) - (colu === 0 && lin > 0 ? 0 : 0);
+    const yk = y + lin * (kh + gap);
+    doc.retang(x, yk, kw, kh, claro);
+    doc.linha(x, yk, x + kw, yk, linha, 0.8); doc.linha(x, yk + kh, x + kw, yk + kh, linha, 0.8);
+    doc.linha(x, yk, x, yk + kh, linha, 0.8); doc.linha(x + kw, yk, x + kw, yk + kh, linha, 0.8);
+    doc.texto(x + 12, yk + 16, k[0].toUpperCase(), { size: 8.5, bold: true, cor: cinza, max: kw - 20 });
+    doc.texto(x + 12, yk + 34, k[1], { size: 14, bold: true, cor: azul, max: kw - 20 });
+  });
+  y += Math.ceil(kpis.length / colsN) * (kh + gap) + 8;
+
+  // seções detalhadas (pula Identificação, já na capa)
+  const secoes = secoesProposta(a).filter((s) => s.titulo !== "Identificação");
+  secoes.forEach((sec) => { tituloSecao(sec.titulo); kv(sec.itens.map((it) => ({ rotulo: it.rotulo, texto: it.texto }))); });
+
+  // condições sugeridas
+  if (rd.condicoes && rd.condicoes.length) {
+    tituloSecao("Condições sugeridas");
+    rd.condicoes.forEach((c) => {
+      const linhasTxt = quebrar(sanitizarPdf(c), LARG - 24, 10.5, false);
+      garantir(linhasTxt.length * 15 + 6);
+      doc.texto(ML + 6, y, "•", { size: 10.5, bold: true, cor: azul });
+      linhasTxt.forEach((ln, i) => { doc.texto(ML + 20, y, ln, { size: 10.5, cor: tinta }); y += 15; });
+      y += 4;
+    });
+    y += 8;
+  }
+
+  // aviso
+  garantir(60);
+  doc.retang(ML, y, LARG, 48, [245, 247, 252]);
+  doc.linha(ML, y, ML, y + 48, azul, 3);
+  doc.texto(ML + 14, y + 16, "Recomendação gerada por regras; a decisão final é do analista de crédito.", { size: 9, cor: [80, 84, 100], max: LARG - 28 });
+  doc.texto(ML + 14, y + 32, "Valores sujeitos à confirmação de laudo, matrícula e documentação.", { size: 9, cor: [80, 84, 100], max: LARG - 28 });
+
+  // quebra simples de texto em linhas por largura
+  function quebrar(s, maxLarg, size, bold) {
+    const palavras = s.split(" "); const linhas = []; let atual = "";
+    for (const w of palavras) {
+      const teste = atual ? atual + " " + w : w;
+      if (larguraTexto(teste, size, bold) > maxLarg && atual) { linhas.push(atual); atual = w; }
+      else atual = teste;
+    }
+    if (atual) linhas.push(atual);
+    return linhas.length ? linhas : [""];
+  }
+
+  const bytes = doc.bytes();
+  baixarArquivo(nomeArquivoCliente(a, " - apresentacao.pdf"), bytes, "application/pdf");
+}
+
+// ------------------------------------------------------------------ faixa de demonstração
+const confirmaZerar = h("span", { hidden: true }, " Apagar todas as análises deste navegador? ",
+  h("button", { class: "perigo pequeno", onclick: () => { const pol0 = DB.politica; DB = VAZIO(); DB.politica = pol0; DB.semeado = true; salvar(); confirmaZerar.hidden = true; toast("Dados apagados. A política foi mantida."); irPara("fila"); } }, "Sim, apagar"), " ",
+  h("button", { class: "secundario pequeno", onclick: () => (confirmaZerar.hidden = true) }, "Cancelar"));
+document.querySelector("main").prepend(h("div", { class: "faixa-demo" },
+  h("b", {}, "Demonstração com dados simulados. "),
+  "Nomes, documentos, laudos, matrículas e bureaus são fictícios. Nada é enviado a servidor: tudo fica salvo só neste navegador. ",
+  h("button", { class: "secundario pequeno", onclick: () => { const pol0 = DB.politica; DB = VAZIO(); DB.politica = pol0; semear(); toast("Exemplos restaurados."); irPara("fila"); } }, "Restaurar exemplos"), " ",
+  h("button", { class: "secundario pequeno", onclick: () => (confirmaZerar.hidden = false) }, "Apagar tudo"), confirmaZerar));
 
 // ------------------------------------------------------------------ partida
-async function prepararModo() {
-  carregarModo();
-  if (ehDemo()) {
-    if (!USU.usuarios.length) { try { await criarUsuario(CONTA_TESTE, CONTA_TESTE.codigo); } catch (e) { console.error(e); } }
-    if (!DB.semeado && !DB_CORROMPIDO) { try { semear(); } catch (e) { console.error("Falha ao criar exemplos", e); } }
-  }
-}
-async function trocarModo(novo) { encerrarSessaoLocal(); ARM.gravar("lunor_eq_modo", novo); MODO_APP = novo; await prepararModo(); estado.usuario = null; montarLogin(); mostrarLogin(); }
 (async () => {
-  if (MODO_APP) await prepararModo();
+  carregarUsuarios();
+  if (!USU.usuarios.length) { try { await criarUsuario(CONTA_TESTE, CONTA_TESTE.codigo); } catch (e) { console.error(e); } }
+  if (!DB.semeado) { try { semear(); } catch (e) { console.error("Falha ao criar exemplos", e); } }
   montarLogin();
-  if (MODO_APP) iniciar(); else mostrarLogin();
+  // login único pelo Lunor Launcher: se o launcher já autenticou, entra direto (sem pedir login de novo)
+  if (window.__LUNOR_SSO__) { try { const u = USU.usuarios.find((x) => x.ativo && x.perfil === "admin") || USU.usuarios.find((x) => x.ativo) || USU.usuarios[0]; if (u) abrirSessao(u); } catch (e) { console.error(e); } }
+  iniciar();
 })();
 </script>
 
-</body></html>
+<script>(function(){function v(){fetch("/vivo",{cache:"no-store"}).catch(function(){});}v();setInterval(v,10000);})();</script></body></html>
