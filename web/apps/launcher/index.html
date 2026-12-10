@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lunor Launcher</title>
+<link rel="icon" href="favicon.png">
+<link rel="stylesheet" href="/_lunor/fontes.css">
+<style>
+/* Lunor Launcher — identidade escura de propósito (tema único).
+   Layout: barra de vidro no topo, saudação com busca, destaque rotativo do sistema em foco,
+   grade dos três sistemas com prévia real e, embaixo, atividade recente e atalhos. */
+:root {
+  color-scheme: dark;
+  --noite: #07051A; --noite-2: #0C0926; --vidro: rgba(255,255,255,.055); --vidro-2: rgba(255,255,255,.09);
+  --borda: rgba(255,255,255,.11); --borda-2: rgba(255,255,255,.2);
+  --t1: #F4F3FB; --t2: rgba(232,230,250,.7); --t3: rgba(232,230,250,.46);
+  --lavanda: #B3ADF0; --ok: #6FE3A6;
+  --serif: "Instrument Serif", Georgia, serif; --sans: "Geist", "Segoe UI", system-ui, sans-serif; --mono: "Geist Mono", ui-monospace, monospace;
+  --ease: cubic-bezier(.2,.8,.2,1);
+  --acento: #8F87E0;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: var(--noite); color: var(--t1); font: 400 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--lavanda); outline-offset: 3px; border-radius: 10px; }
+.oculto, [hidden] { display: none !important; }
+
+/* céu */
+.ceu { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; }
+.ceu i { position: absolute; border-radius: 50%; filter: blur(120px); opacity: .55; transition: background 1.2s var(--ease); }
+.ceu i:nth-child(1) { width: 60vw; height: 60vw; left: -20vw; top: -30vw; background: var(--a1, #3C2FA0); animation: d1 26s ease-in-out infinite alternate; }
+.ceu i:nth-child(2) { width: 46vw; height: 46vw; right: -16vw; top: 8vh; background: var(--a2, #1A0F66); animation: d2 32s ease-in-out infinite alternate; }
+.ceu i:nth-child(3) { width: 40vw; height: 40vw; left: 30vw; bottom: -26vw; background: var(--a3, #2A0F55); animation: d1 38s ease-in-out infinite alternate-reverse; }
+.ceu .grade-fina { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.025) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.025) 1px, transparent 1px); background-size: 56px 56px; mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent); }
+.ceu .grao { position: absolute; inset: 0; opacity: .05; mix-blend-mode: overlay; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+@keyframes d1 { to { transform: translate(6vw, 5vh) scale(1.08); } }
+@keyframes d2 { to { transform: translate(-8vw, -5vh) scale(.92); } }
+
+/* abertura */
+.abertura { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; cursor: pointer;
+  background: radial-gradient(60% 50% at 20% 10%, rgba(72,60,168,.8), transparent 70%), radial-gradient(50% 50% at 90% 90%, rgba(150,40,100,.35), transparent 70%), linear-gradient(140deg, #1A1260, #07051A 70%);
+  animation: sair .8s var(--ease) 2.6s forwards; }
+.abertura.pular { animation: sair .35s ease forwards; }
+.ab-marca { display: flex; align-items: center; gap: 14px; color: #fff; }
+.ab-marca svg { height: clamp(28px, 4.6vw, 48px); width: auto; overflow: visible; }
+.ab-marca path { fill: transparent; stroke: #fff; stroke-width: 3; stroke-dasharray: 1; stroke-dashoffset: 1; animation: traco 1.3s var(--ease) forwards, preenche .5s ease 1.1s forwards; }
+.ab-marca path:nth-child(2) { animation-delay: .08s, 1.15s; } .ab-marca path:nth-child(3) { animation-delay: .16s, 1.2s; } .ab-marca path:nth-child(4) { animation-delay: .24s, 1.25s; } .ab-marca path:nth-child(5) { animation-delay: .32s, 1.3s; }
+.ab-marca span { font: 300 clamp(26px, 4.6vw, 48px)/1 var(--sans); letter-spacing: .04em; opacity: 0; transform: translateX(-10px); animation: entra .8s var(--ease) 1.25s forwards; }
+@keyframes traco { to { stroke-dashoffset: 0; } } @keyframes preenche { to { fill: #fff; stroke-width: 0; } }
+@keyframes entra { to { opacity: 1; transform: none; } } @keyframes sair { to { opacity: 0; visibility: hidden; } }
+
+/* estrutura */
+.casca { position: relative; z-index: 1; max-width: 1320px; margin: 0 auto; padding: 18px 28px 40px; display: flex; flex-direction: column; gap: 26px; min-height: 100%; }
+.topo { position: sticky; top: 12px; z-index: 20; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 16px; padding: 10px 12px 10px 14px; border-radius: 20px;
+  background: rgba(14,11,40,.62); border: 1px solid var(--borda); backdrop-filter: blur(24px) saturate(160%); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 20px 40px -24px rgba(0,0,0,.7); }
+.marca { display: flex; align-items: center; gap: 12px; }
+.marca img { width: 34px; height: 34px; border-radius: 10px; }
+.marca svg { height: 14px; width: 81px; fill: #fff; display: block; }
+.marca small { font: 500 10px/1 var(--mono); letter-spacing: .32em; color: var(--t3); padding-left: 12px; border-left: 1px solid var(--borda); }
+.seg { display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.04); border: 1px solid var(--borda); }
+.seg button { padding: 7px 16px; border-radius: 999px; color: var(--t2); font-weight: 500; font-size: 13px; transition: background .25s, color .25s; }
+.seg button:hover { color: var(--t1); }
+.seg button.on { background: #fff; color: #0B0930; }
+.topo-dir { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.pilula { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--borda); background: rgba(255,255,255,.04); color: var(--t2); font-size: 12px; white-space: nowrap; }
+.pilula .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(111,227,166,.15); }
+.relogio { text-align: right; line-height: 1.15; padding: 0 6px; }
+.relogio b { display: block; font: 500 15px/1.1 var(--sans); font-variant-numeric: tabular-nums; }
+.relogio span { font-size: 11px; color: var(--t3); }
+.btn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--borda); background: rgba(255,255,255,.04); color: var(--t2); transition: background .2s, color .2s; }
+.btn-ic:hover { background: rgba(255,255,255,.1); color: #fff; }
+.btn-ic svg, .ic { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+/* saudação */
+.ola { display: grid; grid-template-columns: 1fr minmax(320px, 470px); gap: 24px; align-items: end; }
+.olho { font: 500 11px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--lavanda); display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.olho::before { content: ""; width: 22px; height: 1px; background: currentColor; opacity: .7; }
+h1 { font: 400 clamp(40px, 5vw, 64px)/1 var(--serif); letter-spacing: -.015em; }
+h1 em { color: var(--lavanda); }
+.ola p { color: var(--t2); margin-top: 10px; font-size: 15px; }
+.busca { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 10px 0 16px; border-radius: 16px; background: rgba(255,255,255,.05); border: 1px solid var(--borda); transition: border-color .2s, background .2s; }
+.busca:focus-within { border-color: var(--borda-2); background: rgba(255,255,255,.08); }
+.busca input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--t1); font: 400 15px var(--sans); }
+.busca input::placeholder { color: var(--t3); }
+kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border: 1px solid var(--borda-2); background: rgba(255,255,255,.06); color: var(--t2); white-space: nowrap; }
+
+/* destaque */
+.destaque { position: relative; border-radius: 28px; overflow: hidden; min-height: 380px; border: 1px solid var(--borda); isolation: isolate;
+  background: var(--fundo-d, linear-gradient(130deg, #2B2180, #0B0830 60%)); transition: background 1s var(--ease); box-shadow: 0 40px 80px -40px rgba(0,0,0,.8); }
+.destaque::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 80% at 85% 40%, var(--glow, rgba(143,135,224,.45)), transparent 70%); transition: background 1s var(--ease); }
+.destaque::after { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px); background-size: 40px 40px; mask-image: linear-gradient(90deg, transparent, #000 60%); }
+.d-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr); gap: 20px; align-items: center; padding: 40px 0 40px 44px; min-height: 380px; }
+.d-texto { display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 2; }
+.d-texto .cat { display: inline-flex; align-items: center; gap: 10px; font: 500 11px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; color: rgba(255,255,255,.75); }
+.d-texto .cat img { width: 30px; height: 30px; border-radius: 9px; }
+.d-texto h2 { font: 400 clamp(34px, 3.8vw, 52px)/1.02 var(--serif); letter-spacing: -.012em; max-width: 15ch; }
+.d-texto h2 em { color: var(--acento-claro, #CFCAFF); }
+.d-texto p { color: rgba(255,255,255,.74); max-width: 48ch; font-size: 15px; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { font-size: 12px; padding: 6px 11px; border-radius: 999px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.14); color: rgba(255,255,255,.85); white-space: nowrap; }
+.acoes { display: flex; gap: 10px; align-items: center; margin-top: 6px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; gap: 9px; height: 46px; padding: 0 22px; border-radius: 999px; font-weight: 500; font-size: 14px; transition: transform .2s var(--ease), background .2s, box-shadow .2s; white-space: nowrap; }
+.btn:active { transform: scale(.97); }
+.btn.pri { background: #fff; color: #0B0930; box-shadow: 0 14px 30px -14px rgba(255,255,255,.55); }
+.btn.pri:hover { transform: translateY(-1px); box-shadow: 0 18px 36px -14px rgba(255,255,255,.7); }
+.btn.sec { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); color: #fff; }
+.btn.sec:hover { background: rgba(255,255,255,.14); }
+.btn .ic { width: 16px; height: 16px; }
+.d-tela { position: relative; height: 100%; display: flex; align-items: center; justify-content: flex-end; perspective: 1600px; }
+.moldura { width: 108%; margin-right: -12%; border-radius: 16px; padding: 8px; background: linear-gradient(160deg, rgba(255,255,255,.22), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.22);
+  transform: rotateY(-14deg) rotateX(6deg) translateZ(0); transform-origin: left center; box-shadow: -30px 40px 80px -30px rgba(0,0,0,.8); transition: transform .8s var(--ease); }
+.destaque:hover .moldura { transform: rotateY(-9deg) rotateX(4deg); }
+.moldura .barra { display: flex; gap: 6px; padding: 2px 6px 8px; } .moldura .barra i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.3); }
+.moldura img { display: block; width: 100%; border-radius: 9px; aspect-ratio: 16/10; object-fit: cover; object-position: top left; }
+.d-trocar { animation: aparece .7s var(--ease); }
+@keyframes aparece { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.pontos { position: absolute; left: 44px; bottom: 22px; display: flex; gap: 8px; z-index: 3; }
+.pontos button { width: 30px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.22); overflow: hidden; position: relative; }
+.pontos button.on::after { content: ""; position: absolute; inset: 0; background: #fff; transform-origin: left; animation: barra var(--dur, 8s) linear forwards; }
+.pontos.pausa button.on::after { animation-play-state: paused; }
+@keyframes barra { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+/* cabeçalho de seção */
+.sec-h { display: flex; justify-content: space-between; align-items: end; gap: 16px; }
+.sec-h h3 { font: 400 30px/1 var(--serif); }
+.sec-h p { color: var(--t3); font-size: 13px; margin-top: 6px; }
+.vista { display: flex; gap: 6px; }
+.vista button { width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: var(--t3); border: 1px solid transparent; }
+.vista button.on { color: #fff; background: rgba(255,255,255,.08); border-color: var(--borda); }
+
+/* cartões */
+.cartoes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+.cartao { position: relative; border-radius: 24px; overflow: hidden; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.025)); border: 1px solid var(--borda);
+  transition: transform .45s var(--ease), border-color .3s, box-shadow .45s var(--ease); display: flex; flex-direction: column; }
+.cartao:hover { transform: translateY(-4px); border-color: var(--borda-2); box-shadow: 0 30px 60px -30px var(--sombra-c, rgba(143,135,224,.55)); }
+.c-prev { position: relative; aspect-ratio: 16/9; overflow: hidden; }
+.c-prev img { width: 100%; height: 100%; object-fit: cover; object-position: top left; transform: scale(1.02); transition: transform .8s var(--ease); }
+.cartao:hover .c-prev img { transform: scale(1.06); }
+.c-prev::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 35%, rgba(9,7,30,.92)), linear-gradient(90deg, var(--tinta, rgba(60,48,160,.35)), transparent 60%); }
+.c-tecla { position: absolute; top: 12px; right: 12px; z-index: 2; background: rgba(9,7,30,.78); color: #fff; border-color: rgba(255,255,255,.25); }
+.c-estado { position: absolute; top: 12px; left: 12px; z-index: 2; display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; background: rgba(9,7,30,.72); border: 1px solid var(--borda); backdrop-filter: blur(10px); color: var(--t2); }
+.c-estado i { width: 7px; height: 7px; border-radius: 50%; background: var(--t3); }
+.c-estado.aberto { color: #DFFCEB; } .c-estado.aberto i { background: var(--ok); animation: pulso 2s ease-in-out infinite; }
+@keyframes pulso { 0%, 100% { box-shadow: 0 0 0 0 rgba(111,227,166,.5); } 50% { box-shadow: 0 0 0 5px rgba(111,227,166,0); } }
+.c-corpo { position: relative; padding: 0 22px 20px; margin-top: -34px; z-index: 2; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+.c-ic { width: 60px; height: 60px; border-radius: 17px; box-shadow: 0 14px 30px -10px rgba(0,0,0,.7); }
+.c-nome { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.c-nome svg { height: 13px; width: 75px; fill: #fff; flex: none; }
+.c-nome b { font: 400 22px/1 var(--sans); letter-spacing: .02em; color: var(--acento-c, #B3ADF0); }
+.c-cat { font: 500 10.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--t3); }
+.c-corpo > p { color: var(--t2); font-size: 13.5px; min-height: 40px; }
+.c-meta { display: flex; gap: 12px; flex-wrap: nowrap; white-space: nowrap; overflow: hidden; font-size: 12px; color: var(--t3); padding-top: 10px; border-top: 1px solid var(--borda); margin-top: auto; }
+.c-meta span { display: inline-flex; align-items: center; gap: 6px; }
+.c-meta .ic { width: 14px; height: 14px; }
+.c-acoes { display: flex; gap: 8px; }
+.c-acoes .btn { flex: 1; justify-content: center; height: 44px; }
+.c-acoes .btn-ic { width: 44px; height: 44px; border-radius: 999px; }
+.menu-c { position: absolute; right: 22px; bottom: 70px; z-index: 5; min-width: 230px; padding: 6px; border-radius: 16px; background: #15123A; border: 1px solid var(--borda-2); box-shadow: 0 24px 50px -16px rgba(0,0,0,.8); animation: aparece .2s var(--ease); }
+.menu-c button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 10px; color: var(--t1); font-size: 13.5px; text-align: left; }
+.menu-c button:hover { background: rgba(255,255,255,.07); }
+
+/* lista */
+.cartoes.lista { grid-template-columns: 1fr; gap: 10px; }
+.cartoes.lista .cartao { flex-direction: row; align-items: center; }
+.cartoes.lista .c-prev { width: 220px; flex: none; aspect-ratio: 16/10; }
+.cartoes.lista .c-corpo { margin-top: 0; padding: 16px 20px; flex-direction: row; align-items: center; gap: 18px; }
+.cartoes.lista .c-ic { width: 46px; height: 46px; border-radius: 13px; }
+.cartoes.lista .c-corpo > p { min-height: 0; flex: 1; }
+.cartoes.lista .c-meta { border: 0; padding: 0; margin: 0; }
+.cartoes.lista .c-acoes { width: 220px; flex: none; }
+.cartoes.lista .menu-c { bottom: auto; top: 60px; }
+
+/* rodapé de painéis */
+.paineis { display: grid; grid-template-columns: 1.3fr 1fr; gap: 18px; }
+.painel { border-radius: 24px; padding: 22px 24px; background: linear-gradient(180deg, rgba(255,255,255,.055), rgba(255,255,255,.02)); border: 1px solid var(--borda); }
+.painel h4 { font: 400 22px/1 var(--serif); margin-bottom: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+.painel h4 button { font: 500 12px var(--sans); color: var(--t3); }
+.painel h4 button:hover { color: var(--t1); }
+.ativ { display: flex; flex-direction: column; }
+.ativ li { list-style: none; display: grid; grid-template-columns: 34px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,.06); }
+.ativ li:last-child { border-bottom: 0; }
+.ativ img { width: 34px; height: 34px; border-radius: 10px; }
+.ativ b { font-weight: 500; display: block; font-size: 13.5px; }
+.ativ span { font-size: 12px; color: var(--t3); }
+.ativ time { font-size: 12px; color: var(--t3); font-variant-numeric: tabular-nums; }
+.vazio { color: var(--t3); font-size: 13px; padding: 18px 0; }
+.atalhos { display: grid; gap: 8px; }
+.atalhos div { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; background: rgba(255,255,255,.03); font-size: 13px; color: var(--t2); }
+.atalhos div span:last-child { display: flex; gap: 4px; }
+
+.rodape { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding-top: 18px; border-top: 1px solid var(--borda); font-size: 12px; color: var(--t3); margin-top: auto; }
+.rodape b { color: var(--t2); font-weight: 500; letter-spacing: .04em; }
+.rodape button { color: var(--t2); text-decoration: underline; text-underline-offset: 3px; }
+.rodape button:hover { color: #fff; }
+
+/* janelas (detalhes e ajustes) */
+.veu { position: fixed; inset: 0; z-index: 60; background: rgba(4,3,15,.6); backdrop-filter: blur(10px); display: grid; place-items: center; padding: 24px; animation: fade .25s ease; }
+@keyframes fade { from { opacity: 0; } }
+.janela { width: min(920px, 100%); max-height: calc(100vh - 48px); overflow: auto; border-radius: 26px; background: #100D2E; border: 1px solid var(--borda-2); box-shadow: 0 50px 100px -30px rgba(0,0,0,.9); animation: sobe .35s var(--ease); }
+@keyframes sobe { from { opacity: 0; transform: translateY(16px) scale(.98); } }
+.j-topo { position: relative; aspect-ratio: 21/8; overflow: hidden; }
+.j-topo img { width: 100%; height: 100%; object-fit: cover; object-position: top left; }
+.j-topo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 30%, #100D2E); }
+.j-fechar { position: absolute; top: 14px; right: 14px; z-index: 2; background: rgba(9,7,30,.7); backdrop-filter: blur(8px); }
+.j-corpo { padding: 0 32px 30px; margin-top: -40px; position: relative; z-index: 2; display: grid; grid-template-columns: 1.3fr 1fr; gap: 28px; }
+.j-corpo h2 { font: 400 38px/1.02 var(--serif); margin: 12px 0 10px; }
+.j-corpo h2 em { color: var(--acento-c); }
+.j-corpo p { color: var(--t2); }
+.j-lista { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.j-lista li { display: flex; gap: 10px; color: var(--t2); font-size: 13.5px; }
+.j-lista li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; margin-top: 7px; background: var(--acento-c); flex: none; }
+.j-lado { display: flex; flex-direction: column; gap: 12px; padding-top: 52px; }
+.j-caixa { border-radius: 16px; padding: 14px 16px; background: rgba(255,255,255,.04); border: 1px solid var(--borda); font-size: 13px; color: var(--t2); }
+.j-caixa b { display: block; color: var(--t1); font-weight: 500; margin-bottom: 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.j-caixa code { font: 400 12.5px var(--mono); color: #fff; background: rgba(255,255,255,.07); padding: 2px 6px; border-radius: 6px; }
+.ajustes { width: min(520px, 100%); padding: 26px 28px; }
+.ajustes h2 { font: 400 30px/1 var(--serif); margin-bottom: 18px; display: flex; justify-content: space-between; align-items: center; }
+.opcao { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--borda); }
+.opcao b { font-weight: 500; display: block; } .opcao span { font-size: 12.5px; color: var(--t3); }
+.chave { width: 44px; height: 26px; border-radius: 999px; background: rgba(255,255,255,.14); position: relative; flex: none; transition: background .25s; }
+.chave::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .25s var(--ease); }
+.chave[aria-checked="true"] { background: #7D73E6; } .chave[aria-checked="true"]::after { transform: translateX(18px); }
+
+.aviso { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); z-index: 80; display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 10px; border-radius: 999px; background: #fff; color: #0B0930; font-weight: 500; box-shadow: 0 20px 40px -14px rgba(0,0,0,.7); animation: sobe .35s var(--ease); }
+.aviso img { width: 30px; height: 30px; border-radius: 9px; }
+
+
+/* login */
+.entrada { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; overflow: auto; }
+.entrada-in { width: min(980px, 100%); display: grid; grid-template-columns: 1.05fr 1fr; border-radius: 30px; overflow: hidden; border: 1px solid var(--borda-2); background: rgba(12,9,36,.72); backdrop-filter: blur(30px) saturate(160%); box-shadow: 0 60px 120px -40px rgba(0,0,0,.9); animation: sobe .5s var(--ease); }
+.e-arte { position: relative; padding: 38px; display: flex; flex-direction: column; justify-content: space-between; gap: 26px; min-height: 560px; background: radial-gradient(70% 60% at 10% 0%, rgba(110,96,230,.65), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(200,70,120,.35), transparent 70%), linear-gradient(150deg, #241A78, #0B0830 70%); }
+.e-arte::after { content: ""; position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px); background-size: 36px 36px; mask-image: linear-gradient(180deg, #000, transparent 85%); pointer-events: none; }
+.e-arte > * { position: relative; z-index: 1; }
+.e-logo { display: flex; align-items: center; gap: 12px; } .e-logo img { width: 44px; height: 44px; border-radius: 13px; } .e-logo svg { height: 16px; width: 92px; fill: #fff; }
+.e-arte h2 { font: 400 44px/1.02 var(--serif); letter-spacing: -.012em; } .e-arte h2 em { color: var(--lavanda); }
+.e-arte p { color: rgba(255,255,255,.72); max-width: 38ch; margin-top: 12px; }
+.e-mini { display: flex; gap: 10px; } .e-mini img { width: 46px; height: 46px; border-radius: 13px; box-shadow: 0 12px 24px -10px rgba(0,0,0,.7); }
+.e-form { padding: 38px 40px; display: flex; flex-direction: column; gap: 14px; }
+.e-form h3 { font: 400 32px/1 var(--serif); }
+.e-form .sub { color: var(--t3); font-size: 13px; margin-top: -6px; }
+.e-abas { display: flex; padding: 4px; border-radius: 999px; background: rgba(255,255,255,.05); border: 1px solid var(--borda); }
+.e-abas button { flex: 1; padding: 8px; border-radius: 999px; color: var(--t2); font-weight: 500; font-size: 13px; }
+.e-abas button.on { background: #fff; color: #0B0930; }
+.campo { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--t2); font-weight: 500; }
+.campo input { height: 46px; padding: 0 14px; border-radius: 13px; border: 1px solid var(--borda); background: rgba(255,255,255,.05); color: var(--t1); font: 400 14.5px var(--sans); outline: 0; transition: border-color .2s, background .2s; }
+.campo input:focus { border-color: rgba(179,173,240,.7); background: rgba(255,255,255,.08); }
+.senha-l { position: relative; } .senha-l input { width: 100%; padding-right: 74px; }
+.senha-l button { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); font-size: 12px; color: var(--t2); padding: 6px 8px; border-radius: 8px; }
+.senha-l button:hover { color: #fff; background: rgba(255,255,255,.07); }
+.e-form .btn { justify-content: center; height: 48px; }
+.ou { display: flex; align-items: center; gap: 12px; color: var(--t3); font-size: 12px; } .ou::before, .ou::after { content: ""; flex: 1; height: 1px; background: var(--borda); }
+.btn.google { background: #fff; color: #1F1F1F; border: 0; }
+.btn.google:hover { background: #F1F1F6; }
+.google svg { width: 18px; height: 18px; }
+.e-link { color: var(--t2); font-size: 12.5px; text-decoration: underline; text-underline-offset: 3px; align-self: center; }
+.e-link:hover { color: #fff; }
+.msg { font-size: 13px; padding: 10px 12px; border-radius: 12px; display: none; } .msg.on { display: block; }
+.msg.erro { background: rgba(255,120,140,.12); color: #FFC2CC; border: 1px solid rgba(255,120,140,.3); }
+.msg.ok { background: rgba(111,227,166,.1); color: #C9F7DE; border: 1px solid rgba(111,227,166,.3); }
+.carregando { position: fixed; inset: 0; z-index: 45; display: grid; place-items: center; color: var(--t3); }
+/* conta */
+.conta { position: relative; }
+.conta > button { display: flex; align-items: center; gap: 10px; padding: 4px 12px 4px 4px; border-radius: 999px; border: 1px solid var(--borda); background: rgba(255,255,255,.04); }
+.conta > button:hover { background: rgba(255,255,255,.09); }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: 12px; background: linear-gradient(135deg, #5B4FD6, #2A1F8A); overflow: hidden; flex: none; }
+.avatar img { width: 100%; height: 100%; object-fit: cover; }
+.conta-nome { font-size: 13px; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.conta .menu-c { right: 0; bottom: auto; top: calc(100% + 10px); }
+.menu-c .quem { padding: 10px 12px 12px; border-bottom: 1px solid var(--borda); margin-bottom: 6px; font-size: 13px; }
+.menu-c .quem span { display: block; color: var(--t3); font-size: 12px; overflow-wrap: anywhere; }
+/* estados dos apps */
+.cartao.trancado .c-prev img { filter: blur(3px) saturate(.6) brightness(.6); transform: scale(1.08); }
+.cadeado { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; }
+.cadeado span { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: rgba(9,7,30,.7); border: 1px solid var(--borda-2); backdrop-filter: blur(10px); font-size: 13px; font-weight: 500; }
+.cadeado .ic { width: 16px; height: 16px; }
+.btn[disabled] { opacity: .55; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+.btn.breve { background: rgba(255,255,255,.07); color: var(--t2); border: 1px dashed rgba(255,255,255,.25); }
+.btn.baixando { position: relative; overflow: hidden; background: rgba(255,255,255,.1); color: #fff; border: 1px solid var(--borda-2); }
+.btn.baixando i { position: absolute; inset: 0 auto 0 0; width: var(--p, 0%); background: linear-gradient(90deg, rgba(179,173,240,.35), rgba(179,173,240,.6)); transition: width .4s var(--ease); }
+.btn.baixando span { position: relative; }
+.preco { font-size: 12px; color: var(--t3); }
+.selo-breve { display: inline-flex; align-items: center; gap: 7px; font: 500 12.5px/1 var(--sans); letter-spacing: .005em; color: #FFE3A3; padding: 8px 13px; border-radius: 999px; background: rgba(255,210,120,.09); border: 1px solid rgba(255,210,120,.26); }
+.selo-breve .ic { width: 14px; height: 14px; }
+.selo-breve i { font-style: normal; color: rgba(255,227,163,.6); }
+@media (max-width: 860px) { .entrada-in { grid-template-columns: 1fr; } .e-arte { min-height: 0; } .conta-nome { display: none; } }
+
+
+/* planos e checkout */
+.planos-janela { width: min(860px, 100%); padding: 26px 28px 24px; overflow: visible; }
+.planos-topo { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 20px; }
+.planos-topo h2 { font: 400 32px/1 var(--serif); margin-top: 4px; }
+.planos-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
+.plano { position: relative; border: 1px solid var(--borda); border-radius: 20px; padding: 24px 22px; background: rgba(255,255,255,.03); display: flex; flex-direction: column; gap: 12px; }
+.plano.destaque { border-color: rgba(179,173,240,.55); background: linear-gradient(170deg, rgba(90,79,214,.18), rgba(255,255,255,.02)); box-shadow: 0 30px 60px -34px rgba(143,135,224,.6); }
+.plano-tag { position: absolute; top: -11px; left: 22px; font: 500 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #0B0930; background: var(--lavanda); padding: 5px 10px; border-radius: 999px; }
+.plano h3 { font: 500 15px var(--sans); letter-spacing: .02em; color: var(--lavanda); }
+.plano-preco { font: 400 38px/1 var(--serif); font-variant-numeric: tabular-nums; }
+.plano-preco small { font: 400 14px var(--sans); color: var(--t3); margin-left: 4px; }
+.plano-desc { color: var(--t2); font-size: 13.5px; min-height: 38px; }
+.plano-lista { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 6px; }
+.plano-lista li { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--t2); }
+.plano-lista li .ic { width: 15px; height: 15px; color: var(--ok); flex: none; margin-top: 1px; }
+.plano .btn { justify-content: center; margin-top: auto; height: 46px; }
+.plano-aviso { margin-top: auto; font-size: 12.5px; color: var(--t2); background: rgba(111,227,166,.1); border: 1px solid rgba(111,227,166,.28); border-radius: 12px; padding: 12px 14px; line-height: 1.5; }
+.planos-nota { margin-top: 16px; font-size: 12px; color: var(--t3); text-align: center; }
+@media (max-width: 680px) { .planos-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1100px) { .cartoes { grid-template-columns: 1fr 1fr; } .paineis { grid-template-columns: 1fr; } .ola { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .topo { grid-template-columns: 1fr auto; } .seg, .pilula { display: none; } .d-in { grid-template-columns: 1fr; padding: 32px; } .d-tela { display: none; } .cartoes { grid-template-columns: 1fr; } .j-corpo { grid-template-columns: 1fr; } .cartoes.lista .cartao { flex-direction: column; } .cartoes.lista .c-prev { width: 100%; } .cartoes.lista .c-corpo { flex-direction: column; align-items: stretch; } .cartoes.lista .c-acoes { width: auto; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+
+/* ============ planos v2 — apresentação estratégica + checkout ============ */
+.pl-janela { width: min(920px, 100%); padding: 0; overflow: hidden; border-radius: 28px; }
+.pl-wrap { padding: 34px 36px 28px; animation: plEntra .5s var(--ease); }
+@keyframes plEntra { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
+.pl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+.pl-olho { font: 500 11px/1 var(--mono); letter-spacing: .26em; text-transform: uppercase; color: var(--lavanda); display: flex; align-items: center; gap: 10px; }
+.pl-olho img { width: 22px; height: 22px; border-radius: 7px; }
+.pl-h { font: 500 clamp(26px, 3.2vw, 36px)/1.04 var(--sans); letter-spacing: -.025em; margin-top: 16px; }
+.pl-h em { font-style: normal; color: var(--lavanda); }
+.pl-s { color: var(--t2); font-size: 14.5px; margin-top: 10px; max-width: 54ch; line-height: 1.55; }
+.pl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 26px; perspective: 1400px; }
+.pl-card { position: relative; border: 1px solid var(--borda); border-radius: 22px; padding: 26px 24px 24px; background: rgba(255,255,255,.028); display: flex; flex-direction: column; gap: 13px;
+  transition: transform .4s var(--ease), border-color .4s, background .4s, box-shadow .4s; transform-style: preserve-3d; will-change: transform; }
+.pl-card:hover { transform: translateY(-5px) rotateX(2deg); border-color: var(--borda-2); background: rgba(255,255,255,.055); box-shadow: 0 34px 64px -36px rgba(0,0,0,.85); }
+.pl-card.feat { border-color: rgba(179,173,240,.5); background: linear-gradient(176deg, rgba(120,108,230,.17), rgba(255,255,255,.015)); }
+.pl-card.feat:hover { box-shadow: 0 40px 74px -34px rgba(143,135,224,.55); }
+.pl-sel { position: absolute; top: 16px; right: 16px; font: 500 9.5px/1 var(--mono); letter-spacing: .18em; text-transform: uppercase; color: #CFCAFF; padding: 6px 10px; border-radius: 999px; background: rgba(179,173,240,.14); border: 1px solid rgba(179,173,240,.32); }
+.pl-kind { font: 500 10.5px/1 var(--mono); letter-spacing: .22em; text-transform: uppercase; color: var(--t3); }
+.pl-line { font: 400 23px/1.12 var(--serif); letter-spacing: -.008em; color: var(--t1); max-width: 17ch; }
+.pl-card.feat .pl-line { color: #D7D3FF; }
+.pl-preco { display: flex; align-items: baseline; gap: 7px; margin-top: 4px; }
+.pl-preco b { font: 500 33px/1 var(--sans); letter-spacing: -.025em; font-variant-numeric: tabular-nums; }
+.pl-preco small { font-size: 13px; color: var(--t3); }
+.pl-benef { list-style: none; display: flex; flex-direction: column; gap: 9px; margin: 2px 0 4px; }
+.pl-benef li { display: flex; gap: 9px; align-items: flex-start; font-size: 13px; color: var(--t2); line-height: 1.4; }
+.pl-benef li .ic { width: 15px; height: 15px; color: var(--ok); flex: none; margin-top: 1px; }
+.pl-cta { justify-content: center; margin-top: auto; height: 48px; width: 100%; }
+.pl-nota { margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; color: var(--t3); text-align: center; }
+.pl-nota .ic { width: 14px; height: 14px; color: var(--ok); }
+/* checkout (passo 2) */
+.co { display: grid; grid-template-columns: 1fr 1fr; min-height: 440px; animation: plEntra .45s var(--ease); }
+.co-arte { position: relative; padding: 38px 34px; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; background: var(--co-bg, linear-gradient(165deg, #2a2180, #0c0940 70%)); }
+.co-arte::after { content: ""; position: absolute; inset: 0; background: radial-gradient(60% 55% at 78% 18%, var(--co-glow, rgba(179,173,240,.4)), transparent 70%), linear-gradient(rgba(255,255,255,.04) 1px, transparent 1px) 0 0/40px 40px, linear-gradient(90deg, rgba(255,255,255,.04) 1px, transparent 1px) 0 0/40px 40px; mask-image: linear-gradient(120deg, #000, transparent 85%); pointer-events: none; }
+.co-arte > * { position: relative; z-index: 1; }
+.co-marca { display: flex; align-items: center; gap: 10px; color: #fff; font: 500 11px/1 var(--mono); letter-spacing: .24em; text-transform: uppercase; }
+.co-marca img { width: 26px; height: 26px; border-radius: 8px; }
+.co-grande { font: 400 clamp(26px,2.6vw,34px)/1.08 var(--serif); color: #fff; letter-spacing: -.01em; }
+.co-grande em { color: #D7D3FF; font-style: normal; }
+.co-arte .co-mini { color: rgba(255,255,255,.72); font-size: 13.5px; line-height: 1.5; max-width: 34ch; }
+.co-form { padding: 36px 34px; display: flex; flex-direction: column; gap: 16px; }
+.co-voltar { align-self: flex-start; display: inline-flex; align-items: center; gap: 7px; color: var(--t3); font-size: 13px; }
+.co-voltar:hover { color: var(--t1); }
+.co-voltar .ic { width: 15px; height: 15px; }
+.co-plano { font: 500 11px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--lavanda); }
+.co-valor { display: flex; align-items: baseline; gap: 8px; }
+.co-valor b { font: 500 40px/1 var(--sans); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.co-valor small { color: var(--t3); font-size: 14px; }
+.co-resumo { list-style: none; display: flex; flex-direction: column; gap: 10px; padding: 16px 0; border-top: 1px solid var(--borda); border-bottom: 1px solid var(--borda); }
+.co-resumo li { display: flex; gap: 10px; font-size: 13.5px; color: var(--t2); align-items: center; }
+.co-resumo li .ic { width: 16px; height: 16px; color: var(--ok); flex: none; }
+.co-email { font-size: 13px; color: var(--t3); }
+.co-email b { color: var(--t1); font-weight: 500; }
+.co-pagar { height: 52px; justify-content: center; width: 100%; font-size: 15px; }
+.co-seguro { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 11.5px; color: var(--t3); }
+.co-seguro .ic { width: 14px; height: 14px; }
+.co-ok { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; text-align: center; padding: 20px; }
+.co-ok .selo { width: 58px; height: 58px; border-radius: 50%; display: grid; place-items: center; background: rgba(111,227,166,.14); border: 1px solid rgba(111,227,166,.4); }
+.co-ok .selo .ic { width: 28px; height: 28px; color: var(--ok); }
+.co-ok h3 { font: 400 26px/1.1 var(--serif); }
+.co-ok p { color: var(--t2); font-size: 14px; max-width: 36ch; line-height: 1.55; }
+/* painel Pix */
+.pix-form { align-items: center; text-align: center; gap: 13px; justify-content: center; overflow-y: auto; }
+.pix-form .co-voltar { align-self: flex-start; }
+.pix-qr-caixa { background: #fff; padding: 13px; border-radius: 18px; box-shadow: 0 20px 44px -22px rgba(0,0,0,.65); }
+.pix-qr-caixa canvas { display: block; width: 208px; height: 208px; image-rendering: pixelated; }
+.pix-valor { font: 500 22px/1 var(--sans); letter-spacing: -.02em; } .pix-valor small { color: var(--t3); font-size: 13px; font-weight: 400; }
+.pix-cc { width: 100%; max-height: 62px; overflow: auto; background: rgba(255,255,255,.04); border: 1px solid var(--borda); border-radius: 12px; padding: 10px 12px; font: 400 11px/1.5 var(--mono); color: var(--t2); word-break: break-all; user-select: all; text-align: left; }
+.pix-copiar { height: 44px; width: 100%; justify-content: center; }
+.pix-form .btn.pri { height: 48px; width: 100%; justify-content: center; }
+@media (max-width: 680px) { .pl-grid { grid-template-columns: 1fr; } .co { grid-template-columns: 1fr; } .co-arte { min-height: 170px; } }
+
+/* ============ 3D reativo ao mouse ============ */
+.destaque { transform-style: preserve-3d; }
+.destaque .d-in { transform: translateZ(0); }
+.moldura { transform: rotateY(calc(-13deg + var(--mx,0) * 9deg)) rotateX(calc(5deg + var(--my,0) * -7deg)) translateZ(40px); transition: transform .18s linear; }
+.destaque:hover .moldura { transform: rotateY(calc(-10deg + var(--mx,0) * 11deg)) rotateX(calc(4deg + var(--my,0) * -8deg)) translateZ(60px); }
+.destaque::before { transform: translate(calc(var(--mx,0) * 26px), calc(var(--my,0) * 20px)); }
+.d-texto { transform: translate(calc(var(--mx,0) * -10px), calc(var(--my,0) * -7px)); transition: transform .3s var(--ease); }
+.cartao { transform-style: preserve-3d; transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .3s; will-change: transform; }
+.cartao.inclina { transform: perspective(900px) rotateY(calc(var(--cx,0) * 7deg)) rotateX(calc(var(--cy,0) * -7deg)) translateY(-4px); box-shadow: 0 32px 60px -34px rgba(0,0,0,.85); }
+.cartao .c-prev img { transition: transform .5s var(--ease); }
+.cartao.inclina .c-prev img { transform: scale(1.06); }
+@media (prefers-reduced-motion: reduce) { .moldura, .destaque:hover .moldura { transform: rotateY(-12deg) rotateX(5deg); } .cartao.inclina { transform: translateY(-3px); } }
+
+/* palco 3D (constelação WebGL) */
+.destaque { min-height: 440px; }
+.d-in { min-height: 440px; }
+.d-palco { position: relative; width: 100%; height: 100%; min-height: 400px; display: flex; align-items: center; justify-content: center; }
+.d-palco canvas { position: absolute; inset: 0; width: 100% !important; height: 100% !important; display: block; cursor: grab; touch-action: none; }
+.d-palco canvas:active { cursor: grabbing; }
+.d-palco.sem3d { perspective: 1600px; justify-content: flex-end; }
+.d-dica3d { position: absolute; bottom: 14px; right: 18px; z-index: 3; font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t3); display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px; background: rgba(9,7,30,.5); border: 1px solid var(--borda); backdrop-filter: blur(8px); pointer-events: none; opacity: .0; animation: dicaIn .6s var(--ease) 1.4s forwards; }
+.d-dica3d svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+@keyframes dicaIn { to { opacity: .85; } }
+</style>
+<script src="vendor/supabase.js"></script>
+<script src="three.min.js"></script>
+<script src="qrcode.min.js"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="lunor" viewBox="-2 -2 1040 180"><path fill-rule="evenodd" d="M0 0H34V142H145V176H34L0 142Z"/><path fill-rule="evenodd" d="M184 0H218V142H338V0H372V142L338 176H218L184 142Z"/><path fill-rule="evenodd" d="M412 176V34L446 0H566L600 34V176H566V34H446V176Z"/><path fill-rule="evenodd" d="M673 0H793L827 34V142L793 176H673L639 142V34ZM673 34V142H793V34Z"/><path fill-rule="evenodd" d="M867 176V34L901 0H1036V34H901V176Z"/></symbol></svg>
+
+<div class="abertura" id="abertura" aria-hidden="true"><div class="ab-marca"><svg viewBox="-2 -2 1040 180"><path pathLength="1" d="M0 0H34V142H145V176H34L0 142Z"/><path pathLength="1" d="M184 0H218V142H338V0H372V142L338 176H218L184 142Z"/><path pathLength="1" d="M412 176V34L446 0H566L600 34V176H566V34H446V176Z"/><path pathLength="1" d="M673 0H793L827 34V142L793 176H673L639 142V34ZM673 34V142H793V34Z"/><path pathLength="1" d="M867 176V34L901 0H1036V34H901V176Z"/></svg><span>LAUNCHER</span></div></div>
+
+<div class="ceu" aria-hidden="true"><i></i><i></i><i></i><div class="grade-fina"></div><div class="grao"></div></div>
+
+<div class="carregando" id="carregando">Carregando…</div>
+
+<!-- entrada: login, cadastro, recuperação de senha -->
+<section class="entrada oculto" id="entrada" aria-label="Entrar no Lunor Launcher">
+  <div class="entrada-in">
+    <div class="e-arte">
+      <div class="e-logo"><img src="img/icone-launcher.png" alt=""><svg aria-label="LUNOR"><use href="#lunor"/></svg></div>
+      <div><h2>Seus sistemas LUNOR, <em>em um só lugar.</em></h2><p>Entre com a sua conta para acessar os sistemas liberados para você. Cada sistema é baixado separadamente e roda neste computador.</p></div>
+      <div class="e-mini"><img src="img/icone-finance.png" alt="LUNOR Finance"><img src="img/icone-rms.png" alt="LUNOR RMS"><img src="img/icone-equality.png" alt="Lunor Equality"></div>
+    </div>
+    <form class="e-form" id="e-form" novalidate>
+      <div><h3 id="e-titulo">Entrar</h3></div>
+      <p class="sub" id="e-sub">Use seu e-mail e senha ou a sua conta Google.</p>
+      <div class="e-abas" id="e-abas"><button type="button" class="on" data-modo="entrar">Entrar</button><button type="button" data-modo="criar">Criar conta</button></div>
+      <div class="msg" id="e-msg" role="alert"></div>
+      <label class="campo" id="c-nome" hidden>Nome completo<input id="e-nome" autocomplete="name" placeholder="Seu nome"></label>
+      <label class="campo" id="c-email">E-mail<input id="e-email" type="email" autocomplete="email" placeholder="voce@empresa.com.br"></label>
+      <label class="campo" id="c-senha">Senha<span class="senha-l"><input id="e-senha" type="password" autocomplete="current-password" placeholder="Mínimo de 8 caracteres"><button type="button" data-mostrar="e-senha">Mostrar</button></span></label>
+      <label class="campo" id="c-senha2" hidden>Confirmar senha<span class="senha-l"><input id="e-senha2" type="password" autocomplete="new-password" placeholder="Repita a senha"><button type="button" data-mostrar="e-senha2">Mostrar</button></span></label>
+      <button class="btn pri" id="e-enviar" type="submit">Entrar</button>
+      <div class="ou" id="e-ou">ou</div>
+      <button class="btn sec google" id="e-google" type="button"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 7l7.4 5.7c4.3-4 6.9-9.9 6.9-17.2z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>Continuar com Google</button>
+      <button class="e-link" id="e-esqueci" type="button">Esqueci minha senha</button>
+    </form>
+  </div>
+</section>
+
+<div class="casca oculto" id="principal">
+  <header class="topo">
+    <div class="marca"><img src="img/icone-launcher.png" alt=""><svg aria-label="LUNOR"><use href="#lunor"/></svg><small>LAUNCHER</small></div>
+    <nav class="seg" aria-label="Seções"><button class="on" data-ir="sistemas">Sistemas</button><button data-ir="atividade">Atividade</button><button data-ir="sobre">Atalhos</button></nav>
+    <div class="topo-dir">
+      <div class="relogio"><b id="hora">--:--</b><span id="data"></span></div>
+      <button class="btn-ic" id="abrir-ajustes" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <div class="conta" id="conta"><button id="conta-btn" aria-haspopup="true"><span class="avatar" id="avatar">?</span><span class="conta-nome" id="conta-nome"></span></button></div>
+    </div>
+  </header>
+
+  <section class="ola" id="sistemas">
+    <div><p class="olho" id="dia">Hoje</p><h1 id="saudacao">Olá.</h1><p id="ola-sub">Escolha um sistema para começar.</p></div>
+    <label class="busca"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="busca" placeholder="Buscar sistema ou função…" autocomplete="off" aria-label="Buscar sistema"><kbd>Ctrl K</kbd></label>
+  </section>
+
+  <section class="destaque" id="destaque" aria-roledescription="carrossel" aria-label="Sistema em destaque"></section>
+
+  <section>
+    <div class="sec-h"><div><h3>Sistemas LUNOR</h3><p id="resumo-sis"></p></div>
+      <div class="vista"><button class="on" data-vista="grade" title="Grade" aria-label="Ver em grade"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><button data-vista="lista" title="Lista" aria-label="Ver em lista"><svg class="ic" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button></div></div>
+    <div class="cartoes" id="cartoes" style="margin-top:16px"></div>
+  </section>
+
+  <section class="paineis" id="atividade">
+    <div class="painel"><h4>Atividade recente <button id="limpar-ativ">Limpar</button></h4><ul class="ativ" id="ativ"></ul></div>
+    <div class="painel" id="sobre"><h4>Atalhos</h4><div class="atalhos">
+      <div><span>LUNOR Finance</span><span><kbd>1</kbd></span></div>
+      <div><span>LUNOR RMS</span><span><kbd>2</kbd></span></div>
+      <div><span>Lunor Equality</span><span><kbd>3</kbd></span></div>
+      <div><span>LUNOR Market</span><span><kbd>4</kbd></span></div>
+      <div><span>Cargo3D</span><span><kbd>5</kbd></span></div>
+      <div><span>Buscar</span><span><kbd>Ctrl</kbd><kbd>K</kbd></span></div>
+      <div><span>Próximo destaque</span><span><kbd>←</kbd><kbd>→</kbd></span></div>
+      <div><span>Fechar janelas</span><span><kbd>Esc</kbd></span></div>
+    </div></div>
+  </section>
+
+  <footer class="rodape"><span><b>LUNOR</b> · Sistemas sob medida</span><span>Lunor Launcher <span id="ver"></span> · Dados guardados neste computador</span></footer>
+</div>
+
+<script>
+"use strict";
+const SIS = [
+  { id: "finance", tecla: "1", marca: "FINANCE", cat: "Crédito PME", nome: "LUNOR Finance",
+    titulo: "Crédito para PMEs, <em>do documento à decisão.</em>",
+    resumo: "Análise de crédito para pequenas e médias empresas, com parecer rastreável.",
+    texto: "Lê balanços, DRE, SPED, notas fiscais e extratos, calcula 23 indicadores, cruza as fontes e entrega score, limite e parecer com a origem de cada número.",
+    chips: ["Score de 0 a 1000", "Parecer com fontes", "Planilha de spread"],
+    lista: ["Leitura de PDF, Excel, SPED, OFX e XML de NF-e", "23 indicadores, fluxo de caixa e cruzamentos", "Score por regras, confiança e limite sugerido", "Parecer em 7 seções e chat com a fonte de cada número", "Decisão, trilha de auditoria, carteira e exportação"],
+    acesso: "E-mail <code>teste</code> · senha <code>Teste</code>",
+    acento: "#B3ADF0", fundo: "linear-gradient(130deg, #2E2585 0%, #120C55 45%, #07051A 100%)", glow: "rgba(143,135,224,.5)", tinta: "rgba(60,48,160,.4)", ceu: ["#3C2FA0", "#1A0F66", "#22134F"] },
+  { id: "rms", tecla: "2", marca: "RMS", cat: "Restaurantes", nome: "LUNOR RMS",
+    titulo: "O restaurante inteiro, <em>em um só sistema.</em>",
+    resumo: "Gestão completa do restaurante, com um perfil para cada cargo da equipe.",
+    texto: "PDV, cozinha, delivery, caixa, reservas, estoque, financeiro e atividades do dia, com entrada por PIN e cada pessoa vendo só o que precisa.",
+    chips: ["11 perfis por PIN", "Atividades do dia", "Copiloto e previsão"],
+    lista: ["PDV, cozinha (KDS), delivery, caixa e reservas", "Estoque, compras, cardápio e qualidade", "Financeiro, metas, equipe e avaliações", "Atividades do dia por cargo, com horário", "Copiloto, radar, previsão e simulador"],
+    acesso: "Escolha um perfil · PIN <code>1234</code>",
+    acento: "#F29BB2", fundo: "linear-gradient(130deg, #6B1A47 0%, #2E0B2C 48%, #0B0516 100%)", glow: "rgba(232,96,128,.42)", tinta: "rgba(150,30,80,.4)", ceu: ["#7A1F55", "#30103F", "#1D0B33"] },
+  { id: "equality", tecla: "3", marca: "EQUALITY", cat: "Home Equity", nome: "Lunor Equality",
+    titulo: "Crédito com garantia de imóvel, <em>do proponente à liberação.</em>",
+    resumo: "Esteira completa de home equity: imóvel, capacidade, simulação e formalização.",
+    texto: "Proponente e participantes, imóvel e laudo, LTV, capacidade de pagamento, simulação SAC ou Price com CET, alçadas, formalização e carteira.",
+    chips: ["LTV e laudo", "Simulação com CET", "Formalização"],
+    lista: ["Proponente PF ou PJ, cônjuge, coobrigados e sócios", "Imóvel, matrícula, laudo e LTV", "Capacidade de pagamento e estresse", "Simulação SAC ou Price com CET", "Alçadas, formalização, carteira e alertas"],
+    acesso: "<code>teste@homeequity.com.br</code> · senha <code>HomeEquity@2026</code>",
+    acento: "#9EA8FF", fundo: "linear-gradient(130deg, #1206A0 0%, #0710E0 40%, #070540 100%)", glow: "rgba(90,110,255,.55)", tinta: "rgba(0,20,255,.35)", ceu: ["#1A2BFF", "#14067E", "#0A0A6E"] },
+  { id: "market", tecla: "4", marca: "MARKET", cat: "Vendas online", nome: "LUNOR Market",
+    titulo: "Sua loja online, <em>do catálogo ao Pix.</em>",
+    resumo: "Loja e vendas online da Lunor: catálogo, pedidos, clientes e pagamentos num só lugar.",
+    texto: "Monte o catálogo, receba pedidos, acompanhe clientes e receba por Pix, cartão e boleto, com relatórios e integrações.",
+    chips: ["Catálogo e estoque", "Pedidos e clientes", "Pix, cartão e boleto"],
+    lista: ["Catálogo, variações e estoque", "Carrinho, checkout e pedidos", "Clientes, cupons e campanhas", "Pagamentos: Pix, cartão e boleto", "Relatórios de vendas e integrações"],
+    acesso: "Em breve · entre na lista de espera",
+    acento: "#F7A8D8", fundo: "linear-gradient(130deg, #E6279B 0%, #7A1247 45%, #2A0940 100%)", glow: "rgba(230,39,155,.5)", tinta: "rgba(150,20,90,.4)", ceu: ["#E6279B", "#5A1150", "#2A0940"] },
+  { id: "cargo3d", tecla: "5", marca: "CARGO3D", cat: "Logística", nome: "Cargo3D", embutido: true,
+    titulo: "Carregamento de veículos <em>planejado em 3D.</em>",
+    resumo: "Planeja a carga do veículo em 3D, respeitando peso, fragilidade e ordem de entrega.",
+    texto: "Distribui os volumes no baú testando 16 combinações de estratégia, confere cada plano com um validador independente e mostra peso por eixo, espaço livre e a ordem de descarga.",
+    chips: ["7 tipos de veículo", "Validador independente", "Ordem de entrega"],
+    lista: ["Van, VUC, baú, truck, semirreboque e contêineres 20' e 40'", "Regras de apoio, frágeis no topo e limite de peso", "Descarga na ordem das paradas da rota", "Modos raio-x, explodido, peso, ordem e espaço livre", "Manifesto editável, importação e exportação em CSV"],
+    acesso: "Já vem dentro do launcher: abre direto, sem baixar e sem internet",
+    acento: "#6FE3C1", fundo: "linear-gradient(130deg, #0E5A55 0%, #0A2E3A 45%, #050C16 100%)", glow: "rgba(80,220,180,.42)", tinta: "rgba(20,140,120,.38)", ceu: ["#0F6B5C", "#0B3A4E", "#08243A"] },
+];
+const $ = (s, r = document) => r.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const ler = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch (e) { return p; } };
+let AJ = ler("lunor_launcher_ajustes", { abertura: true, rotacao: true });
+let LOCAL = {};          // estado vindo do programa: instalado, aberto, progresso
+let CAT = {};            // catálogo vindo do servidor: status, preço, versão de cada app
+let LIB = new Set();     // apps liberados para a conta conectada ("*" = todos)
+let PLANOS = [];         // planos de venda vindos do servidor
+let CFG = {};            // configuração (ex.: chave Pix para o checkout) vinda do servidor
+let SESSAO = null, sb = null, foco = 0, timer = null, filtro = "", menuAberto = null;
+const marcaSvg = '<svg aria-hidden="true" viewBox="-2 -2 1040 180"><use href="#lunor"/></svg>';
+const IC = {
+  abrir: '<svg class="ic" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></svg>',
+  baixar: '<svg class="ic" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  cadeado: '<svg class="ic" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
+  mais: '<svg class="ic" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/></svg>',
+  info: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>',
+  pasta: '<svg class="ic" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>',
+  lixo: '<svg class="ic" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  atualizar: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8M20 3v5h-5"/></svg>',
+  sair: '<svg class="ic" viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l-5-5 5-5M5 12h11"/></svg>',
+  relogio: '<svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  tag: '<svg class="ic" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/></svg>',
+  ok: '<svg class="ic" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>',
+  x: '<svg class="ic" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+};
+
+// ------------------------------------------------------------ abertura, relógio, avisos
+(function () {
+  const ab = $("#abertura"); let vista = false; try { vista = sessionStorage.getItem("lunor_launcher_ab") === "1"; sessionStorage.setItem("lunor_launcher_ab", "1"); } catch (e) {}
+  if (vista || !AJ.abertura) { ab.remove(); return; }
+  const fim = () => ab.remove(); ab.addEventListener("animationend", (e) => { if (e.target === ab) fim(); });
+  ab.addEventListener("click", () => { ab.classList.add("pular"); setTimeout(fim, 360); }); setTimeout(fim, 4000);
+})();
+function relogio() {
+  const d = new Date(), h = d.getHours(); const nome = SESSAO ? primeiroNome() : "";
+  $("#hora").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  $("#data").textContent = d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(".", "");
+  $("#dia").textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  $("#saudacao").innerHTML = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? `, <em>${esc(nome)}.</em>` : ", <em>bem-vindo.</em>");
+}
+setInterval(relogio, 15000);
+function quando(ts) {
+  if (!ts) return "nunca aberto"; const s = (Date.now() - ts) / 1000;
+  if (s < 60) return "agora há pouco"; if (s < 3600) return `há ${Math.floor(s / 60)} min`; if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
+  const d = Math.floor(s / 86400); return d === 1 ? "ontem" : `há ${d} dias`;
+}
+let avisoT;
+function aviso(txt, id) {
+  document.querySelectorAll(".aviso").forEach((a) => a.remove());
+  const a = document.createElement("div"); a.className = "aviso"; a.setAttribute("role", "status");
+  a.innerHTML = `${id ? `<img src="img/icone-${id}.png" alt="">` : ""}<span>${esc(txt)}</span>`; document.body.appendChild(a);
+  clearTimeout(avisoT); avisoT = setTimeout(() => a.remove(), 3200);
+}
+
+// ------------------------------------------------------------ conta (Supabase)
+function traduzir(m) {
+  const t = String(m || "");
+  if (/Invalid login credentials/i.test(t)) return "E-mail ou senha incorretos.";
+  if (/Email not confirmed/i.test(t)) return "Confirme seu e-mail antes de entrar. Procure a mensagem da LUNOR na sua caixa de entrada.";
+  if (/already registered|already been registered/i.test(t)) return "Já existe uma conta com este e-mail. Use Entrar.";
+  if (/Password should be at least/i.test(t)) return "A senha precisa ter pelo menos 8 caracteres.";
+  if (/rate limit|too many/i.test(t)) return "Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.";
+  if (/Failed to fetch|NetworkError|network/i.test(t)) return "Sem conexão com o servidor de contas. Verifique a internet.";
+  if (/provider is not enabled|Unsupported provider/i.test(t)) return "O login com Google ainda não foi ativado no servidor.";
+  return t || "Não foi possível concluir. Tente de novo.";
+}
+let modo = "entrar";
+function mostrarMsg(txt, tipo = "erro") { const m = $("#e-msg"); m.textContent = txt; m.className = "msg on " + tipo; }
+function limparMsg() { $("#e-msg").className = "msg"; }
+function definirModo(m) {
+  modo = m; limparMsg();
+  document.querySelectorAll("#e-abas button").forEach((b) => b.classList.toggle("on", b.dataset.modo === m));
+  const criar = m === "criar", nova = m === "nova", esqueci = m === "esqueci";
+  $("#e-abas").hidden = nova || esqueci;
+  $("#c-nome").hidden = !criar; $("#c-senha2").hidden = !(criar || nova); $("#c-email").hidden = nova; $("#c-senha").hidden = esqueci;
+  $("#e-ou").hidden = $("#e-google").hidden = nova || esqueci; $("#e-esqueci").hidden = criar || nova;
+  $("#e-esqueci").textContent = esqueci ? "Voltar para Entrar" : "Esqueci minha senha";
+  $("#e-titulo").textContent = { entrar: "Entrar", criar: "Criar conta", esqueci: "Recuperar senha", nova: "Nova senha" }[m];
+  $("#e-sub").textContent = { entrar: "Use seu e-mail e senha ou a sua conta Google.", criar: "Crie sua conta. Os sistemas liberados para o seu e-mail aparecem depois de entrar.", esqueci: "Enviaremos um link para você criar uma nova senha.", nova: "Escolha a nova senha da sua conta." }[m];
+  $("#e-enviar").textContent = { entrar: "Entrar", criar: "Criar conta", esqueci: "Enviar link", nova: "Salvar nova senha" }[m];
+  $("#e-senha").autocomplete = criar || nova ? "new-password" : "current-password";
+}
+async function enviarForm(ev) {
+  ev.preventDefault(); limparMsg();
+  if (!sb) { mostrarMsg("O servidor de contas ainda não foi configurado neste launcher."); return; }
+  const email = $("#e-email").value.trim(), senha = $("#e-senha").value, senha2 = $("#e-senha2").value, nome = $("#e-nome").value.trim();
+  const btn = $("#e-enviar"); const rotulo = btn.textContent;
+  const validar = () => {
+    if (modo !== "nova" && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return "Digite um e-mail válido.";
+    if ((modo === "entrar" || modo === "criar" || modo === "nova") && senha.length < 8) return "A senha precisa ter pelo menos 8 caracteres.";
+    if ((modo === "criar" || modo === "nova") && senha !== senha2) return "As senhas não são iguais.";
+    if (modo === "criar" && !nome) return "Digite seu nome.";
+    return "";
+  };
+  const erro = validar(); if (erro) { mostrarMsg(erro); return; }
+  btn.disabled = true; btn.textContent = "Aguarde…";
+  try {
+    if (modo === "entrar") { const { error } = await sb.auth.signInWithPassword({ email, password: senha }); if (error) throw error; }
+    else if (modo === "criar") {
+      const { data, error } = await sb.auth.signUp({ email, password: senha, options: { data: { nome }, emailRedirectTo: location.origin + "/confirmado.html" } });
+      if (error) throw error;
+      if (!data.session) { definirModo("entrar"); $("#e-email").value = email; mostrarMsg("Conta criada. Enviamos um e-mail de confirmação: clique no link e depois entre aqui.", "ok"); }
+    } else if (modo === "esqueci") {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + "/" }); if (error) throw error;
+      mostrarMsg("Se houver uma conta com este e-mail, você vai receber o link para criar uma nova senha.", "ok");
+    } else if (modo === "nova") {
+      const { error } = await sb.auth.updateUser({ password: senha }); if (error) throw error;
+      aviso("Senha alterada."); definirModo("entrar");
+    }
+  } catch (e) { mostrarMsg(traduzir(e.message)); }
+  finally { btn.disabled = false; btn.textContent = rotulo; }
+}
+async function entrarGoogle() {
+  limparMsg(); if (!sb) { mostrarMsg("O servidor de contas ainda não foi configurado neste launcher."); return; }
+  const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: location.origin + "/", queryParams: { prompt: "select_account" } } });
+  if (error) mostrarMsg(traduzir(error.message));
+}
+function primeiroNome() {
+  const u = SESSAO && SESSAO.user; if (!u) return ""; const m = u.user_metadata || {};
+  return (m.nome || m.full_name || m.name || u.email.split("@")[0]).split(" ")[0];
+}
+function desenharConta() {
+  const u = SESSAO.user, m = u.user_metadata || {}; const nome = m.nome || m.full_name || m.name || u.email;
+  const foto = m.avatar_url || m.picture;
+  $("#avatar").innerHTML = foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer">` : esc(nome.trim().split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase());
+  $("#conta-nome").textContent = nome;
+}
+async function sair() {
+  await fetch("/api/sair", { method: "POST" }).catch(() => {});
+  if (sb) await sb.auth.signOut().catch(() => {});
+}
+async function token() { const { data } = await sb.auth.getSession(); return data.session ? data.session.access_token : ""; }
+async function carregarAcessos() {
+  const [a, l, pl] = await Promise.all([sb.from("apps").select("id,status,preco,versao"), sb.from("liberacoes").select("app"), sb.from("planos").select("*").order("ordem")]);
+  CAT = {}; (a.data || []).forEach((x) => (CAT[x.id] = x));
+  LIB = new Set((l.data || []).map((x) => x.app));
+  if (pl.data && pl.data.length) PLANOS = pl.data;
+  if (a.error || l.error) aviso("Não foi possível atualizar a lista de acessos. Tentando de novo em instantes.");
+  try { const cf = await sb.from("config").select("chave,valor"); if (cf.data) { CFG = {}; cf.data.forEach((x) => (CFG[x.chave] = x.valor)); } } catch (e) { /* config é opcional */ }
+}
+const liberado = (id) => LIB.has("*") || LIB.has(id);
+const reais = (c) => (Number(c) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+const planoPorId = (id) => PLANOS.find((p) => p.id === id);
+function precoApp() { const u = planoPorId("unique"); return u ? reais(u.preco_centavos) : "R$ 1.500,00"; }
+function periodoTxt(p) { return p.periodo === "mes" ? "/mês" : p.periodo === "ano" ? "/ano" : " à vista"; }
+
+// ------------------------------------------------------------ estado de cada app
+function situacao(s) {
+  if (s.embutido) { const E = LOCAL[s.id] || {}; return { tipo: "abrir", instalado: E.instalado || "embutido", aberto: E.aberto }; }
+  const L = LOCAL[s.id] || {}, c = CAT[s.id] || {};
+  const prog = L.progresso || "";
+  if (prog.startsWith("baixando") || prog === "instalando") return { tipo: "baixando", pct: prog === "instalando" ? 100 : Math.max(0, +prog.split(" ")[1] || 0), instalando: prog === "instalando" };
+  if (!liberado(s.id)) return { tipo: "trancado", preco: c.preco };
+  if (!L.instalado) return { tipo: "baixar", versao: c.versao, erro: prog.startsWith("erro") ? prog.slice(6) : "" };
+  if (c.versao && L.instalado !== c.versao) return { tipo: "atualizar", versao: c.versao, instalado: L.instalado };
+  return { tipo: "abrir", instalado: L.instalado, aberto: L.aberto };
+}
+function botao(s, grande) {
+  const st = situacao(s);
+  if (st.tipo === "trancado") return `<button class="btn pri" data-planos="${s.id}">${IC.tag} ${grande ? "Ver planos · a partir de " + precoApp() : "Ver planos"}</button>`;
+  if (st.tipo === "baixando") return `<button class="btn baixando" disabled style="--p:${st.pct}%"><i></i><span>${st.instalando ? "Instalando…" : `Baixando ${st.pct}%`}</span></button>`;
+  if (st.tipo === "baixar") return `<button class="btn pri" data-baixar="${s.id}">${IC.baixar} Baixar${grande ? " " + esc(s.nome) : ""}</button>`;
+  if (st.tipo === "atualizar") return `<button class="btn pri" data-baixar="${s.id}">${IC.atualizar} Atualizar para ${esc(st.versao)}</button>`;
+  return `<button class="btn pri" data-abrir="${s.id}">${st.aberto ? "Nova janela" : "Abrir" + (grande ? " " + esc(s.nome) : "")} ${IC.abrir}</button>`;
+}
+async function abrir(id) {
+  const s = SIS.find((x) => x.id === id); if (!s) return;
+  const st = situacao(s); if (st.tipo === "baixar" || st.tipo === "atualizar") return baixar(id); if (st.tipo !== "abrir") return;
+  aviso(`Abrindo ${s.nome}…`, id);
+  const r = await fetch(`/api/abrir?app=${id}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
+  if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível abrir o sistema.", id); if (r && r.status === 403) { await carregarAcessos(); desenharTudo(); } return; }
+  const log = ler("lunor_launcher_ativ", []); log.unshift({ id, ts: Date.now() }); guardar("lunor_launcher_ativ", log.slice(0, 30));
+  desenharTudo(); setTimeout(estado, 1500);
+}
+async function baixar(id) {
+  const s = SIS.find((x) => x.id === id), c = CAT[id] || {};
+  const r = await fetch(`/api/instalar?app=${id}&versao=${encodeURIComponent(c.versao || "1")}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
+  if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível iniciar o download.", id); return; }
+  aviso(`Baixando ${s.nome}…`, id); LOCAL[id] = Object.assign({}, LOCAL[id], { progresso: "baixando 0" }); desenharTudo(); acompanhar();
+}
+// Atualização automática dos sistemas: quando a versão publicada (CAT) ficar
+// diferente da instalada, o launcher baixa e instala sozinho — uma vez por versão.
+const autoFeito = {};
+function autoAtualizar() {
+  for (const s of SIS) {
+    const st = situacao(s);
+    if (st.tipo === "atualizar") {
+      const chave = s.id + "@" + st.versao;
+      if (!autoFeito[chave]) {
+        autoFeito[chave] = 1;
+        aviso(`Atualizando ${s.nome} para ${esc(st.versao)}…`, s.id);
+        baixar(s.id);
+      }
+    }
+  }
+}
+async function remover(id) {
+  const s = SIS.find((x) => x.id === id);
+  await fetch(`/api/remover?app=${id}`, { method: "POST" }).catch(() => {}); aviso(`${s.nome} removido deste computador. Os dados dele continuam guardados.`, id); estado();
+}
+let acompanhando = null;
+function acompanhar() {
+  clearInterval(acompanhando);
+  acompanhando = setInterval(async () => {
+    await estado(); const ativo = SIS.some((s) => { const p = (LOCAL[s.id] || {}).progresso || ""; return p.startsWith("baixando") || p === "instalando"; });
+    if (!ativo) { clearInterval(acompanhando); SIS.forEach((s) => { const p = (LOCAL[s.id] || {}).progresso || ""; if (p === "pronto" && !s._avisado) { s._avisado = true; aviso(`${s.nome} instalado. Já pode abrir.`, s.id); } if (p.startsWith("erro")) aviso(p.slice(6), s.id); }); }
+  }, 700);
+}
+
+// ------------------------------------------------------------ desenho
+function pintarCeu(s) { const r = document.documentElement.style; r.setProperty("--a1", s.ceu[0]); r.setProperty("--a2", s.ceu[1]); r.setProperty("--a3", s.ceu[2]); }
+let CENA = null, HEROI_PRONTO = false;
+function desenharDestaque() {
+  const s = SIS[foco], d = $("#destaque"), st = situacao(s);
+  d.style.setProperty("--fundo-d", s.fundo); d.style.setProperty("--glow", s.glow); d.style.setProperty("--acento-claro", s.acento); pintarCeu(s);
+  const breve = st.tipo === "trancado" ? `<span class="selo-breve">${IC.tag} A partir de ${precoApp()} <i>à vista</i>${planoPorId("personalite") ? " · ou " + reais(planoPorId("personalite").preco_centavos) + "/mês" : ""}</span>` : "";
+  if (!HEROI_PRONTO) {
+    d.innerHTML = `<div class="d-in"><div class="d-texto" id="d-texto"></div><div class="d-palco" id="d-palco"><canvas id="cena3d" aria-hidden="true"></canvas><span class="d-dica3d"><svg viewBox="0 0 24 24"><path d="M9 11V6a2 2 0 0 1 4 0v5m0-1a2 2 0 0 1 4 0v3m0-1a2 2 0 0 1 4 0v4a6 6 0 0 1-6 6h-2a7 7 0 0 1-5-3l-3-4a2 2 0 0 1 3-2.5l1.5 1.2"/></svg>Arraste · clique</span></div></div>
+      <div class="pontos" id="pontos"></div>`;
+    HEROI_PRONTO = true;
+    try { CENA = window.THREE ? criarCena(document.getElementById("cena3d"), (i) => { foco = i; desenharDestaque(); agendar(); }) : null; }
+    catch (e) { CENA = null; console.warn("Cena 3D indisponível, usando prévia simples.", e); }
+    if (!CENA) { const p = document.getElementById("d-palco"); if (p) { p.classList.add("sem3d"); p.querySelector(".d-dica3d")?.remove(); p.querySelector("#cena3d")?.remove(); } }
+  }
+  const dt = document.getElementById("d-texto");
+  dt.className = "d-texto d-trocar"; void dt.offsetWidth;
+  dt.innerHTML = `<span class="cat"><img src="img/icone-${s.id}.png" alt="">${esc(s.nome)} · ${esc(s.cat)}</span>
+      <h2>${s.titulo}</h2><p>${esc(s.texto)}</p>
+      <div class="chips">${s.chips.map((c) => `<span class="chip">${esc(c)}</span>`).join("")}</div>
+      <div class="acoes">${botao(s, true)}<button class="btn sec" data-detalhes="${s.id}">${IC.info} Detalhes</button>${breve}</div>`;
+  const pts = document.getElementById("pontos");
+  pts.className = "pontos " + (AJ.rotacao ? "" : "pausa");
+  pts.innerHTML = SIS.map((x, i) => `<button class="${i === foco ? "on" : ""}" data-foco="${i}" aria-label="Mostrar ${esc(x.nome)}"></button>`).join("");
+  if (CENA) CENA.focar(foco); else fallbackMoldura(s);
+}
+function fallbackMoldura(s) {
+  const p = document.getElementById("d-palco"); if (!p) return;
+  p.innerHTML = `<div class="moldura"><div class="barra"><i></i><i></i><i></i></div><img src="img/${s.id}.jpg" alt="Tela do ${esc(s.nome)}"></div>`;
+}
+
+// ====================== Constelação LUNOR (cena WebGL) ======================
+function criarCena(canvas, onSelecionar) {
+  const T = window.THREE; if (!T) return null;
+  const palco = canvas.parentElement;
+  const corHex = (hex, a) => { hex = hex.replace("#", ""); const n = parseInt(hex, 16); return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`; };
+  const tamanho = () => ({ w: Math.max(1, palco.clientWidth), h: Math.max(1, palco.clientHeight) });
+  let { w, h } = tamanho();
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+  renderer.setSize(w, h, false);
+  if ("outputColorSpace" in renderer) renderer.outputColorSpace = T.SRGBColorSpace;
+  const scene = new T.Scene();
+  const camera = new T.PerspectiveCamera(42, w / h, 0.1, 100); camera.position.set(0, 0, 8.0);
+  const grupo = new T.Group(); scene.add(grupo);
+
+  function roundRect(c, x, y, ww, hh, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + ww, y, x + ww, y + hh, r); c.arcTo(x + ww, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + ww, y, r); c.closePath(); }
+  function texturaCard(s) {
+    const cw = 1024, ch = 660, cv = document.createElement("canvas"); cv.width = cw; cv.height = ch;
+    const c = cv.getContext("2d"); const tex = new T.CanvasTexture(cv); tex.anisotropy = 4; if ("colorSpace" in tex) tex.colorSpace = T.SRGBColorSpace;
+    const pintar = (img) => { c.clearRect(0, 0, cw, ch); c.save(); roundRect(c, 0, 0, cw, ch, 44); c.clip();
+      c.fillStyle = "#0b0a1e"; c.fillRect(0, 0, cw, ch);
+      c.fillStyle = "rgba(255,255,255,.05)"; c.fillRect(0, 0, cw, 58);
+      [0, 1, 2].forEach((k) => { c.beginPath(); c.arc(38 + k * 28, 29, 7, 0, 7); c.fillStyle = "rgba(255,255,255,.3)"; c.fill(); });
+      if (img) { try { c.drawImage(img, 0, 58, cw, ch - 58); } catch (e) {} }
+      const g = c.createLinearGradient(0, ch - 220, 0, ch); g.addColorStop(0, "rgba(7,5,26,0)"); g.addColorStop(1, corHex(s.acento, .18)); c.fillStyle = g; c.fillRect(0, ch - 220, cw, 220);
+      c.restore();
+      c.save(); roundRect(c, 2, 2, cw - 4, ch - 4, 44); c.lineWidth = 3; c.strokeStyle = corHex(s.acento, .5); c.stroke();
+      roundRect(c, 5, 5, cw - 10, ch - 10, 40); c.lineWidth = 1.5; c.strokeStyle = "rgba(255,255,255,.18)"; c.stroke(); c.restore();
+      tex.needsUpdate = true; };
+    pintar(null); const img = new Image(); img.onload = () => pintar(img); img.src = `img/${s.id}.jpg`;
+    return tex;
+  }
+  function haloTex(s) { const n = 256, cv = document.createElement("canvas"); cv.width = cv.height = n; const c = cv.getContext("2d");
+    const g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, corHex(s.acento, .85)); g.addColorStop(.45, corHex(s.acento, .28)); g.addColorStop(1, corHex(s.acento, 0));
+    c.fillStyle = g; c.fillRect(0, 0, n, n); return new T.CanvasTexture(cv); }
+  function pontoTex() { const n = 64, cv = document.createElement("canvas"); cv.width = cv.height = n; const c = cv.getContext("2d");
+    const g = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2); g.addColorStop(0, "rgba(255,255,255,1)"); g.addColorStop(.4, "rgba(220,216,255,.6)"); g.addColorStop(1, "rgba(220,216,255,0)");
+    c.fillStyle = g; c.fillRect(0, 0, n, n); return new T.CanvasTexture(cv); }
+
+  const cards = SIS.map((s, i) => {
+    const mat = new T.MeshBasicMaterial({ map: texturaCard(s), transparent: true });
+    const mesh = new T.Mesh(new T.PlaneGeometry(3.05, 1.96), mat);
+    const glowMat = new T.MeshBasicMaterial({ map: haloTex(s), transparent: true, blending: T.AdditiveBlending, depthWrite: false, opacity: 0 });
+    const glow = new T.Mesh(new T.PlaneGeometry(4.6, 3.3), glowMat); glow.position.z = -0.08;
+    const holder = new T.Group(); holder.add(glow); holder.add(mesh); holder.userData = { i, mesh, mat, glowMat, fase: i * 1.7 };
+    grupo.add(holder); return holder;
+  });
+
+  // estrelas
+  const N = 820, pos = new Float32Array(N * 3);
+  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - .5) * 42; pos[i * 3 + 1] = (Math.random() - .5) * 26; pos[i * 3 + 2] = -Math.random() * 32 - 3; }
+  const estGeo = new T.BufferGeometry(); estGeo.setAttribute("position", new T.BufferAttribute(pos, 3));
+  const estrelas = new T.Points(estGeo, new T.PointsMaterial({ size: 0.07, map: pontoTex(), color: 0xC8C2FF, transparent: true, opacity: .75, depthWrite: false, blending: T.AdditiveBlending }));
+  scene.add(estrelas);
+
+  let alvo = foco, tmx = 0, tmy = 0, mx = 0, my = 0, arr = false, arrX = 0, arrDX = 0, rotDrag = 0, engajado = false, zoom = 0;
+  const ray = new T.Raycaster(), vmouse = new T.Vector2();
+  canvas.addEventListener("pointerenter", () => { engajado = true; });
+
+  canvas.addEventListener("pointermove", (e) => { const r = palco.getBoundingClientRect();
+    tmx = (e.clientX - r.left) / r.width - .5; tmy = (e.clientY - r.top) / r.height - .5;
+    if (arr) rotDrag = (e.clientX - arrX) * 0.004, arrDX = e.clientX - arrX; });
+  canvas.addEventListener("pointerdown", (e) => { arr = true; arrX = e.clientX; arrDX = 0; canvas.setPointerCapture?.(e.pointerId); clearTimeout(timer); });
+  const soltar = (e) => { if (!arr) return; arr = false; const dx = arrDX; rotDrag = 0;
+    if (dx < -45) { foco = (foco + 1) % SIS.length; onSelecionar(foco); }
+    else if (dx > 45) { foco = (foco - 1 + SIS.length) % SIS.length; onSelecionar(foco); }
+    else { // clique: descobre o card sob o cursor
+      const r = palco.getBoundingClientRect(); vmouse.x = ((e.clientX - r.left) / r.width) * 2 - 1; vmouse.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+      ray.setFromCamera(vmouse, camera); const hit = ray.intersectObjects(cards.map((c) => c.userData.mesh), false);
+      if (hit.length) { const alvoC = cards.find((c) => c.userData.mesh === hit[0].object); if (alvoC && alvoC.userData.i !== foco) { foco = alvoC.userData.i; onSelecionar(foco); } }
+    } agendar(); };
+  canvas.addEventListener("pointerup", soltar); canvas.addEventListener("pointercancel", soltar); canvas.addEventListener("pointerleave", () => { if (arr) soltar({ clientX: arrX }); tmx = 0; tmy = 0; engajado = false; });
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  let rodando = true, t0 = performance.now();
+  function quadro(t) {
+    if (!rodando) return;
+    const dt = t * 0.001;
+    mx = lerp(mx, tmx, .08); my = lerp(my, tmy, .08);
+    zoom = lerp(zoom, arr ? 1 : engajado ? 0.72 : 0, .07); // aproxima quando você mexe
+    grupo.rotation.y = lerp(grupo.rotation.y, mx * 0.5 + rotDrag, .12);
+    grupo.rotation.x = lerp(grupo.rotation.x, -my * 0.28, .12);
+    camera.position.x = lerp(camera.position.x, mx * 0.6, .06);
+    camera.position.y = lerp(camera.position.y, -my * 0.4, .06);
+    camera.position.z = lerp(camera.position.z, 8.0 - zoom * 1.7, .06); camera.lookAt(0, 0, 0);
+    const n = SIS.length;
+    cards.forEach((hd) => { const u = hd.userData; let rel = u.i - alvo; if (rel > n / 2) rel -= n; if (rel < -n / 2) rel += n; // coverflow: vizinhos de cada lado
+      const ang = rel * 0.72; const tx = Math.sin(ang) * 3.25, tz = (Math.cos(ang) - 1) * 3.3; const foc = u.i === alvo;
+      hd.position.x = lerp(hd.position.x, tx, .1); hd.position.z = lerp(hd.position.z, tz, .1);
+      hd.position.y = lerp(hd.position.y, (foc ? 0 : -0.1) + Math.sin(dt * 0.8 + u.fase) * (foc ? 0.07 : 0.04), .08);
+      const sc = foc ? 1.16 + zoom * 0.14 : 0.72 - zoom * 0.04; hd.scale.setScalar(lerp(hd.scale.x || 1, sc, .1));
+      hd.rotation.y = lerp(hd.rotation.y, -ang * 0.9, .1); hd.rotation.z = lerp(hd.rotation.z, Math.sin(dt * 0.5 + u.fase) * 0.012, .05);
+      hd.renderOrder = foc ? 2 : 1;
+      u.mat.opacity = lerp(u.mat.opacity, foc ? 1 : 0.4, .1); u.glowMat.opacity = lerp(u.glowMat.opacity, foc ? 0.9 : 0.1, .07); });
+    estrelas.rotation.y += 0.0004; estrelas.position.x = Math.sin(dt * 0.05) * 1.2;
+    renderer.render(scene, camera); requestAnimationFrame(quadro);
+  }
+  requestAnimationFrame(quadro);
+
+  const ro = new ResizeObserver(() => { const s = tamanho(); w = s.w; h = s.h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); });
+  ro.observe(palco);
+
+  return { focar: (i) => { alvo = i; }, destruir: () => { rodando = false; ro.disconnect(); renderer.dispose(); } };
+}
+function girar(p = 1) { foco = (foco + p + SIS.length) % SIS.length; desenharDestaque(); agendar(); }
+function agendar() { clearTimeout(timer); if (AJ.rotacao) timer = setTimeout(() => girar(1), 8000); }
+$("#destaque").addEventListener("mouseenter", () => { clearTimeout(timer); const p = $(".pontos"); if (p) p.classList.add("pausa"); });
+$("#destaque").addEventListener("mouseleave", () => { const p = $(".pontos"); if (p && AJ.rotacao) { p.classList.remove("pausa"); desenharDestaque(); } agendar(); });
+function desenharCartoes() {
+  const log = ler("lunor_launcher_ativ", []); const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); const t = norm(filtro);
+  const vis = SIS.filter((s) => !t || norm([s.nome, s.cat, s.texto, ...s.chips, ...s.lista].join(" ")).includes(t));
+  $("#cartoes").innerHTML = vis.map((s) => {
+    const st = situacao(s), ult = (log.find((l) => l.id === s.id) || {}).ts, L = LOCAL[s.id] || {};
+    const estadoTxt = { trancado: "A partir de " + precoApp(), baixar: "Disponível para você", atualizar: "Atualização disponível", baixando: "Baixando…", abrir: st.aberto ? "Aberto agora" : "Instalado" }[st.tipo];
+    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado && !s.embutido ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
+    const meta = st.tipo === "trancado" ? `<span>${IC.tag}Unique ${precoApp()}</span><span>${IC.cadeado}ou Personalité</span>`
+      : `<span>${IC.relogio}${esc(quando(ult))}</span><span>${IC.tag}${esc(L.instalado ? "versão " + L.instalado : CAT[s.id] && CAT[s.id].versao ? "versão " + CAT[s.id].versao : "")}</span>${L.instalado ? `<span>${IC.ok}Neste computador</span>` : ""}`;
+    return `<article class="cartao ${st.tipo === "trancado" ? "trancado" : ""}" style="--acento-c:${s.acento};--sombra-c:${s.glow};--tinta:${s.tinta}">
+      <div class="c-prev"><img src="img/${s.id}.jpg" alt="" loading="lazy">${st.tipo === "trancado" ? `<div class="cadeado"><span>${IC.cadeado} Requer assinatura</span></div>` : ""}
+        <span class="c-estado ${st.aberto ? "aberto" : ""}"><i></i>${esc(estadoTxt)}</span><kbd class="c-tecla">${s.tecla}</kbd></div>
+      <div class="c-corpo"><img class="c-ic" src="img/icone-${s.id}.png" alt="">
+        <div><div class="c-nome">${marcaSvg}<b>${s.marca}</b></div><div class="c-cat" style="margin-top:7px">${esc(s.cat)}</div></div>
+        <p>${esc(s.resumo)}</p>${st.erro ? `<p class="preco" style="color:#FFC2CC">Último download falhou: ${esc(st.erro)}</p>` : ""}
+        <div class="c-meta">${meta}</div>
+        <div class="c-acoes">${botao(s)}<button class="btn-ic" data-menu="${s.id}" aria-label="Mais opções de ${esc(s.nome)}" aria-haspopup="true">${IC.mais}</button></div>${menu}
+      </div></article>`;
+  }).join("") || `<p class="vazio">Nenhum sistema corresponde a “${esc(filtro)}”.</p>`;
+  const n = SIS.filter(liberadoS).length, inst = SIS.filter((s) => (LOCAL[s.id] || {}).instalado).length;
+  $("#resumo-sis").textContent = n ? `${n} liberado${n > 1 ? "s" : ""} para a sua conta · ${inst} instalado${inst === 1 ? "" : "s"} neste computador` : "Os sistemas estarão disponíveis em breve. Você será avisado quando o seu acesso for liberado.";
+  $("#ola-sub").textContent = n ? "Escolha um sistema para começar. Tudo roda neste computador, mesmo sem internet." : "Sua conta está pronta. Os sistemas LUNOR serão liberados em breve.";
+}
+const liberadoS = (s) => !!s.embutido || liberado(s.id);
+function desenharAtividade() {
+  const log = ler("lunor_launcher_ativ", []);
+  $("#ativ").innerHTML = log.slice(0, 6).map((l) => { const s = SIS.find((x) => x.id === l.id); if (!s) return "";
+    return `<li><img src="img/icone-${s.id}.png" alt=""><div><b>${esc(s.nome)}</b><span>Aberto pelo launcher</span></div><time>${esc(quando(l.ts))}</time></li>`; }).join("")
+    || '<li class="vazio" style="display:block">Quando você abrir um sistema, ele aparece aqui.</li>';
+}
+function desenharTudo() { if (!SESSAO) return; desenharDestaque(); desenharCartoes(); desenharAtividade(); relogio(); }
+
+// ------------------------------------------------------------ janelas
+function fecharVeu() { document.querySelectorAll(".veu").forEach((v) => v.remove()); }
+function detalhes(id) {
+  const s = SIS.find((x) => x.id === id), st = situacao(s); fecharVeu();
+  const v = document.createElement("div"); v.className = "veu"; v.innerHTML = `<div class="janela" role="dialog" aria-modal="true" aria-label="${esc(s.nome)}" style="--acento-c:${s.acento}">
+    <div class="j-topo"><img src="img/${s.id}.jpg" alt=""><button class="btn-ic j-fechar" data-fechar aria-label="Fechar">${IC.x}</button></div>
+    <div class="j-corpo"><div><img class="c-ic" src="img/icone-${s.id}.png" alt=""><h2>${s.titulo}</h2><p>${esc(s.texto)}</p><ul class="j-lista">${s.lista.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>
+      <div class="j-lado">${st.tipo === "trancado" ? `<div class="j-caixa"><b>Planos</b>Unique ${precoApp()} à vista (só este sistema) ou Personalité ${planoPorId("personalite") ? reais(planoPorId("personalite").preco_centavos) + "/mês" : ""} (sob medida). <button class="btn pri" data-planos="${id}" style="margin-top:10px;justify-content:center;width:100%">Ver planos</button></div>`
+        : `<div class="j-caixa"><b>Acesso de demonstração</b>${s.acesso}</div><div class="j-caixa"><b>Neste computador</b>${(LOCAL[id] || {}).instalado ? "Instalado, versão " + esc(LOCAL[id].instalado) : "Ainda não baixado"}</div>`}
+      <div class="j-caixa"><b>Dados</b>Ficam salvos neste computador e continuam lá ao fechar e abrir de novo.</div>${botao(s, true).replace('class="btn', 'style="justify-content:center" class="btn')}</div></div></div>`;
+  document.body.appendChild(v); v.addEventListener("click", (e) => { if (e.target === v || e.target.closest("[data-fechar]")) fecharVeu(); });
+}
+function ajustes() {
+  fecharVeu(); const v = document.createElement("div"); v.className = "veu";
+  const op = (k, t, d) => `<div class="opcao"><div><b>${t}</b><span>${d}</span></div><button class="chave" role="switch" aria-checked="${!!AJ[k]}" data-chave="${k}" aria-label="${t}"></button></div>`;
+  v.innerHTML = `<div class="janela ajustes" role="dialog" aria-modal="true" aria-label="Ajustes"><h2>Ajustes <button class="btn-ic" data-fechar aria-label="Fechar">${IC.x}</button></h2>
+    ${op("abertura", "Animação de abertura", "Mostra o logotipo LUNOR ao abrir o launcher.")}${op("rotacao", "Destaque automático", "Alterna o sistema em destaque a cada 8 segundos.")}
+    <p class="vazio" style="padding-bottom:0">Lunor Launcher ${esc($("#ver").textContent)}</p></div>`;
+  document.body.appendChild(v);
+  v.addEventListener("click", (e) => { const c = e.target.closest("[data-chave]");
+    if (c) { const k = c.dataset.chave; AJ[k] = !AJ[k]; c.setAttribute("aria-checked", AJ[k]); guardar("lunor_launcher_ajustes", AJ); if (k === "rotacao") { desenharDestaque(); agendar(); } return; }
+    if (e.target === v || e.target.closest("[data-fechar]")) fecharVeu(); });
+}
+const META_PLANO = {
+  unique: { kind: "Para sempre", line: "Seu, para sempre.", cta: "Escolher Unique",
+    benef: ["Acesso vitalício a um sistema", "Funciona neste computador, mesmo sem internet", "Atualizações de correção incluídas", "Direito a enviar sugestões de melhoria"] },
+  personalite: { kind: "Sob medida", line: "Feito sob medida pra você.", cta: "Escolher Personalité", sel: "Mais escolhido",
+    benef: ["Um sistema projetado sob medida para você", "Ajustes dentro do escopo contratado", "Suporte dedicado", "Mensal ou anual (2 meses grátis no ano)"] },
+};
+function planosLista() {
+  return PLANOS.length ? PLANOS : [
+    { id: "unique", nome: "Unique", preco_centavos: 150000, periodo: "unico", destaque: false },
+    { id: "personalite", nome: "Personalité", preco_centavos: 49999, periodo: "mes", destaque: true },
+  ];
+}
+function verPlanos(appId) {
+  fecharVeu(); const app = SIS.find((x) => x.id === appId);
+  const nomeCurto = app ? app.nome.replace(/^LUNOR |^Lunor /, "") : "LUNOR";
+  const card = (p) => { const m = META_PLANO[p.id] || { kind: "", line: p.nome, cta: "Escolher", benef: [] };
+    return `<div class="pl-card ${p.destaque ? "feat" : ""}" data-contratar="${p.id}" data-app="${appId || ""}" role="button" tabindex="0" aria-label="${esc(p.nome)}">
+        ${m.sel ? `<span class="pl-sel">${esc(m.sel)}</span>` : ""}
+        <span class="pl-kind">${esc(m.kind)}</span>
+        <div class="pl-line">${esc(m.line)}</div>
+        <div class="pl-preco"><b>${reais(p.preco_centavos)}</b><small>${esc(periodoTxt(p))}</small></div>
+        <ul class="pl-benef">${(m.benef || []).map((b) => `<li>${IC.ok}${esc(b)}</li>`).join("")}</ul>
+        <button class="btn ${p.destaque ? "sec" : "pri"} pl-cta" data-contratar="${p.id}" data-app="${appId || ""}">${esc(m.cta)}</button>
+      </div>`; };
+  const v = document.createElement("div"); v.className = "veu";
+  v.innerHTML = `<div class="janela pl-janela" role="dialog" aria-modal="true" aria-label="Planos LUNOR">
+    <div class="pl-wrap" id="pl-conteudo">
+      <div class="pl-head"><div>
+        <p class="pl-olho">${app ? `<img src="img/icone-${app.id}.png" alt="">` : ""}${app ? esc(app.nome) : "LUNOR"}</p>
+        <h2 class="pl-h">Como você quer ter o <em>${esc(nomeCurto)}</em>?</h2>
+        <p class="pl-s">Dois caminhos, sem letra miúda. Tenha o sistema para sempre, ou tenha um feito sob medida pra você, com acompanhamento de perto.</p>
+      </div><button class="btn-ic" data-fechar aria-label="Fechar">${IC.x}</button></div>
+      <div class="pl-grid">${planosLista().map(card).join("")}</div>
+      <p class="pl-nota">${IC.ok} Acesso liberado para o seu e-mail assim que o pagamento é confirmado.</p>
+    </div></div>`;
+  document.body.appendChild(v);
+  v.addEventListener("click", (e) => { if (e.target === v || e.target.closest("[data-fechar]")) fecharVeu(); });
+}
+const SETA_VOLTA = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
+const IC_COPIAR = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+// passo 2: tela de confirmação (checkout) dentro do mesmo modal
+function contratar(planoId, appId) {
+  const base = planosLista().find((x) => x.id === planoId) || {};
+  const p = planoPorId(planoId) || { id: planoId, nome: base.nome || (planoId === "unique" ? "Unique" : "Personalité"), preco_centavos: base.preco_centavos || (planoId === "unique" ? 150000 : 49999), periodo: base.periodo || (planoId === "unique" ? "unico" : "mes") };
+  const app = SIS.find((x) => x.id === appId);
+  const email = SESSAO && SESSAO.user ? SESSAO.user.email : "";
+  const cont = document.getElementById("pl-conteudo"); if (!cont) return;
+  const temLink = !!p.checkout_url;
+  const resumo = planoId === "unique"
+    ? ["Acesso vitalício" + (app ? " ao " + app.nome : " a um sistema"), "Funciona offline neste computador", "Atualizações de correção incluídas"]
+    : ["Sistema sob medida para você", "Ajustes no escopo + suporte dedicado", "Pode cancelar quando quiser"];
+  const arte = app ? app.fundo : "linear-gradient(165deg,#2a2180,#0c0940 70%)";
+  const glow = app ? app.glow : "rgba(179,173,240,.4)";
+  cont.outerHTML = `<div class="co" id="pl-conteudo" style="--co-bg:${arte};--co-glow:${glow}">
+    <div class="co-arte">
+      <div class="co-marca">${app ? `<img src="img/icone-${app.id}.png" alt="">` : ""}LUNOR ${app ? esc(app.nome.replace(/^LUNOR |^Lunor /, "")) : ""}</div>
+      <div><div class="co-grande">${planoId === "unique" ? "Seu, <em>para sempre.</em>" : "Feito <em>sob medida</em> pra você."}</div>
+        <p class="co-mini" style="margin-top:12px">${planoId === "unique" ? "Um pagamento e o sistema é seu, para usar quando quiser." : "A gente desenha o sistema do seu jeito e acompanha de perto."}</p></div>
+      <div class="co-seguro" style="color:rgba(255,255,255,.62)">${IC.cadeado} Pagamento em ambiente seguro</div>
+    </div>
+    <div class="co-form">
+      <button class="co-voltar" data-voltarplanos="${appId || ""}">${SETA_VOLTA} Voltar aos planos</button>
+      <div class="co-plano">${esc(p.nome)}</div>
+      <div class="co-valor"><b>${reais(p.preco_centavos)}</b><small>${esc(periodoTxt(p))}</small></div>
+      <ul class="co-resumo">${resumo.map((r) => `<li>${IC.ok}${esc(r)}</li>`).join("")}</ul>
+      <p class="co-email">O acesso é liberado para <b>${esc(email || "seu e-mail")}</b>.</p>
+      <button class="btn pri co-pagar" data-pagar="${planoId}" data-app="${appId || ""}">${CFG.pix_chave ? "Pagar com Pix" : temLink ? "Ir para o pagamento seguro" : "Garantir meu acesso"} ${IC.abrir}</button>
+      <div class="co-seguro">${IC.cadeado} ${CFG.pix_chave ? "Pague na hora pelo Pix, sem sair daqui." : "Seus dados de pagamento não passam pela LUNOR."}</div>
+    </div></div>`;
+}
+// passo 3: pagamento. Com Pix configurado, mostra QR + copia-e-cola aqui mesmo; senão, link/registro.
+async function pagar(planoId, appId) {
+  if (CFG.pix_chave) { mostrarPix(planoId, appId); return; }
+  const base = planosLista().find((x) => x.id === planoId) || {};
+  const p = planoPorId(planoId) || { preco_centavos: base.preco_centavos || (planoId === "unique" ? 150000 : 49999) };
+  const email = SESSAO && SESSAO.user ? SESSAO.user.email : "";
+  try { if (sb) await sb.from("pedidos").insert({ email, plano: planoId, app: appId || null, valor_centavos: p.preco_centavos }); } catch (e) {}
+  if (p.checkout_url) abrirLink(p.checkout_url);
+  const cont = document.getElementById("pl-conteudo"); if (!cont) return;
+  cont.outerHTML = `<div class="pl-wrap" id="pl-conteudo"><div class="co-ok">
+    <div class="selo">${IC.ok}</div>
+    <h3>${p.checkout_url ? "Abrindo o pagamento…" : "Pedido recebido!"}</h3>
+    <p>${p.checkout_url
+      ? "Abrimos a página de pagamento numa aba segura. Assim que confirmar, o acesso é liberado para <b>" + esc(email) + "</b> e o sistema aparece aqui para baixar."
+      : "Registramos seu interesse. A LUNOR vai falar com você pelo e-mail <b>" + esc(email) + "</b> para concluir e liberar o acesso."}</p>
+    <button class="btn sec" data-fechar style="margin-top:4px">Fechar</button>
+  </div></div>`;
+}
+
+// ---------- Pix (BR Code EMV) gerado no próprio app, sem servidor de pagamento ----------
+function pixTxt(id, v) { const s = String(v); return id + String(s.length).padStart(2, "0") + s; }
+function pixCrc(s) { let c = 0xFFFF; for (let i = 0; i < s.length; i++) { c ^= s.charCodeAt(i) << 8; for (let j = 0; j < 8; j++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF; } return c.toString(16).toUpperCase().padStart(4, "0"); }
+function semAcento(s) { return String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^\x20-\x7E]/g, ""); }
+function pixBRCode(o) {
+  const gui = pixTxt("00", "br.gov.bcb.pix") + pixTxt("01", String(o.chave).trim());
+  const nome = (semAcento(o.nome || "LUNOR").toUpperCase() || "LUNOR").slice(0, 25);
+  const cidade = (semAcento(o.cidade || "SAO PAULO").toUpperCase() || "SAO PAULO").slice(0, 15);
+  const valor = (Number(o.centavos) / 100).toFixed(2);
+  const p = pixTxt("00", "01") + pixTxt("26", gui) + pixTxt("52", "0000") + pixTxt("53", "986") + pixTxt("54", valor) + pixTxt("58", "BR") + pixTxt("59", nome) + pixTxt("60", cidade) + pixTxt("62", pixTxt("05", "***")) + "6304";
+  return p + pixCrc(p);
+}
+function desenharQR(canvas, texto) {
+  const qr = qrcode(0, "M"); qr.addData(texto); qr.make();
+  const n = qr.getModuleCount(), ctx = canvas.getContext("2d"), S = canvas.width;
+  const cell = Math.floor(S / (n + 4)), off = Math.floor((S - cell * n) / 2);
+  ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, S, S); ctx.fillStyle = "#0B0930";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) ctx.fillRect(off + c * cell, off + r * cell, cell, cell);
+}
+async function mostrarPix(planoId, appId) {
+  const base = planosLista().find((x) => x.id === planoId) || {};
+  const p = planoPorId(planoId) || { nome: base.nome, preco_centavos: base.preco_centavos || (planoId === "unique" ? 150000 : 49999), periodo: base.periodo };
+  const app = SIS.find((x) => x.id === appId);
+  const email = SESSAO && SESSAO.user ? SESSAO.user.email : "";
+  let codigo = ""; try { codigo = pixBRCode({ chave: CFG.pix_chave, nome: CFG.pix_nome, cidade: CFG.pix_cidade, centavos: p.preco_centavos }); } catch (e) { codigo = ""; }
+  try { if (sb) await sb.from("pedidos").insert({ email, plano: planoId, app: appId || null, valor_centavos: p.preco_centavos }); } catch (e) {}
+  const cont = document.getElementById("pl-conteudo"); if (!cont) return;
+  const arte = app ? app.fundo : "linear-gradient(165deg,#2a2180,#0c0940 70%)", glow = app ? app.glow : "rgba(179,173,240,.4)";
+  cont.outerHTML = `<div class="co" id="pl-conteudo" style="--co-bg:${arte};--co-glow:${glow}">
+    <div class="co-arte">
+      <div class="co-marca">${app ? `<img src="img/icone-${app.id}.png" alt="">` : ""}LUNOR ${app ? esc(app.nome.replace(/^LUNOR |^Lunor /, "")) : ""}</div>
+      <div><div class="co-grande">Pague com <em>Pix</em></div><p class="co-mini" style="margin-top:12px">Abra o app do seu banco, escaneie o QR ou cole o código Pix copia-e-cola. É na hora.</p></div>
+      <div class="co-seguro" style="color:rgba(255,255,255,.62)">${IC.cadeado} ${esc(p.nome)} · ${reais(p.preco_centavos)}</div>
+    </div>
+    <div class="co-form pix-form">
+      <button class="co-voltar" data-contratar="${planoId}" data-app="${appId || ""}">${SETA_VOLTA} Voltar</button>
+      <div class="pix-qr-caixa"><canvas id="pix-qr" width="540" height="540" aria-label="QR Code Pix"></canvas></div>
+      <div class="pix-valor">${reais(p.preco_centavos)} <small>${esc(periodoTxt(p))}</small></div>
+      <div class="pix-cc" title="Pix copia e cola"><span id="pix-codigo">${esc(codigo)}</span></div>
+      <button class="btn sec pix-copiar" data-copiarpix>${IC_COPIAR} Copiar código Pix</button>
+      <button class="btn pri" data-pixok="${planoId}" data-app="${appId || ""}">Já fiz o pagamento ${IC.ok}</button>
+      <p class="co-seguro" style="text-align:center">O acesso para <b style="color:var(--t1)">${esc(email || "seu e-mail")}</b> é liberado após a confirmação do Pix.</p>
+    </div></div>`;
+  const cv = document.getElementById("pix-qr");
+  if (codigo && cv) { try { desenharQR(cv, codigo); } catch (e) { cv.parentElement.innerHTML = "<p class='co-seguro' style='padding:20px'>Copie o código abaixo para pagar no seu banco.</p>"; } }
+}
+function copiarPix(btn) {
+  const t = document.getElementById("pix-codigo"); if (!t) return; const s = t.textContent;
+  const feito = () => { const o = btn.dataset.orig || btn.innerHTML; btn.dataset.orig = o; btn.innerHTML = `${IC.ok} Código copiado!`; setTimeout(() => (btn.innerHTML = o), 1800); };
+  if (navigator.clipboard) navigator.clipboard.writeText(s).then(feito).catch(() => { try { const r = document.createRange(); r.selectNode(t); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); getSelection().removeAllRanges(); feito(); } catch (e) {} });
+}
+async function pixFeito(planoId, appId) {
+  const email = SESSAO && SESSAO.user ? SESSAO.user.email : "";
+  const cont = document.getElementById("pl-conteudo"); if (!cont) return;
+  cont.outerHTML = `<div class="pl-wrap" id="pl-conteudo"><div class="co-ok">
+    <div class="selo">${IC.ok}</div><h3>Recebemos seu aviso!</h3>
+    <p>Assim que o seu Pix for confirmado, liberamos o acesso para <b>${esc(email)}</b> e o sistema aparece aqui para baixar. Costuma ser rápido.</p>
+    <button class="btn sec" data-fechar style="margin-top:4px">Fechar</button></div></div>`;
+}
+function abrirLink(url) { const a = document.createElement("a"); a.href = url; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); }
+function menuConta() {
+  const c = $("#conta"); const ja = $(".menu-c", c); if (ja) { ja.remove(); return; }
+  const u = SESSAO.user; const m = document.createElement("div"); m.className = "menu-c"; m.setAttribute("role", "menu");
+  m.innerHTML = `<div class="quem">${esc((u.user_metadata || {}).nome || (u.user_metadata || {}).full_name || "Sua conta")}<span>${esc(u.email)}</span></div><button data-sair role="menuitem">${IC.sair}Sair da conta</button>`;
+  c.appendChild(m);
+}
+
+// ------------------------------------------------------------ estado local (programa)
+async function estado() {
+  fetch("/vivo", { cache: "no-store" }).catch(() => {}); // mantém o launcher aberto enquanto esta janela existir
+  try { const r = await fetch("/api/estado", { cache: "no-store" }); const j = await r.json();
+    if (j.atualizacao === "baixando" || j.atualizacao === "pronto") { mostrarAtualizacao(j.atualizacao); }
+    LOCAL = j.apps || {}; $("#ver").textContent = j.versao || ""; if (SESSAO) autoAtualizar(); if (SESSAO && !menuAberto) { desenharCartoes(); const st = situacao(SIS[foco]); const b = $("#destaque .acoes .btn"); if (b && (st.tipo === "baixando" || b.dataset.baixar || b.dataset.abrir)) { const novo = document.createElement("div"); novo.innerHTML = botao(SIS[foco], true); b.replaceWith(novo.firstElementChild); } } } catch (e) {}
+}
+
+// aviso em tela cheia enquanto o launcher se atualiza sozinho (ele reinicia ao terminar)
+function mostrarAtualizacao(fase) {
+  let v = document.getElementById("atualizando");
+  if (!v) {
+    v = document.createElement("div"); v.id = "atualizando";
+    v.style.cssText = "position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(8,5,29,.92);backdrop-filter:blur(8px);color:#fff;font-size:17px;text-align:center;padding:24px";
+    v.innerHTML = '<div style="width:34px;height:34px;border:3px solid rgba(255,255,255,.25);border-top-color:#fff;border-radius:50%;animation:girar 1s linear infinite"></div><div id="atualizando-msg"></div><style>@keyframes girar{to{transform:rotate(360deg)}}</style>';
+    document.body.appendChild(v);
+  }
+  document.getElementById("atualizando-msg").textContent = fase === "pronto"
+    ? "Atualização concluída. Reabrindo o Lunor Launcher…"
+    : "Baixando a nova versão do Lunor Launcher…";
+}
+
+// ------------------------------------------------------------ eventos
+document.addEventListener("click", (e) => {
+  const q = (s) => e.target.closest(s);
+  if (q("[data-sair]")) { sair(); return; }
+  if (q("#conta-btn")) { menuConta(); return; }
+  if (!q("#conta")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); }
+  const mo = q("[data-mostrar]"); if (mo) { const i = document.getElementById(mo.dataset.mostrar); i.type = i.type === "password" ? "text" : "password"; mo.textContent = i.type === "password" ? "Mostrar" : "Ocultar"; return; }
+  const md = q("[data-modo]"); if (md) { definirModo(md.dataset.modo); return; }
+  const a = q("[data-abrir]"); if (a) { menuAberto = null; fecharVeu(); abrir(a.dataset.abrir); return; }
+  const bx = q("[data-baixar]"); if (bx) { menuAberto = null; fecharVeu(); baixar(bx.dataset.baixar); return; }
+  const pv = q("[data-planos]"); if (pv) { menuAberto = null; verPlanos(pv.dataset.planos); return; }
+  const pg = q("[data-pagar]"); if (pg) { pagar(pg.dataset.pagar, pg.dataset.app || ""); return; }
+  const px = q("[data-pixok]"); if (px) { pixFeito(px.dataset.pixok, px.dataset.app || ""); return; }
+  const cpx = q("[data-copiarpix]"); if (cpx) { copiarPix(cpx); return; }
+  const vb = q("[data-voltarplanos]"); if (vb) { verPlanos(vb.dataset.voltarplanos || ""); return; }
+  const ct = q("[data-contratar]"); if (ct) { contratar(ct.dataset.contratar, ct.dataset.app || ""); return; }
+  const rm = q("[data-remover]"); if (rm) { menuAberto = null; remover(rm.dataset.remover); return; }
+  const d = q("[data-detalhes]"); if (d) { menuAberto = null; desenharCartoes(); detalhes(d.dataset.detalhes); return; }
+  const m = q("[data-menu]"); if (m) { menuAberto = menuAberto === m.dataset.menu ? null : m.dataset.menu; desenharCartoes(); return; }
+  const f = q("[data-foco]"); if (f) { foco = +f.dataset.foco; desenharDestaque(); agendar(); return; }
+  const v = q("[data-vista]"); if (v) { document.querySelectorAll("[data-vista]").forEach((b) => b.classList.toggle("on", b === v)); $("#cartoes").classList.toggle("lista", v.dataset.vista === "lista"); guardar("lunor_launcher_vista", v.dataset.vista); return; }
+  const n = q("[data-ir]"); if (n) { document.querySelectorAll("[data-ir]").forEach((b) => b.classList.toggle("on", b === n)); const al = document.getElementById(n.dataset.ir); if (al) al.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (menuAberto && !q(".menu-c")) { menuAberto = null; desenharCartoes(); }
+});
+$("#e-form").addEventListener("submit", enviarForm);
+$("#e-google").addEventListener("click", entrarGoogle);
+$("#e-esqueci").addEventListener("click", () => definirModo(modo === "esqueci" ? "entrar" : "esqueci"));
+$("#abrir-ajustes").addEventListener("click", ajustes);
+$("#limpar-ativ").addEventListener("click", () => { guardar("lunor_launcher_ativ", []); desenharAtividade(); desenharCartoes(); });
+$("#busca").addEventListener("input", (e) => { filtro = e.target.value.trim(); desenharCartoes(); });
+$("#busca").addEventListener("keydown", (e) => { if (e.key === "Enter") { const b = $("#cartoes [data-abrir], #cartoes [data-baixar]"); if (b) b.click(); } if (e.key === "Escape") { e.target.value = ""; filtro = ""; desenharCartoes(); e.target.blur(); } });
+document.addEventListener("keydown", (e) => {
+  if (!SESSAO) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); $("#busca").focus(); return; }
+  if (e.key === "Escape") { fecharVeu(); if (menuAberto) { menuAberto = null; desenharCartoes(); } return; }
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName) || e.ctrlKey || e.altKey || e.metaKey) return;
+  const s = SIS.find((x) => x.tecla === e.key); if (s) { abrir(s.id); return; }
+  if (e.key === "ArrowRight") girar(1); if (e.key === "ArrowLeft") girar(-1);
+});
+
+// ------------------------------------------------------------ início
+async function mostrar(sessao) {
+  SESSAO = sessao; $("#carregando").classList.add("oculto");
+  if (!sessao) { $("#principal").classList.add("oculto"); $("#entrada").classList.remove("oculto"); LIB = new Set(); return; }
+  $("#entrada").classList.add("oculto"); $("#principal").classList.remove("oculto");
+  desenharConta(); await carregarAcessos(); await estado(); desenharTudo(); agendar();
+}
+// 3D reativo ao mouse: herói inclina em profundidade e os cartões seguem o cursor
+function montar3D() {
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const d = document.getElementById("destaque");
+  if (d) {
+    d.addEventListener("pointermove", (e) => { const r = d.getBoundingClientRect();
+      d.style.setProperty("--mx", ((e.clientX - r.left) / r.width - .5).toFixed(3));
+      d.style.setProperty("--my", ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+    d.addEventListener("pointerleave", () => { d.style.setProperty("--mx", 0); d.style.setProperty("--my", 0); });
+  }
+  const g = document.getElementById("cartoes");
+  if (g) {
+    g.addEventListener("pointermove", (e) => { const c = e.target.closest(".cartao"); if (!c) return;
+      c.classList.add("inclina"); const r = c.getBoundingClientRect();
+      c.style.setProperty("--cx", ((e.clientX - r.left) / r.width - .5).toFixed(3));
+      c.style.setProperty("--cy", ((e.clientY - r.top) / r.height - .5).toFixed(3)); });
+    g.addEventListener("pointerout", (e) => { const c = e.target.closest(".cartao"); if (!c || (e.relatedTarget && c.contains(e.relatedTarget))) return;
+      c.classList.remove("inclina"); c.style.setProperty("--cx", 0); c.style.setProperty("--cy", 0); });
+  }
+}
+(async function iniciar() {
+  montar3D();
+  if (ler("lunor_launcher_vista", "grade") === "lista") { document.querySelector('[data-vista="lista"]').classList.add("on"); document.querySelector('[data-vista="grade"]').classList.remove("on"); $("#cartoes").classList.add("lista"); }
+  estado(); setInterval(estado, 4000); setInterval(() => { if (SESSAO) { desenharAtividade(); } }, 60000);
+  setInterval(async () => { if (SESSAO) { await carregarAcessos(); desenharCartoes(); } }, 120000);
+  let conf = {}; try { conf = await (await fetch("/config.json", { cache: "no-store" })).json(); } catch (e) {}
+  if (!conf.supabase_url || !conf.supabase_anon_key || !window.supabase) { $("#carregando").classList.add("oculto"); $("#entrada").classList.remove("oculto"); mostrarMsg("O servidor de contas ainda não foi configurado neste launcher."); return; }
+  sb = window.supabase.createClient(conf.supabase_url, conf.supabase_anon_key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storageKey: "lunor-launcher-sessao" } });
+  sb.auth.onAuthStateChange((evento, sessao) => {
+    if (evento === "PASSWORD_RECOVERY") { SESSAO = sessao; $("#carregando").classList.add("oculto"); $("#principal").classList.add("oculto"); $("#entrada").classList.remove("oculto"); definirModo("nova"); return; }
+    if (evento === "SIGNED_OUT") { mostrar(null); return; }
+    if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") { if (modo !== "nova") setTimeout(() => mostrar(sessao), 0); }
+  });
+  if (/[?&](code|error)=/.test(location.search)) { const u = new URL(location.href); const err = u.searchParams.get("error_description"); setTimeout(() => history.replaceState(null, "", "/"), 1500); if (err) { mostrar(null); mostrarMsg(traduzir(err)); } }
+})();
+</script>
+</body>
+</html>
