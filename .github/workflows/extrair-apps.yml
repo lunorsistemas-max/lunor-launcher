@@ -1,0 +1,34 @@
+name: Extrair apps do ar
+
+# Uso único da unificação: grava em apps/<id> o conteúdo exato dos pacotes .lcx publicados
+# e faz commit no próprio branch do PR. Roda quando publicar/extrair.txt muda.
+on:
+  pull_request:
+    paths: ["publicar/extrair.txt"]
+
+permissions:
+  contents: write
+
+jobs:
+  extrair:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Extrair
+        run: for id in $(grep -oE '^[a-z0-9-]+' publicar/extrair.txt); do node publicar/publicar.mjs extrair "$id"; done
+      - name: Commit no branch
+        run: |
+          git config user.name "lunor-publicador"
+          git config user.email "lunor-publicador@users.noreply.github.com"
+          git add apps
+          git diff --cached --quiet && { echo "nada mudou"; exit 0; }
+          git commit -m "apps: conteúdo exato dos pacotes .lcx no ar ($(tr '\n' ' ' < publicar/extrair.txt))"
+          git push

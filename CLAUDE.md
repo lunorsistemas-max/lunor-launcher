@@ -29,3 +29,8 @@ Esta regra está registrada em 4 lugares: **memória (este arquivo)**, **GitHub
 - Branch novo para mudanças, nunca commit direto no `main`; abrir PR.
 - Nada de segredos no código. Chave privada de assinatura (ed25519) fica **offline** com o Gabriel.
 - Rodar `go test ./...` e `go vet ./...` antes de entregar.
+
+## Código unificado (10/12/2026)
+Todos os apps também moram aqui, em `apps/<id>`; app novo nasce de `modelo-app/`.
+Versões zeradas em 3.0.0. Publicação só pelo workflow `publicar-apps` (ver `docs/UNIFICACAO.md`).
+Antes de publicar um app, comparar com o pacote no ar (`publicar.mjs verificar`).

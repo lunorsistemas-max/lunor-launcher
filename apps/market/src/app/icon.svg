@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c901ff"/>
+      <stop offset=".55" stop-color="#4521ef"/>
+      <stop offset="1" stop-color="#13007c"/>
+    </linearGradient>
+  </defs>
+  <path d="M12 0H64V52L52 64H0V12Z" fill="url(#g)"/>
+  <path transform="translate(23 17) scale(0.27)" d="M0,0H21V89H90V110H21L0,89Z" fill="#fff"/>
+</svg>
