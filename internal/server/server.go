@@ -437,6 +437,10 @@ func (s *Server) hEstaticos(w http.ResponseWriter, r *http.Request) {
 		s.servir(w, r, "launcher/index.html")
 		return
 	}
+	// sistemas embutidos (ex.: /properties/, /logistics/) abrem pela pasta
+	if strings.HasSuffix(p, "/") {
+		p += "index.html"
+	}
 	s.servir(w, r, "launcher"+p)
 }
 
