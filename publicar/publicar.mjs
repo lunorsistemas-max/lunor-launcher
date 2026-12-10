@@ -4,6 +4,7 @@
 //
 // Uso:
 //   node publicar/publicar.mjs verificar <id>   compara apps/<id> com o .lcx que está no ar (não muda nada)
+//   node publicar/publicar.mjs extrair   <id>   grava em apps/<id> o conteúdo exato do .lcx que está no ar
 //   node publicar/publicar.mjs publicar  <id>   faz backup do .lcx atual e publica a versão de apps/<id>/lunor.json
 import { readFileSync, writeFileSync, mkdtempSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -15,7 +16,7 @@ const URL_SB = process.env.SUPABASE_URL || "https://cucwzueinzfgaybzsccr.supabas
 const KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const [modo, id] = process.argv.slice(2);
 if (!KEY) throw new Error("Falta o segredo SUPABASE_SERVICE_ROLE_KEY.");
-if (!["verificar", "publicar"].includes(modo) || !/^[a-z0-9-]+$/.test(id || "")) throw new Error("Uso: publicar.mjs verificar|publicar <id>");
+if (!["verificar", "publicar", "extrair"].includes(modo) || !/^[a-z0-9-]+$/.test(id || "")) throw new Error("Uso: publicar.mjs verificar|publicar <id>");
 
 // Chave antiga (JWT "eyJ...") vai também no Authorization; a nova (sb_secret_...) só no apikey.
 const H = KEY.startsWith("eyJ") ? { apikey: KEY, Authorization: `Bearer ${KEY}` } : { apikey: KEY };
@@ -38,7 +39,8 @@ function arquivos(dir) { const out = []; (function w(d) { for (const f of readdi
 const hash = (b) => crypto.createHash("sha256").update(b).digest("hex").slice(0, 16);
 
 const dir = join("apps", id);
-const meta = JSON.parse(readFileSync(join(dir, "lunor.json"), "utf8"));
+let meta = { versao: "" };
+try { meta = JSON.parse(readFileSync(join(dir, "lunor.json"), "utf8")); } catch { if (modo !== "extrair") throw new Error(`falta ${dir}/lunor.json`); }
 const [{ chave }] = await (await sb(`/rest/v1/chaves?app=eq.${id}&select=chave`)).json().then((x) => { if (!x.length) throw new Error(`sem chave para ${id}`); return x; });
 const k = chaveBytes(chave);
 const atual = Buffer.from(await (await sb(`/storage/v1/object/apps/${id}.lcx`)).arrayBuffer());
@@ -48,6 +50,13 @@ const tmp = mkdtempSync(join(tmpdir(), "lcx-"));
 writeFileSync(join(tmp, "a.zip"), decifrar(atual, k));
 execFileSync("unzip", ["-q", "-o", join(tmp, "a.zip"), "-d", join(tmp, "no-ar")]);
 const noAr = new Map(arquivos(join(tmp, "no-ar")).map((f) => [f, hash(readFileSync(join(tmp, "no-ar", f)))]));
+if (modo === "extrair") {
+  execFileSync("rm", ["-rf", dir]); execFileSync("mkdir", ["-p", dir]);
+  execFileSync("cp", ["-a", join(tmp, "no-ar") + "/.", dir]);
+  writeFileSync(join(dir, "lunor.json"), JSON.stringify({ id, versao: "3.0.0" }, null, 2) + "\n");
+  console.log(`${id}: ${noAr.size} arquivo(s) extraídos do pacote no ar para ${dir}`);
+  process.exit(0);
+}
 const repo = new Map(arquivos(dir).map((f) => [f, hash(readFileSync(join(dir, f)))]));
 const dif = [...new Set([...noAr.keys(), ...repo.keys()])].filter((f) => noAr.get(f) !== repo.get(f))
   .map((f) => `${!noAr.has(f) ? "novo     " : !repo.has(f) ? "removido " : "alterado "} ${f}`);
