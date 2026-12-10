@@ -1,0 +1,113 @@
+{
+ "versao": 4,
+ "restaurante": {
+  "nome": "Pier 8",
+  "razao": "Pier 8 - Restaurante e Pizzaria",
+  "endereco": "R. Souza Ribeiro, 181 - Jardim Bom Jesus, Tremembé - SP, 12120-000",
+  "telefone": "(12) 3672-2377",
+  "instagram": "@pier8restaurante"
+ },
+ "categorias": [],
+ "produtos": [],
+ "horarios": [
+  [
+   "11:30",
+   "15:00"
+  ],
+  [
+   "11:30",
+   "14:00"
+  ],
+  [
+   "11:30",
+   "14:00"
+  ],
+  [
+   "11:30",
+   "14:00"
+  ],
+  [
+   "11:30",
+   "14:00"
+  ],
+  [
+   "11:30",
+   "14:00",
+   "19:00",
+   "23:00"
+  ],
+  [
+   "11:30",
+   "14:30",
+   "19:00",
+   "23:00"
+  ]
+ ],
+ "horariosVersao": 2,
+ "equipe": [
+  {
+   "id": "p8u1",
+   "name": "Fernando",
+   "role": "dono",
+   "cargo": "Dono",
+   "team": "Gestão",
+   "pin": "1481",
+   "initials": "F"
+  },
+  {
+   "id": "p8u2",
+   "name": "José",
+   "role": "gerente",
+   "cargo": "Gerente",
+   "team": "Gestão",
+   "pin": "9212",
+   "initials": "J"
+  },
+  {
+   "id": "p8u3",
+   "name": "Débora",
+   "role": "garcom",
+   "cargo": "Garçom",
+   "team": "Salão",
+   "pin": "4558",
+   "initials": "D"
+  },
+  {
+   "id": "p8u4",
+   "name": "Célia",
+   "role": "cozinha",
+   "cargo": "Cozinheira",
+   "team": "Cozinha",
+   "pin": "2187",
+   "initials": "C"
+  },
+  {
+   "id": "p8u5",
+   "name": "Daiane",
+   "role": "cozinha",
+   "cargo": "Cozinheira",
+   "team": "Cozinha",
+   "pin": "8355",
+   "initials": "D"
+  },
+  {
+   "id": "p8u6",
+   "name": "Lídia",
+   "role": "cozinha",
+   "cargo": "Cozinheira",
+   "team": "Cozinha",
+   "pin": "3992",
+   "initials": "L"
+  },
+  {
+   "id": "p8u7",
+   "name": "Jovem Aprendiz",
+   "role": "garcom",
+   "cargo": "Garçonete (jovem aprendiz)",
+   "team": "Salão",
+   "pin": "2132",
+   "initials": "JA"
+  }
+ ],
+ "equipeVersao": 3
+}

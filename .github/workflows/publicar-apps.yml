@@ -1,0 +1,48 @@
+name: Publicar apps
+
+# PR: só compara (não muda nada no ar).
+# main: publica os apps cujo apps/<id>/lunor.json mudou (versão nova).
+# Manual: "Run workflow" para comparar todos os apps com o que está no ar.
+on:
+  pull_request:
+    paths: ["apps/**", "publicar/**"]
+  push:
+    branches: [main]
+    paths: ["apps/**/lunor.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publicar-apps
+  cancel-in-progress: false
+
+jobs:
+  apps:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$SUPABASE_SERVICE_ROLE_KEY" ]; then
+            echo "::warning::Segredo SUPABASE_SERVICE_ROLE_KEY ainda não cadastrado. Nada foi comparado nem publicado."
+            exit 0
+          fi
+          echo "ok=1" >> "$GITHUB_ENV"
+      - name: Comparar com o que está no ar
+        if: env.ok == '1' && github.event_name != 'push'
+        run: for d in apps/*/; do node publicar/publicar.mjs verificar "$(basename "$d")"; done
+      - name: Publicar versões novas
+        if: env.ok == '1' && github.event_name == 'push'
+        run: |
+          for f in $(git diff --name-only HEAD~1 HEAD -- 'apps/*/lunor.json'); do
+            node publicar/publicar.mjs publicar "$(basename "$(dirname "$f")")"
+          done
