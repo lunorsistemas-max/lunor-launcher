@@ -4958,4 +4958,38 @@ aGFyZWRTdHJpbmdzLnhtbFBLAQItABQABgAIAAAAIQCLF0kImQMAAC8HAAAYAAAAAAAAAAAAAAAAAP7E
 d2luZzIueG1sLnJlbHNQSwECLQAUAAYACAAAACEAHUvhyL8AAAAgAQAAIwAAAAAAAAAAAAAAAADC8QYAeGwvZHJhd2luZ3MvX3JlbHMvZHJhd2luZzMueG1sLnJlbHNQSwECLQAUAAYACAAAACEAspNzPpsDAACJDgAAEwAAAAAAAAAAAAAAAADC8gYAeGwvdGhlbWUvdGhlbWUxLnhtbFBLAQItABQABgAIAAAAIQCp3KkyAzEAAAUQAQAQAAAAAAAAAAAAAAAAAI72BgB4bC9jYWxjQ2hhaW4ueG1sUEsBAi0AFAAGAAgAAAAhADAKcidRAQAAYgIAABEAAAAAAAAAAAAAAAAAvycHAGRvY1Byb3BzL2NvcmUueG1sUEsBAi0AFAAGAAgAAAAhAJ0wOkr4AQAAsAQAABAAAAAAAAAAAAAAAAAARyoHAGRvY1Byb3BzL2FwcC54bWxQSwUGAAAAACMAIwCaCQAAdS0HAAAA
 </script>
 
-<script>(function(){function v(){fetch("/vivo",{cache:"no-store"}).catch(function(){});}v();setInterval(v,10000);})();</script></body></html>
+<script>(function(){function v(){fetch("/vivo",{cache:"no-store"}).catch(function(){});}v();setInterval(v,10000);})();</script><script>
+// ---- troca de versão Lunor ⇄ Reunit (11/12/2026): só para contas autorizadas pelo login do Launcher.
+// Os e-mails não ficam no pacote: só o SHA-256 deles.
+(function () {
+  var AUTORIZADOS = ["238699dd28a36039c2578e807d71d52e80587b8694fea6c6bbe0ee229a41f803", "d9cbfbd7fc62442c98315e793aaab50b1eaedaff0298fc906746d4836a9227a0"], PREF = "finance_versao_preferida";
+  var sso = window.__LUNOR_SSO__ && window.__LUNOR_SSO__.email;
+  if (!sso || !window.crypto || !crypto.subtle || !window.TextEncoder) return;
+  crypto.subtle.digest("SHA-256", new TextEncoder().encode(String(sso).trim().toLowerCase())).then(function (buf) {
+    var hex = Array.from(new Uint8Array(buf)).map(function (x) { return x.toString(16).padStart(2, "0"); }).join("");
+    if (AUTORIZADOS.indexOf(hex) < 0) return;
+    try { sessionStorage.setItem("finance_troca_autorizada", "1"); } catch (e) {}
+    var pref = null; try { pref = localStorage.getItem(PREF); } catch (e) {}
+    if (pref === "reunit") { location.replace("reunit.html"); return; }
+    colocarBotaoVersao("Versão Reunit", "Trocar para a versão da Reunit (as análises de cada versão ficam separadas)", function () {
+      try { localStorage.setItem(PREF, "reunit"); } catch (e) {} location.href = "reunit.html"; });
+  }).catch(function () {});
+  function colocarBotaoVersao(texto, titulo, acao) {
+    var feito = false, tentativas = 0;
+    var t = setInterval(function () {
+      tentativas++;
+      var alvo = document.querySelector(".topo-dir");
+      if (!feito && alvo) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "secundario pequeno"; b.id = "trocar-versao";
+        var ic = document.createElement("span"); ic.textContent = "⇄"; ic.setAttribute("aria-hidden", "true");
+        var tx = document.createElement("span"); tx.className = "trocar-versao-texto"; tx.textContent = " " + texto;
+        b.append(ic, tx); b.title = titulo; b.setAttribute("aria-label", texto); b.style.whiteSpace = "nowrap"; b.addEventListener("click", acao);
+        var st = document.createElement("style"); st.textContent = "@media (max-width:900px){#trocar-versao .trocar-versao-texto{display:none}}"; document.head.appendChild(st);
+        alvo.insertBefore(b, alvo.firstChild); feito = true;
+      }
+      if (feito || tentativas > 240) clearInterval(t);
+    }, 500);
+  }
+})();
+</script>
+</body></html>
