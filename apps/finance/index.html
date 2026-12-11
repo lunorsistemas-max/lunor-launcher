@@ -404,7 +404,7 @@ code, pre { font-family: Consolas, "Courier New", monospace; font-size: 12px; } 
   .rl-outras button { background: var(--secundario); color: var(--texto); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; font-weight: 500; font-size: 13px; }
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="/vendor/fontes/geist.css">
+  <link rel="stylesheet" href="vendor/fontes/geist.css">
   <style id="tema-lunor">
   /* ===================== Tema LUNOR Finance =====================
      Identidade (degradê da marca): marinho #00044C, violeta #31287E, crepúsculo #1A153E, noite #08051D, logo branco.
@@ -812,11 +812,11 @@ code, pre { font-family: Consolas, "Courier New", monospace; font-size: 12px; } 
     </main>
   </div>
   <div id="toast" class="toast oculto"></div>
-<script src="/vendor/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
-<script src="/vendor/pdf.worker.min.js" integrity="sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2" crossorigin="anonymous"></script>
-<script src="/vendor/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
-<script src="/vendor/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
-<script src="/vendor/tesseract/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous"></script>
+<script src="vendor/pdf.min.js" integrity="sha384-/1qUCSGwTur9vjf/z9lmu/eCUYbpOTgSjmpbMQZ1/CtX2v/WcAIKqRv+U1DUCG6e" crossorigin="anonymous"></script>
+<script src="vendor/pdf.worker.min.js" integrity="sha384-SnzOobpRMLXZ52iJvZm/C0fYw0OQemTXzTjIsdsfMcrCtCEe9qgzxTd3RSklO5x2" crossorigin="anonymous"></script>
+<script src="vendor/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
+<script src="vendor/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+<script src="vendor/tesseract/tesseract.min.js" integrity="sha384-GJqSu7vueQ9qN0E9yLPb3Wtpd7OrgK8KmYzC8T1IysG1bcvxvIO4qtYR/D3A991F" crossorigin="anonymous"></script>
   <script>
 "use strict";
 // Painel do analista. Todo texto vindo da API é inserido com textContent (sem HTML) para evitar XSS.
@@ -1775,7 +1775,9 @@ async function obterWorkerOcr() {
   if (!_ocrWorkerP) _ocrWorkerP = (async () => {
     progressoOcr("Preparando o leitor de OCR…");
     // no programa (LUNOR Finance.exe / Launcher) as peças do OCR vêm do próprio programa: funciona sem internet
-    const local = location.origin === "http://127.0.0.1:47831" ? { workerPath: "/vendor/tesseract/worker.min.js", corePath: "/vendor/tesseract/core", langPath: "/vendor/tesseract/lang", workerBlobURL: false } : {};
+    // caminhos relativos à página: funcionam na raiz (programa avulso) e em /finance/ (Launcher 3.0)
+    const rel = (c) => new URL(c, location.href).href;
+    const local = location.origin === "http://127.0.0.1:47831" ? { workerPath: rel("vendor/tesseract/worker.min.js"), corePath: rel("vendor/tesseract/core"), langPath: rel("vendor/tesseract/lang"), workerBlobURL: false } : {};
     const w = await Tesseract.createWorker("por", 1, { ...local, logger: (m) => { if (m && m.status === "recognizing text") progressoOcr(`Reconhecendo texto… ${Math.round((m.progress || 0) * 100)}%`); } });
     _ocrWorker = w; return w;
   })();
@@ -3054,7 +3056,7 @@ document.querySelector("main").prepend(h("div", { class: "faixa-demo" },
   h("b", {}, "Versão de teste. "),
   "Os documentos são lidos aqui no seu navegador e não são enviados a nenhum servidor. As análises ficam salvas só neste navegador. Bureaus não são consultados. ",
   h("button", { class: "secundario pequeno", onclick: () => (confirmaZerar.hidden = false) }, "Zerar dados de teste"), confirmaZerar));
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "/vendor/pdf.worker.min.js";
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = new URL("vendor/pdf.worker.min.js", location.href).href;
 
 // ------------------------------------------------------------------ contas de acesso (login)
 // As contas são guardadas pela tela de login (window.painelContas, no topo do arquivo). Aqui: tela do administrador,
