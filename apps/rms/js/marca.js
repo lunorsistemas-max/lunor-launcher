@@ -109,7 +109,7 @@
     else if (o && typeof o === 'object') Object.keys(o).forEach(k => { const v = o[k]; if (typeof v === 'number') o[k] = 0; else if (Array.isArray(v) && v.every(x => x && typeof x === 'object')) { if (k === 'list' || k === 'items' || k === 'hist') v.splice(0); else zerarNumeros(v); } else if (v && typeof v === 'object') zerarNumeros(v); }); };
   // listas de exemplo que NÃO ficam salvas (o sistema recria a cada abertura): limpas sempre na casa real
   function limparExemplosFixos() {
-    const g = n => { try { return eval(n); } catch (e) { return undefined; } }; // eslint-disable-line no-eval
+    const G = { ANOMALIES: () => ANOMALIES, CASHFLOW: () => CASHFLOW, CHANNELS: () => CHANNELS, COPILOT: () => COPILOT, FEED: () => FEED, FIN: () => FIN, FORECAST: () => FORECAST, PAYABLES: () => PAYABLES, PRICE_HISTORY: () => PRICE_HISTORY, PUNCH: () => PUNCH, QUOTES: () => QUOTES, RESERVATIONS: () => RESERVATIONS, REVIEWS: () => REVIEWS, ROLES: () => ROLES, SCHEDULE: () => SCHEDULE, TIPS: () => TIPS, TODAY: () => TODAY, WEEK_FORECAST: () => WEEK_FORECAST }; const g = n => { try { return G[n] ? G[n]() : undefined; } catch (e) { return undefined; } }; // sem eval: lista fixa
     ['ANOMALIES', 'FEED', 'COPILOT', 'SCHEDULE', 'PUNCH'].forEach(n => { const v = g(n); if (Array.isArray(v)) v.splice(0); });
     const Q = g('QUOTES'); if (Q && typeof Q === 'object') Object.keys(Q).forEach(k => { Q[k] = []; });
     const PH = g('PRICE_HISTORY'); if (PH && typeof PH === 'object') Object.keys(PH).forEach(k => { PH[k] = Array.isArray(PH[k]) ? [] : PH[k]; });

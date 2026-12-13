@@ -12,7 +12,7 @@
   'use strict';
   const SUPABASE_URL = 'https://cucwzueinzfgaybzsccr.supabase.co';
   const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1Y3d6dWVpbnpmZ2F5YnpzY2NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDI2NzMsImV4cCI6MjExMDIxODY3M30.KMVxTNIeIeJFvHwRnYCoPraeK2NHq8Aox-J0qKqasA8';
-  const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  const SUPABASE_JS = new URL('vendor/supabase.js', document.baseURI).href;
   const API = SUPABASE_URL + '/functions/v1/rms-loja';
   const LD = () => window.LunorDelivery;
   const L = () => LD().lojaConfig();

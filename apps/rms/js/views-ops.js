@@ -84,7 +84,7 @@ App.register({
       </div>
 
       <div class="c-4 glass card">
-        <div class="card-h"><h3>${ic('users')} Pessoas</h3><button class="btn sm ghost" data-go="equipe">${ic('chevR')}</button></div>
+        <div class="card-h"><h3>${ic('users')} Pessoas</h3><button class="btn sm ghost" data-go="equipe" aria-label="Abrir Equipe">${ic('chevR')}</button></div>
         <div class="row" style="gap:18px">${charts.ring(present / STAFF.length, { size: 108, label: `${present}/${STAFF.length}`, sub: 'presentes', color: 'var(--pos)' })}
           <div class="stack" style="gap:8px;flex:1;font-size:13px">
             <div class="row between"><span class="muted">Ausência</span><span class="neg">${STAFF.filter(x => !x.present).map(x => x.name.split(' ')[0] + (x.absent ? ' · ' + x.absent.toLowerCase() : '')).join(', ') || 'nenhuma'}</span></div>
@@ -95,7 +95,7 @@ App.register({
       </div>
 
       <div class="c-4 glass card">
-        <div class="card-h"><h3>${ic('heart')} Clientes</h3><button class="btn sm ghost" data-go="clientes">${ic('chevR')}</button></div>
+        <div class="card-h"><h3>${ic('heart')} Clientes</h3><button class="btn sm ghost" data-go="clientes" aria-label="Abrir Clientes">${ic('chevR')}</button></div>
         <div class="row" style="gap:18px">${charts.ring(TODAY.nps / 100, { size: 108, label: TODAY.nps, sub: 'NPS', color: 'var(--violet)' })}
           <div class="stack" style="gap:8px;flex:1;font-size:13px">
             <div class="row between"><span class="muted">Recompra 30d</span><span class="num">38%</span></div>

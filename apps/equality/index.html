@@ -1,8 +1,8 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <title>Lunor Equality</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+
+
 <link href="/_lunor/fontes.css" rel="stylesheet">
 <style>
 /* Escuro é a identidade da marca; o claro existe só pela escolha explícita no botão de tema.
@@ -951,7 +951,7 @@ function montarLogin() {
   const fLogin = h("form", { class: "cartao login-cartao" },
     marcaLunor(), h("h1", {}, "Entrar"),
     h("p", { class: "sutil" }, "Apoio à decisão de crédito com garantia de imóvel. A decisão final é sempre do analista."),
-    CONFIG.modo !== "servidor" ? h("div", { class: "login-demo" }, h("b", {}, "Demonstração. "), "Conta de teste: ", h("code", {}, CONTA_TESTE.email), " · senha ", h("code", {}, CONTA_TESTE.senha)) : null,
+    CONFIG.modo !== "servidor" ? h("div", { class: "login-demo" }, h("b", {}, "Acesso. "), "Abra o Equality pelo Lunor Launcher para entrar com a sua conta.") : null,
     h("label", {}, "E-mail", h("input", { id: "l-email", name: "email", type: "email", autocomplete: "username", required: true })),
     h("label", {}, "Senha", h("input", { id: "l-senha", name: "senha", type: "password", autocomplete: "current-password", required: true })),
     h("button", { type: "submit" }, "Entrar"), erroL,
@@ -1702,7 +1702,9 @@ const PERMISSOES = {
   gerente: ["analise:ler", "analise:criar", "analise:processar", "analise:decidir", "formalizacao:registrar", "operacao:registrar", "relatorio:ler", "monitoramento:executar", "contrato:gerenciar", "auditoria:ler"],
   comite: ["analise:ler", "analise:processar", "analise:decidir", "relatorio:ler", "auditoria:ler", "monitoramento:executar"],
   auditor: ["analise:ler", "relatorio:ler", "auditoria:ler"], admin: PERM_TODAS };
-const CONTA_TESTE = { nome: "Usuário de Teste", email: "teste@homeequity.com.br", senha: "HomeEquity@2026", perfil: "admin", codigo: "TESTE-2026-HE01" };
+const _aleat = (n) => [...crypto.getRandomValues(new Uint8Array(n))].map((x) => "ABCDEFGHJKMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"[x % 55]).join("");
+// Conta inicial com senha e código aleatórios por instalação (nada fixo no pacote). Pelo Launcher o login é automático (SSO).
+const CONTA_TESTE = { nome: "Administrador inicial", email: "admin@local", senha: _aleat(20), perfil: "admin", codigo: _aleat(16) };
 let USU = { usuarios: [], tentativas: {} }; let ULTIMO_CODIGO = null; const sessaoMem = { s: null };
 function carregarUsuarios() { try { const s = localStorage.getItem(CHAVE_USU); if (s) USU = Object.assign({ usuarios: [], tentativas: {} }, JSON.parse(s)); } catch (e) { /* sem armazenamento */ } }
 function salvarUsuarios() { try { localStorage.setItem(CHAVE_USU, JSON.stringify(USU)); } catch (e) { /* sem armazenamento */ } }

@@ -491,7 +491,7 @@ const SIS = [
     texto: "Lê balanços, DRE, SPED, notas fiscais e extratos, calcula 23 indicadores, cruza as fontes e entrega score, limite e parecer com a origem de cada número.",
     chips: ["Score de 0 a 1000", "Parecer com fontes", "Planilha de spread"],
     lista: ["Leitura de PDF, Excel, SPED, OFX e XML de NF-e", "23 indicadores, fluxo de caixa e cruzamentos", "Score por regras, confiança e limite sugerido", "Parecer em 7 seções e chat com a fonte de cada número", "Decisão, trilha de auditoria, carteira e exportação"],
-    acesso: "E-mail <code>teste</code> · senha <code>Teste</code>",
+    acesso: "Entra direto com a sua conta do Launcher. No primeiro uso fora do Launcher, o app pede para criar a sua senha de administrador.",
     acento: "#B3ADF0", fundo: "linear-gradient(130deg, #2E2585 0%, #120C55 45%, #07051A 100%)", glow: "rgba(143,135,224,.5)", tinta: "rgba(60,48,160,.4)", ceu: ["#3C2FA0", "#1A0F66", "#22134F"] },
   { id: "rms", tecla: "2", marca: "RMS", cat: "Restaurantes", nome: "LUNOR RMS",
     titulo: "O restaurante inteiro, <em>em um só sistema.</em>",
@@ -499,7 +499,7 @@ const SIS = [
     texto: "PDV, cozinha, delivery, caixa, reservas, estoque, financeiro e atividades do dia, com entrada por PIN e cada pessoa vendo só o que precisa.",
     chips: ["11 perfis por PIN", "Atividades do dia", "Copiloto e previsão"],
     lista: ["PDV, cozinha (KDS), delivery, caixa e reservas", "Estoque, compras, cardápio e qualidade", "Financeiro, metas, equipe e avaliações", "Atividades do dia por cargo, com horário", "Copiloto, radar, previsão e simulador"],
-    acesso: "Escolha um perfil · PIN <code>1234</code>",
+    acesso: "A base de demonstração tem dados fictícios. Na sua empresa, cada pessoa cria o próprio PIN no primeiro acesso.",
     acento: "#F29BB2", fundo: "linear-gradient(130deg, #6B1A47 0%, #2E0B2C 48%, #0B0516 100%)", glow: "rgba(232,96,128,.42)", tinta: "rgba(150,30,80,.4)", ceu: ["#7A1F55", "#30103F", "#1D0B33"] },
   { id: "equality", tecla: "3", marca: "EQUALITY", cat: "Home Equity", nome: "Lunor Equality",
     titulo: "Crédito com garantia de imóvel, <em>do proponente à liberação.</em>",
@@ -507,7 +507,7 @@ const SIS = [
     texto: "Proponente e participantes, imóvel e laudo, LTV, capacidade de pagamento, simulação SAC ou Price com CET, alçadas, formalização e carteira.",
     chips: ["LTV e laudo", "Simulação com CET", "Formalização"],
     lista: ["Proponente PF ou PJ, cônjuge, coobrigados e sócios", "Imóvel, matrícula, laudo e LTV", "Capacidade de pagamento e estresse", "Simulação SAC ou Price com CET", "Alçadas, formalização, carteira e alertas"],
-    acesso: "<code>teste@homeequity.com.br</code> · senha <code>HomeEquity@2026</code>",
+    acesso: "Entra direto com a sua conta do Launcher (sem senha separada).",
     acento: "#9EA8FF", fundo: "linear-gradient(130deg, #1206A0 0%, #0710E0 40%, #070540 100%)", glow: "rgba(90,110,255,.55)", tinta: "rgba(0,20,255,.35)", ceu: ["#1A2BFF", "#14067E", "#0A0A6E"] },
   { id: "market", tecla: "4", marca: "MARKET", cat: "Vendas online", nome: "LUNOR Market",
     titulo: "Sua loja online, <em>do catálogo ao Pix.</em>",
@@ -539,7 +539,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const ler = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch (e) { return p; } };
 let AJ = ler("lunor_launcher_ajustes", { abertura: true, rotacao: true });
-const EMBUTIDOS = { properties: { instalado: "4.1.0", url: "properties/" }, logistics: { instalado: "1.0.0", url: "logistics/" } };
+const EMBUTIDOS = { properties: { instalado: "4.1.0", url: "properties/" }, logistics: { instalado: "3.0.0", url: "logistics/" } };
 const comEmbutidos = (a) => { const o = Object.assign({}, a); for (const k in EMBUTIDOS) o[k] = Object.assign({}, o[k], { instalado: EMBUTIDOS[k].instalado }); return o; };
 let LOCAL = comEmbutidos({});          // estado vindo do programa: instalado, aberto, progresso
 let CAT = {};            // catálogo vindo do servidor: status, preço, versão de cada app
@@ -678,7 +678,7 @@ async function carregarAcessos() {
   if (a.error || l.error) aviso("Não foi possível atualizar a lista de acessos. Tentando de novo em instantes.");
   try { const cf = await sb.from("config").select("chave,valor"); if (cf.data) { CFG = {}; cf.data.forEach((x) => (CFG[x.chave] = x.valor)); } } catch (e) { /* config é opcional */ }
 }
-const liberado = (id) => !!EMBUTIDOS[id] || LIB.has("*") || LIB.has(id);
+const liberado = (id) => LIB.has("*") || LIB.has(id);
 const reais = (c) => (Number(c) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const planoPorId = (id) => PLANOS.find((p) => p.id === id);
 function precoApp() { const u = planoPorId("unique"); return u ? reais(u.preco_centavos) : "R$ 1.500,00"; }
@@ -707,6 +707,8 @@ async function abrir(id) {
   const st = situacao(s); if (st.tipo === "baixar" || st.tipo === "atualizar") return baixar(id); if (st.tipo !== "abrir") return;
   aviso(`Abrindo ${s.nome}…`, id);
   if (EMBUTIDOS[id]) {
+    const pr = await fetch(`/api/embutido?app=${id}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
+    if (!pr || !pr.ok) { const j = pr ? await pr.json().catch(() => ({})) : {}; aviso(j.erro || "Você não tem acesso a este sistema.", id); if (pr && pr.status === 403) { await carregarAcessos(); desenharTudo(); } return; }
     const w = window.open(EMBUTIDOS[id].url, "lunor_" + id, "popup,width=1440,height=900");
     if (!w) abrirLink(EMBUTIDOS[id].url);
     const lg = ler("lunor_launcher_ativ", []); lg.unshift({ id, ts: Date.now() }); guardar("lunor_launcher_ativ", lg.slice(0, 30)); return;

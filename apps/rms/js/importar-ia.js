@@ -15,7 +15,7 @@
   const SB_KEY = 'sb_publishable_Z4yRYwYAIzSmH6M0SDff0w_r7WluYvG';
   const FN = SB + '/functions/v1/rms-ia-importar';
   const MAX_MB = 10;
-  const XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  const XLSX_SRC = 'vendor/xlsx.full.min.js';
   const N = s => Fichas.norm(s).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const uidL = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const brl = v => fmt.brl(+v || 0);
@@ -54,7 +54,7 @@
   // PDF: camada de texto preservando linhas (agrupa por posição vertical); páginas-imagem vão para o OCR
   async function textoPdf(file, msg) {
     if (!window.pdfjsLib) throw new Error('O leitor de PDF não carregou (é preciso internet na primeira vez).');
-    if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
     const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let texto = '', ocr = false, conf = 95;
     const paginas = Math.min(doc.numPages, 15);
     for (let p = 1; p <= paginas; p++) {

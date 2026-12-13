@@ -167,10 +167,10 @@ func (c *Client) BaixarLCX(ctx context.Context, token, app, versao string, prog 
 
 // Release é um registro da tabela launcher (uma linha por SO).
 type Release struct {
-	SO        string `json:"so"`
-	Versao    string `json:"versao"`
-	SHA256    string `json:"sha256"`
-	URL       string `json:"url"`
+	SO         string `json:"so"`
+	Versao     string `json:"versao"`
+	SHA256     string `json:"sha256"`
+	URL        string `json:"url"`
 	Assinatura string `json:"assinatura"` // ed25519 base64 do binário (novo na 2.0)
 }
 
