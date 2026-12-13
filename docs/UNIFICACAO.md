@@ -59,3 +59,13 @@ A chave de cada app já está na tabela `chaves` do Supabase; ela nunca entra no
 | `apps/logistics` | build Vite idêntico (15/15 arquivos) ao embutido no Launcher 2.0.0 | `launcher-embutido` |
 
 O campo `canal` no `lunor.json` faz o `publicar.mjs` ignorar esses apps.
+
+## Versões oficiais (13/12/2026)
+Fonte da verdade: `lunor.json` de cada app e `Versao` em `internal/config/config.go`.
+Os números antigos (Properties 4.0/4.1, Logistics 1.0.0/1.8.0, painel 1.9.0) são históricos.
+
+| Item | Versão |
+|---|---|
+| Lunor Launcher | 3.0.2 (3.0.1 = PR do Properties 4.1) |
+| Finance | 3.1.0 |
+| Properties, Logistics, RMS, Equality, Market | 3.0.0 |

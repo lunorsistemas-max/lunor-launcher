@@ -2,6 +2,7 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>Lunor Properties</title>
@@ -1386,7 +1387,7 @@ ul.why.ok li::before{content:"+";color:var(--ok)}ul.why.bad li::before{content:"
     <button class="btn ico q" id="themebtn" aria-label="Alternar tema claro ou escuro"></button>
     <button class="btn ico q" id="bellbtn" aria-label="Alertas" aria-haspopup="dialog" style="position:relative"><i id="belldot" class="dot" hidden></i></button>
     <button class="btn g" id="aibtn" aria-label="Assistente (Ctrl+J)"></button>
-    <button class="btn v" id="addbtn" aria-haspopup="menu"></button>
+    <button class="btn v" id="addbtn" aria-label="Novo" aria-haspopup="menu"></button>
    </div>
   </header>
   <div class="demo-strip" id="demostrip" hidden role="note"><b>Base de demonstração.</b><span>Imóveis, clientes e negociações marcados “demo” são fictícios e servem para explorar o sistema.</span><a href="#/config" style="margin-left:auto;color:inherit">Gerenciar</a></div>
