@@ -634,7 +634,7 @@
   }
   function salvarCardapio() {
     const C = ESTADO.draft; const erros = [];
-    C.itens.forEach(it => { if (it.acao === 'ignorar') return; if (!it.nome) erros.push('Há produto sem nome.'); if (it.acao === 'criar' && !(it.preco >= 0)) erros.push(`${it.nome}: informe o preço.`); if ((it.acao === 'manter' || it.acao === 'atualizar') && !it.alvoId) erros.push(`${it.nome}: escolha o produto existente.`); if (it.preco != null && (it.preco < 0 || it.preco > 100000)) erros.push(`${it.nome}: preço fora do esperado.`); });
+    C.itens.forEach(it => { if (it.acao === 'ignorar') return; if (!it.nome) erros.push('Há produto sem nome.'); if (it.acao === 'criar' && !(it.preco >= 0)) erros.push(`${esc(it.nome)}: informe o preço.`); if ((it.acao === 'manter' || it.acao === 'atualizar') && !it.alvoId) erros.push(`${esc(it.nome)}: escolha o produto existente.`); if (it.preco != null && (it.preco < 0 || it.preco > 100000)) erros.push(`${esc(it.nome)}: preço fora do esperado.`); });
     const nomesNovos = C.itens.filter(i => i.acao === 'criar').map(i => N(i.nome)); if (new Set(nomesNovos).size !== nomesNovos.length) erros.push('Há produtos novos com o mesmo nome. Ignore ou renomeie a repetição.');
     if (!C.itens.some(i => i.acao !== 'ignorar')) erros.push('Nenhum produto selecionado.');
     if (erros.length) return App.toast('Revise antes de salvar', erros[0] + (erros.length > 1 ? ` (+${erros.length - 1})` : ''), 'warn', 'alert');
@@ -647,7 +647,7 @@
           if (it.acao === 'ignorar') return;
           if (it.acao === 'manter') { r.mantidos++; return; }
           const grupos = [];
-          if (it.vars.length > 1) { const base = Math.min(...it.vars.map(v => +v.preco || 0)); const x = grupoAdicional(`Tamanho · ${it.nome}`, it.vars.map(v => ({ nome: v.nome, preco: (+v.preco || 0) - base })), 1, 1); grupos.push(x.g.id); if (x.novo) r.grupos++; if (it.preco == null) it.preco = base; }
+          if (it.vars.length > 1) { const base = Math.min(...it.vars.map(v => +v.preco || 0)); const x = grupoAdicional(`Tamanho · ${esc(it.nome)}`, it.vars.map(v => ({ nome: v.nome, preco: (+v.preco || 0) - base })), 1, 1); grupos.push(x.g.id); if (x.novo) r.grupos++; if (it.preco == null) it.preco = base; }
           it.ads.forEach(a => { const x = grupoAdicional(a.grupo, a.opcoes, a.obrigatorio ? 1 : 0, +a.maximo || 0); grupos.push(x.g.id); if (x.novo) r.grupos++; });
           const bebida = /bebida|drink|suco|refri|cerveja|vinho|dose/i.test(C.cats[it.cat].nome);
           if (it.acao === 'criar') {

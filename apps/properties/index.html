@@ -5388,14 +5388,15 @@ const byId=(col,id)=>S[col].find(x=>x.id===id);
 const blobURL={};
 async function getBlobURL(id){if(!id)return null;if(blobURL[id])return blobURL[id];const b=await DB.get("blobs",id);if(!b)return null;return blobURL[id]=URL.createObjectURL(b.data)}
 async function putBlob(file){const id=uid("b");await DB.put("blobs",{id,data:file,type:file.type,name:file.name});return id}
-async function save(col,obj,msg){obj.atualizado=now();if(!obj.criado)obj.criado=now();await DB.put(col,obj);const i=S[col].findIndex(x=>x.id===obj.id);if(i<0)S[col].push(obj);else S[col][i]=obj;if(msg)log(msg.t,msg.txt,msg.ref);bus.emit("data",col);return obj}
+const limpa=o=>{if(typeof o==="string")return o.replace(/</g,"‹").replace(/>/g,"›");if(Array.isArray(o))return o.map(limpa);if(o&&typeof o==="object"&&!(o instanceof Blob)&&!(o instanceof ArrayBuffer)){for(const k in o)o[k]=limpa(o[k]);}return o};
+async function save(col,obj,msg){obj=limpa(obj);obj.atualizado=now();if(!obj.criado)obj.criado=now();await DB.put(col,obj);const i=S[col].findIndex(x=>x.id===obj.id);if(i<0)S[col].push(obj);else S[col][i]=obj;if(msg)log(msg.t,msg.txt,msg.ref);bus.emit("data",col);return obj}
 async function remove(col,id,label){const o=byId(col,id);await DB.del(col,id);S[col]=S[col].filter(x=>x.id!==id);log("remocao",`${label||"Registro"} removido`,null);bus.emit("data",col);return o}
-async function log(t,txt,ref){const a={id:uid("a"),t,txt,ref,em:now(),criado:now()};S.atividades.unshift(a);S.atividades=S.atividades.slice(0,400);await DB.put("atividades",a)}
+async function log(t,txt,ref){txt=limpa(txt);const a={id:uid("a"),t,txt,ref,em:now(),criado:now()};S.atividades.unshift(a);S.atividades=S.atividades.slice(0,400);await DB.put("atividades",a)}
 async function setMeta(k,v){S.meta[k]=v;await DB.put("meta",{id:k,v})}
 const bus={h:{},on(e,f){(this.h[e]=this.h[e]||[]).push(f)},emit(e,d){(this.h[e]||[]).forEach(f=>{try{f(d)}catch(x){console.error(x)}})}};
 
 /* ---------- preferências ---------- */
-const PREF=Object.assign({theme:"dark",text:"md",motion:"auto",side:"open",nome:"",corretor:""},JSON.parse(localStorage.getItem("lp_pref")||"{}"));
+const PREF=Object.assign({theme:"dark",text:"md",motion:"auto",side:"open",nome:"",corretor:""},limpa(JSON.parse(localStorage.getItem("lp_pref")||"{}")));
 function applyPref(){const h=document.documentElement;h.dataset.theme=PREF.theme;h.dataset.text=PREF.text;h.dataset.motion=PREF.motion==="off"?"off":"";localStorage.setItem("lp_pref",JSON.stringify(PREF))}
 applyPref();
 
@@ -5467,7 +5468,7 @@ function openBell(a){const A=alerts();const acts=S.atividades.slice(0,8);pop(a,`
 
 /* ---------- tela de carregamento → app ---------- */
 async function boot(){buildShell();
- try{await DB.open();for(const s of DB.STORES){if(s==="blobs")continue;const a=await DB.all(s);if(s==="meta")a.forEach(m=>S.meta[m.id]=m.v);else S[s]=a}}catch(e){console.error(e);toast("Armazenamento local indisponível: os dados não serão salvos.",{ic:"alert",ms:8000})}
+ try{await DB.open();for(const s of DB.STORES){if(s==="blobs")continue;const a=await DB.all(s);if(s==="meta")a.forEach(m=>S.meta[m.id]=m.v);else S[s]=limpa(a)}}catch(e){console.error(e);toast("Armazenamento local indisponível: os dados não serão salvos.",{ic:"alert",ms:8000})}
  if(!S.meta.iniciado){await firstRun()}
  S.atividades.sort((a,b)=>b.em-a.em);updateBadges();render();setTimeout(()=>window.rodarAutomacoes&&rodarAutomacoes(),1200);
  $("#boot").classList.add("done");setTimeout(()=>$("#boot").remove(),700)}
@@ -5632,7 +5633,7 @@ async function seedDemo(){let s=20240611;const r=()=>(s=s*48271%2147483647)/2147
   ng.push({id:uid("n"),pessoaId:p.id,imovelId:tgt?.id,etapa:et,valor:tgt?Math.round(tgt.preco*(et==="proposta"?.95:1)/1000)*1000:p.perfil.max,responsavel:pick(CORR),ultimoContato:uc,historico:h,proxima:et==="fechado"||et==="perdido"?null:{em:now0+Math.floor(-2+r()*8)*DAY,txt:pick(["Ligar para retorno","Enviar opções","Confirmar visita","Cobrar resposta da proposta"])},demo:true,criado:cr,fechadoEm:et==="fechado"?now0-Math.floor(r()*20)*DAY:null})});
  const vs=[];ng.filter(n=>["visita","proposta"].includes(n.etapa)&&n.imovelId).forEach(n=>vs.push({id:uid("v"),imovelId:n.imovelId,pessoaId:n.pessoaId,data:now0+Math.floor(1+r()*10)*DAY+Math.floor(9+r()*8)*3600e3,status:"agendada",demo:true,criado:now0}));
  const ts=[{id:uid("t"),titulo:"Atualizar fotos dos imóveis em captação",prazo:now0-DAY,feita:false,demo:true,criado:now0},{id:uid("t"),titulo:"Revisar documentação pendente",prazo:now0+3*DAY,feita:false,demo:true,criado:now0}];
- for(const i of im){await DB.put("imoveis",i)}for(const p of ps)await DB.put("pessoas",p);for(const n of ng)await DB.put("negocios",n);for(const v of vs)await DB.put("visitas",v);for(const t of ts)await DB.put("tarefas",t);
+ limpa(im);limpa(ps);limpa(ng);limpa(vs);limpa(ts);for(const i of im){await DB.put("imoveis",i)}for(const p of ps)await DB.put("pessoas",p);for(const n of ng)await DB.put("negocios",n);for(const v of vs)await DB.put("visitas",v);for(const t of ts)await DB.put("tarefas",t);
  S.imoveis=im;S.pessoas=ps;S.negocios=ng;S.visitas=vs;S.tarefas=ts;await log("sistema","Base de demonstração carregada",null)}
 function gerarTitulo(i,r=Math.random){const adj={apartamento:["Apartamento claro","Apartamento reformado","Apartamento amplo"],cobertura:["Cobertura com terraço","Cobertura duplex"],casa:["Casa com jardim","Casa contemporânea"],sala:["Sala comercial","Conjunto corporativo"],loja:["Loja de rua","Loja com vitrine"],terreno:["Terreno plano","Lote residencial"],lancamento:["Lançamento"]}[i.tipo]||["Imóvel"];return`${adj[Math.floor(r()*adj.length)]} em ${i.bairro}`}
 function gerarDescricao(i){const t=TIPOS[i.tipo].toLowerCase(),c=i.caracs||[];const p=[];
@@ -6327,7 +6328,7 @@ route("/relatorios",v=>{const I=S.imoveis,ab=S.negocios.filter(x=>!["fechado","p
 function baixar(blob,nome){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
 
 /* ---------- Configurações ---------- */
-async function recarregar(){for(const s of DB.STORES){if(s==="blobs")continue;const a=await DB.all(s);if(s==="meta"){S.meta={};a.forEach(m=>S.meta[m.id]=m.v)}else S[s]=a}S.atividades.sort((a,b)=>b.em-a.em);updateBadges()}
+async function recarregar(){for(const s of DB.STORES){if(s==="blobs")continue;const a=await DB.all(s);if(s==="meta"){S.meta={};a.forEach(m=>S.meta[m.id]=m.v)}else S[s]=limpa(a)}S.atividades.sort((a,b)=>b.em-a.em);updateBadges()}
 route("/config",v=>{const nd=["imoveis","pessoas","negocios","visitas"].reduce((s,k)=>s+S[k].filter(x=>x.demo).length,0);
  v.innerHTML=`<header class="lh"><h1>Configurações</h1></header><div class="set">
  <section class="panel"><div class="ph"><h2>Perfil</h2></div><div class="pb">${fld("Seu nome",`<input class="inp" id="cnome" value="${esc(PREF.nome)}" autocomplete="name">`,"Aparece na saudação e como responsável padrão.")}</div></section>

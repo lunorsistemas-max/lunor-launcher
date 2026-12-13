@@ -176,14 +176,14 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     entrada.forEach(e => {
       const p = PRODUCTS.find(x => x.id === e.pid);
       if (!p) { erros.push('Produto removido do cardápio'); return; }
-      if (p.on === false || p.dlv === false) { erros.push(`${p.name} está indisponível`); return; }
+      if (p.on === false || p.dlv === false) { erros.push(`${esc(p.name)} está indisponível`); return; }
       const q = Math.max(1, Math.floor(+e.q || 1));
       const pb = precoBase(p);
       const adicionais = [];
       gruposDe(p).forEach(g => {
         const escolhidos = g.opcoes.filter(o => o.on !== false && (e.ad || []).includes(o.id));
-        if (escolhidos.length < (+g.min || 0)) erros.push(`${p.name}: escolha ${g.min} em “${g.nome}”`);
-        if (+g.max > 0 && escolhidos.length > +g.max) erros.push(`${p.name}: máximo ${g.max} em “${g.nome}”`);
+        if (escolhidos.length < (+g.min || 0)) erros.push(`${esc(p.name)}: escolha ${g.min} em “${esc(g.nome)}”`);
+        if (+g.max > 0 && escolhidos.length > +g.max) erros.push(`${esc(p.name)}: máximo ${g.max} em “${esc(g.nome)}”`);
         // "maior": cobra só a opção mais cara do grupo (ex.: pizza meio a meio); "soma": todas
         const maior = g.cobranca === 'maior' ? Math.max(0, ...escolhidos.map(o => +o.preco || 0)) : null;
         escolhidos.forEach(o => adicionais.push({ grupo: g.nome, id: o.id, nome: o.nome, preco: maior == null ? (+o.preco || 0) : (o === escolhidos.find(x => (+x.preco || 0) === maior) ? maior : 0) }));
@@ -544,7 +544,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
           ${atrasos.length ? `<p style="font-size:13px;margin:10px 0 0" class="neg">${ic('alert')} ${atrasos.length} pedido(s) acima de ${lc().config.alertaAtraso} min</p>` : ''}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>${ic('link')} Pedidos por canal</h3></div>${hb(m.porOrigem, k => (ORIGENS[k] || [k])[0], corOrigem)}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>${ic('bag')} Pedidos por modalidade</h3></div>${hb(m.porMod, k => (MODS[k] || [k])[0], null)}</div>
-        <div class="c-8 glass card"><div class="card-h"><h3>${ic('trend')} ${serie.titulo}</h3><span class="tag">${brl(m.fat)}</span></div>${m.fat ? charts.bars({ items: serie.itens, h: 200, yfmt: v => fmt.k(v), color: 'var(--pos)' }) : '<p class="muted" style="font-size:13px">Sem pedidos concluídos no período.</p>'}</div>
+        <div class="c-8 glass card"><div class="card-h"><h3>${ic('trend')} ${esc(serie.titulo)}</h3><span class="tag">${brl(m.fat)}</span></div>${m.fat ? charts.bars({ items: serie.itens, h: 200, yfmt: v => fmt.k(v), color: 'var(--pos)' }) : '<p class="muted" style="font-size:13px">Sem pedidos concluídos no período.</p>'}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>${ic('star')} Mais vendidos</h3></div>
           ${m.top.length ? `<div class="list">${m.top.slice(0, 6).map((p, i) => `<div class="li"><span class="li-ic">${i + 1}</span><div class="li-main"><div class="li-t">${esc(p.nome)}</div><div class="li-s">${p.q} un · ${brl(p.v)}</div></div></div>`).join('')}</div>` : '<p class="muted" style="font-size:13px">Sem vendas concluídas no período.</p>'}</div>
       </div>`;
@@ -576,7 +576,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
   function rPedidos() {
     let todos = pedidos();
     if (App.state.role === 'entregador') todos = todos.filter(d => d.modalidade === 'entrega');
-    const filtra = l => l.filter(d => (!DC.fOrigem || d.origem === DC.fOrigem) && (!DC.fMod || d.modalidade === DC.fMod) && (!DC.q || `${d.code} ${d.customer} ${d.telefone || ''}`.toLowerCase().includes(DC.q.toLowerCase())));
+    const filtra = l => l.filter(d => (!DC.fOrigem || d.origem === DC.fOrigem) && (!DC.fMod || d.modalidade === DC.fMod) && (!DC.q || `${d.code} ${esc(d.customer)} ${d.telefone || ''}`.toLowerCase().includes(DC.q.toLowerCase())));
     const filtros = `<div class="row wrap" style="gap:10px;margin-bottom:12px;align-items:center">
       ${UI.seg([['kanban', 'Quadro'], ['lista', 'Lista']], DC.vis, 'dcVis')}
       <select class="select" id="dcFOrigem" style="width:auto"><option value="">Todas as origens</option>${Object.entries(ORIGENS).map(([k, o]) => `<option value="${k}" ${DC.fOrigem === k ? 'selected' : ''}>${o[0]}</option>`).join('')}</select>
@@ -698,7 +698,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
         $('#drOk', el).onclick = () => {
           const r = $('input[name=drv]:checked', el); if (!r) return App.toast('Escolha um entregador', '', 'warn', 'bike');
           const dr = DRIVERS.find(x => x.name === r.value); App.closeOverlay();
-          Store.tx(() => { d.driver = dr.name; dr.status = 'em rota'; mudarStage(d, 'rota', `Entregador: ${dr.name}`); });
+          Store.tx(() => { d.driver = dr.name; dr.status = 'em rota'; mudarStage(d, 'rota', `Entregador: ${esc(dr.name)}`); });
           App.toast(`${d.code} em rota`, `${dr.name} · cliente avisado`, 'pos', 'bike'); App.rerender(); App.dock();
         };
       },
@@ -887,13 +887,13 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     if (!exigir('cardapio')) return;
     let foto = p.foto || '';
     App.modal({
-      title: novo ? 'Novo produto' : `Editar · ${p.name}`, size: 'wide',
+      title: novo ? 'Novo produto' : `Editar · ${esc(p.name)}`, size: 'wide',
       body: `<div class="grid"><div class="c-8"><div class="stack">
           <div class="field"><label>Nome *</label><input class="input" id="peNome" value="${esc(p.name)}"></div>
           <div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Categoria</label><select class="select" id="peCat">${CATEGORIES.map(c => `<option value="${c.id}" ${c.id === p.cat ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
             <div class="field" style="flex:1"><label>Preço de venda (R$) *</label><input class="input" id="pePreco" type="number" step="0.01" min="0" value="${p.price}"></div></div>
           <div class="field"><label>Descrição no cardápio</label><textarea class="input" id="peDesc" rows="3" maxlength="300">${esc(p.pitch || '')}</textarea></div>
-          <div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Praça de preparo (cozinha)</label><select class="select" id="peSt">${Object.entries(STATIONS).map(([k, s]) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${s.name}</option>`).join('')}</select></div>
+          <div class="row" style="gap:10px"><div class="field" style="flex:1"><label>Praça de preparo (cozinha)</label><select class="select" id="peSt">${Object.entries(STATIONS).map(([k, s]) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${esc(s.name)}</option>`).join('')}</select></div>
             <div class="field" style="flex:1"><label>Tempo de preparo (min)</label><input class="input" id="pePrep" type="number" min="1" value="${p.prep || 10}"></div></div>
           <div class="field"><label>Grupos de adicionais</label>${DLV.adicionais.length ? DLV.adicionais.map(g => `<label class="row" style="gap:8px;font-size:13px;padding:3px 0"><input type="checkbox" class="peG" value="${g.id}" ${(p.grupos || []).includes(g.id) ? 'checked' : ''}> ${esc(g.nome)} <span class="muted">(${g.opcoes.length} opções)</span></label>`).join('') : '<span class="muted" style="font-size:13px">Nenhum grupo criado ainda (aba Adicionais).</span>'}</div>
           <div class="row wrap" style="gap:18px;font-size:13px"><label class="row" style="gap:8px"><input type="checkbox" id="peDlv" ${p.dlv !== false ? 'checked' : ''}> Mostrar no delivery e na loja virtual</label><label class="row" style="gap:8px"><input type="checkbox" id="peOn" ${p.on !== false ? 'checked' : ''}> Disponível (não pausado)</label><label class="row" style="gap:8px"><input type="checkbox" id="peDest" ${p.destaque ? 'checked' : ''}> Destaque na loja virtual</label></div>
@@ -909,7 +909,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
         $('#peFotoX', el).onclick = () => { foto = ''; $('#peFotoBox', el).innerHTML = ic('utensils'); };
         const del = $('#peDel', el); if (del) del.onclick = () => {
           if (ORDERS.some(o => o.items.some(i => i.pid === p.id) && o.status !== 'pronto')) return App.toast('Produto em uso', 'Há pedidos na cozinha com este produto.', 'warn', 'alert');
-          App.closeOverlay(); App.confirm({ title: 'Excluir produto', kind: 'neg', ok: 'Excluir', text: `Excluir “${esc(p.name)}” do cardápio de toda a casa (PDV, cozinha e delivery)?`, onOk: () => { const i = PRODUCTS.indexOf(p); if (i >= 0) PRODUCTS.splice(i, 1); AUDIT.unshift({ t: fmt.time(new Date()), who: quem(), what: 'Exclusão de produto', obj: p.name, why: 'Cardápio digital', before: brl(p.price), after: '—', ok: '—' }); Store.save(); App.rerender(); App.toast('Produto excluído', p.name, 'pos', 'check'); } });
+          App.closeOverlay(); App.confirm({ title: 'Excluir produto', kind: 'neg', ok: 'Excluir', text: `Excluir “${p.name}” do cardápio de toda a casa (PDV, cozinha e delivery)?`, onOk: () => { const i = PRODUCTS.indexOf(p); if (i >= 0) PRODUCTS.splice(i, 1); AUDIT.unshift({ t: fmt.time(new Date()), who: quem(), what: 'Exclusão de produto', obj: p.name, why: 'Cardápio digital', before: brl(p.price), after: '—', ok: '—' }); Store.save(); App.rerender(); App.toast('Produto excluído', p.name, 'pos', 'check'); } });
         };
         $('#peOk', el).onclick = () => {
           const nome = $('#peNome', el).value.trim(); const preco = r2(+$('#pePreco', el).value);
@@ -928,7 +928,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     if (!exigir('cardapio')) return;
     const op = JSON.parse(JSON.stringify(g.opcoes));
     App.modal({
-      title: novo ? 'Novo grupo de adicionais' : `Editar · ${g.nome}`, size: 'wide',
+      title: novo ? 'Novo grupo de adicionais' : `Editar · ${esc(g.nome)}`, size: 'wide',
       body: `<div class="row wrap" style="gap:10px"><div class="field" style="flex:2;min-width:200px"><label>Nome do grupo *</label><input class="input" id="geNome" value="${esc(g.nome)}" placeholder="ex.: Escolha o molho"></div>
         <div class="field" style="flex:1;min-width:110px"><label>Mínimo (0 = opcional)</label><input class="input" id="geMin" type="number" min="0" value="${g.min}"></div>
         <div class="field" style="flex:1;min-width:110px"><label>Máximo (0 = sem limite)</label><input class="input" id="geMax" type="number" min="0" value="${g.max}"></div></div>
@@ -1104,7 +1104,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
   function editarPromo(p, novo) {
     if (!exigir('promocoes')) return;
     App.modal({
-      title: novo ? 'Nova promoção' : `Editar · ${p.nome}`, size: 'wide',
+      title: novo ? 'Nova promoção' : `Editar · ${esc(p.nome)}`, size: 'wide',
       body: `<div class="stack"><div class="row wrap" style="gap:10px"><div class="field" style="flex:2;min-width:200px"><label>Nome *</label><input class="input" id="prNome" value="${esc(p.nome)}" placeholder="ex.: Terça do risoto"></div><div class="field" style="flex:1;min-width:120px"><label>Desconto (%) *</label><input class="input" id="prPct" type="number" min="1" max="90" value="${p.pct}"></div></div>
         <div class="field"><label>Produtos *</label><div class="dc-check-grid">${PRODUCTS.map(x => `<label class="row" style="gap:6px;font-size:13px"><input type="checkbox" class="prP" value="${x.id}" ${(p.produtos || []).includes(x.id) ? 'checked' : ''}> ${esc(x.name)}</label>`).join('')}</div></div>
         <div class="field"><label>Dias da semana (nenhum = todos)</label><div class="row wrap" style="gap:10px">${DIAS.map((dn, i) => `<label class="row" style="gap:5px;font-size:13px"><input type="checkbox" class="prD" value="${i}" ${(p.dias || []).includes(i) ? 'checked' : ''}> ${dn.slice(0, 3)}</label>`).join('')}</div></div>
@@ -1158,7 +1158,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     const e = (c.enderecos || [])[0] || { rua: '', numero: '', bairro: '', complemento: '', referencia: '', zonaId: '' };
     const zonas = lc().entrega.zonas;
     App.modal({
-      title: novo ? 'Novo cliente' : `Editar · ${c.name}`,
+      title: novo ? 'Novo cliente' : `Editar · ${esc(c.name)}`,
       body: `<div class="stack"><div class="row wrap" style="gap:10px"><div class="field" style="flex:2;min-width:200px"><label>Nome *</label><input class="input" id="clNome" value="${esc(c.name)}"></div><div class="field" style="flex:1;min-width:150px"><label>Telefone</label><input class="input" id="clTel" value="${esc(c.phone || '')}" inputmode="tel"></div></div>
         <div class="card-h"><h3>${ic('pin')} Endereço principal</h3></div>
         <div class="row" style="gap:8px"><div class="field" style="flex:3"><label>Rua</label><input class="input" id="clRua" value="${esc(e.rua)}"></div><div class="field" style="flex:1"><label>Número</label><input class="input" id="clNum" value="${esc(e.numero)}"></div></div>
@@ -1195,7 +1195,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
         ${UI.kpi({ label: 'Descontos', icon: 'gift', value: fmt.k(soma(m.concl, d => d.desconto)).replace('R$ ', ''), unit: 'R$', foot: 'cupons aplicados' })}
       </div>
       <div class="grid" style="margin-top:14px">
-        <div class="c-12 glass card"><div class="card-h"><h3>${ic('trend')} ${serie.titulo}</h3></div>${m.fat ? charts.bars({ items: serie.itens, h: 210, yfmt: v => fmt.k(v), color: 'var(--pos)' }) : '<p class="muted" style="font-size:13px">Sem pedidos concluídos no período.</p>'}</div>
+        <div class="c-12 glass card"><div class="card-h"><h3>${ic('trend')} ${esc(serie.titulo)}</h3></div>${m.fat ? charts.bars({ items: serie.itens, h: 210, yfmt: v => fmt.k(v), color: 'var(--pos)' }) : '<p class="muted" style="font-size:13px">Sem pedidos concluídos no período.</p>'}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>Por canal</h3></div>${hb(m.porOrigem, k => (ORIGENS[k] || [k])[0], corOrigem)}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>Por modalidade</h3></div>${hb(m.porMod, k => (MODS[k] || [k])[0], null)}</div>
         <div class="c-4 glass card"><div class="card-h"><h3>Por forma de pagamento</h3></div>${hb(m.porPag, k => PAGS[k] || k, null, v => brl(v))}</div>
@@ -1327,7 +1327,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     dcGrupoExcluir: (el, id) => {
       if (!exigir('cardapio')) return; const g = DLV.adicionais.find(x => x.id === id); if (!g) return;
       const n = PRODUCTS.filter(p => (p.grupos || []).includes(id)).length;
-      App.confirm({ title: 'Excluir grupo de adicionais', kind: 'neg', ok: 'Excluir', text: `Excluir “${esc(g.nome)}”?${n ? ` Ele será removido de ${n} produto(s).` : ''} Pedidos já feitos mantêm os adicionais escolhidos.`, onOk: () => { DLV.adicionais.splice(DLV.adicionais.indexOf(g), 1); PRODUCTS.forEach(p => { if (p.grupos) p.grupos = p.grupos.filter(x => x !== id); }); Store.save(); App.rerender(); App.toast('Grupo excluído', g.nome, 'pos', 'check'); } });
+      App.confirm({ title: 'Excluir grupo de adicionais', kind: 'neg', ok: 'Excluir', text: `Excluir “${g.nome}”?${n ? ` Ele será removido de ${n} produto(s).` : ''} Pedidos já feitos mantêm os adicionais escolhidos.`, onOk: () => { DLV.adicionais.splice(DLV.adicionais.indexOf(g), 1); PRODUCTS.forEach(p => { if (p.grupos) p.grupos = p.grupos.filter(x => x !== id); }); Store.save(); App.rerender(); App.toast('Grupo excluído', g.nome, 'pos', 'check'); } });
     },
 
     // loja e horários
@@ -1362,7 +1362,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
       App.modal({ title: 'Novo entregador', size: 'narrow', body: `<div class="field"><label>Nome *</label><input class="input" id="dnN" maxlength="40"></div>`, foot: `<button class="btn ghost" data-action="close">Cancelar</button><button class="btn primary" id="dnOk">Adicionar</button>`,
         onMount: el => { $('#dnOk', el).onclick = () => { const n = $('#dnN', el).value.trim(); if (!n) return App.toast('Informe o nome', '', 'warn', 'alert'); if (DRIVERS.some(x => x.name.toLowerCase() === n.toLowerCase())) return App.toast('Já cadastrado', n, 'warn', 'alert'); DRIVERS.push({ name: n, status: 'disponível', today: 0, rating: 0, avatar: n.split(' ').map(s => s[0]).join('').slice(0, 2).toUpperCase() }); App.closeOverlay(); salvo(); App.rerender(); }; } });
     },
-    dcDriverExcluir: (el, i) => { if (!exigir('entrega')) return; const x = DRIVERS[+i]; if (!x) return; if (x.status === 'em rota') return App.toast('Entregador em rota', 'Conclua as entregas antes de remover.', 'warn', 'bike'); App.confirm({ title: 'Remover entregador', kind: 'neg', ok: 'Remover', text: `Remover ${esc(x.name)}?`, onOk: () => { DRIVERS.splice(+i, 1); Store.save(); App.rerender(); } }); },
+    dcDriverExcluir: (el, i) => { if (!exigir('entrega')) return; const x = DRIVERS[+i]; if (!x) return; if (x.status === 'em rota') return App.toast('Entregador em rota', 'Conclua as entregas antes de remover.', 'warn', 'bike'); App.confirm({ title: 'Remover entregador', kind: 'neg', ok: 'Remover', text: `Remover ${x.name}?`, onOk: () => { DRIVERS.splice(+i, 1); Store.save(); App.rerender(); } }); },
 
     // pagamentos
     dcPixGerar: () => { const v = r2(+($('#dcPixV') || {}).value); if (!(v > 0)) return App.toast('Valor inválido', '', 'warn', 'alert'); DC.pixValor = v.toFixed(2); App.rerender(); },
@@ -1385,7 +1385,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
       const cols = ['codigo', 'data', 'origem', 'canal', 'modalidade', 'status', 'cliente', 'telefone', 'bairro', 'subtotal', 'taxa_entrega', 'desconto', 'cupom', 'total', 'pagamento', 'situacao_pagamento', 'itens'];
       const cel = v => { const s = String(v ?? ''); return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
       const num = v => String(r2(v)).replace('.', ',');
-      const linhas = lista.map(d => [d.code, new Date(d.criadoEm).toLocaleString('pt-BR'), ORIGENS[d.origem][0], d.canalDetalhe, MODS[d.modalidade][0], ST[d.stage][0], d.customer, d.telefone, (d.endereco && d.endereco.bairro) || '', num(d.subtotal), num(d.taxaEntrega), num(d.desconto), d.cupom, num(d.total), PAGS[d.pagamento.metodo] || d.pagamento.metodo, d.pagamento.status, d.linhas.map(l => `${l.q}x ${l.nome}`).join(' | ')].map(cel).join(';'));
+      const linhas = lista.map(d => [d.code, new Date(d.criadoEm).toLocaleString('pt-BR'), ORIGENS[d.origem][0], d.canalDetalhe, MODS[d.modalidade][0], ST[d.stage][0], d.customer, d.telefone, (d.endereco && d.endereco.bairro) || '', num(d.subtotal), num(d.taxaEntrega), num(d.desconto), d.cupom, num(d.total), PAGS[d.pagamento.metodo] || d.pagamento.metodo, d.pagamento.status, d.linhas.map(l => `${l.q}x ${esc(l.nome)}`).join(' | ')].map(cel).join(';'));
       Store.download(`delivery-${isoDia()}.csv`, '﻿' + [cols.join(';'), ...linhas].join('\n'), 'text/csv');
       App.toast('CSV exportado', `${lista.length} pedido(s)`, 'pos', 'file');
     },
@@ -1394,7 +1394,7 @@ window.DLV = window.DLV || { v: 1, adicionais: [], lojas: {}, permissoes: null }
     dcTgl: (el, path) => { if (!exigir(abaAtual())) return; setPath(lc(), path, !getPath(lc(), path)); salvo(); App.rerender(); },
     dcCanal: (el, i) => { if (!exigir('config')) return; const s = STORES[+i]; s.on = !s.on; salvo(); App.rerender(); },
     dcExportarCfg: () => { Store.download(`delivery-config-${slug(CONFIG.unit)}.json`, JSON.stringify({ unidade: CONFIG.unit, adicionais: DLV.adicionais, permissoes: permissoes(), loja: lc() }, null, 2), 'application/json'); },
-    dcRestaurar: () => { if (!exigir('config')) return; App.confirm({ title: 'Restaurar padrões', kind: 'neg', ok: 'Restaurar', text: `Volta as configurações do Delivery da unidade ${esc(CONFIG.unit)} ao padrão (loja, entrega, pagamentos, horários, cupons e promoções). Pedidos, produtos e clientes não são alterados.`, onOk: () => { DLV.lojas[CONFIG.unit] = lojaPadrao(); Store.save(); App.rerender(); App.toast('Configurações restauradas', CONFIG.unit, 'pos', 'refresh'); } }); },
+    dcRestaurar: () => { if (!exigir('config')) return; App.confirm({ title: 'Restaurar padrões', kind: 'neg', ok: 'Restaurar', text: `Volta as configurações do Delivery da unidade ${CONFIG.unit} ao padrão (loja, entrega, pagamentos, horários, cupons e promoções). Pedidos, produtos e clientes não são alterados.`, onOk: () => { DLV.lojas[CONFIG.unit] = lojaPadrao(); Store.save(); App.rerender(); App.toast('Configurações restauradas', CONFIG.unit, 'pos', 'refresh'); } }); },
   });
   function fallbackCopia(t) { const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); } catch (e) { } ta.remove(); }
 

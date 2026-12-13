@@ -66,14 +66,14 @@ App.register({
 
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('layers')} Lucro por canal <span class="sub">margem de contribuição por pedido</span></h3><button class="btn sm ghost" data-go="financeiro">Detalhar ${ic('chevR')}</button></div>
-        <div class="list">${CHANNELS.map(c => { const e = channelEconomics(c); return `<div class="li"><div class="li-main"><div class="row between"><span class="li-t">${c.name}</span><span class="num"><b>${fmt.brl(e.contrib)}</b> <span class="muted">/ pedido</span></span></div>
+        <div class="list">${CHANNELS.map(c => { const e = channelEconomics(c); return `<div class="li"><div class="li-main"><div class="row between"><span class="li-t">${esc(c.name)}</span><span class="num"><b>${fmt.brl(e.contrib)}</b> <span class="muted">/ pedido</span></span></div>
           <div class="row" style="margin-top:6px"><div class="bar ${e.margin < .35 ? 'warn' : 'pos'}" style="flex:1"><i style="width:${e.margin * 100 / .6}%"></i></div><span class="num" style="width:52px;text-align:right">${fmt.pct(e.margin, 0)}</span></div>
           <div class="li-s">${fmt.pct(c.share, 0)} das vendas · ticket ${fmt.brl0(c.ticket)}${c.fee ? ` · comissão ${fmt.pct(c.fee, 0)}` : ''}</div></div></div>`; }).join('')}</div>
       </div>
 
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('radar')} Riscos detectados <span class="sub">radar de anomalias</span></h3><button class="btn sm ghost" data-go="radar">Ver todos ${ic('chevR')}</button></div>
-        <div class="list">${ANOMALIES.slice(0, 4).map(a => `<div class="li clickable" data-go="radar"><span class="li-ic ${a.sev === 'crit' ? 'neg' : a.sev === 'high' ? 'warn' : 'info'}">${ic('alert')}</span><div class="li-main"><div class="li-t">${a.title}</div><div class="li-s">${a.area} · confiança ${fmt.pct(a.conf, 0)}</div></div><span class="num neg">−${fmt.brl0(a.impact)}</span></div>`).join('')}</div>
+        <div class="list">${ANOMALIES.slice(0, 4).map(a => `<div class="li clickable" data-go="radar"><span class="li-ic ${a.sev === 'crit' ? 'neg' : a.sev === 'high' ? 'warn' : 'info'}">${ic('alert')}</span><div class="li-main"><div class="li-t">${esc(a.title)}</div><div class="li-s">${a.area} · confiança ${fmt.pct(a.conf, 0)}</div></div><span class="num neg">−${fmt.brl0(a.impact)}</span></div>`).join('')}</div>
       </div>
 
       <div class="c-4 glass card">
@@ -121,7 +121,7 @@ function shiftQueue() {
   ORDERS.filter(o => o.status !== 'pronto' && orderState(o) === 'late').forEach(o => q.push({ id: 'late-' + o.id, lvl: 'crit', score: 95, icon: 'clock', t: `Pedido ${o.code} atrasado — ${o.ref}`, s: [`${o.origin}`, `${Math.round(orderAge(o))} min (previsto ${o.promise})`], act: ['Ver na cozinha', 'kds'] }));
   TABLES.filter(t => t.status === 'atencao').forEach(t => q.push({ id: 'tbl-' + t.id, lvl: 'crit', score: 92, icon: 'table', t: `Mesa ${t.num} sem atendimento há ${t.lastService} min`, s: [`${t.guests} pessoas`, `Garçom: ${t.waiter}`, `Conta ${fmt.brl0(t.total)}`], act: ['Enviar garçom', 'sendWaiter', t.id] }));
   INVENTORY.filter(i => i.qty / i.daily < 1.2 && i.qty > 0).forEach(i => q.push({ id: 'stk-' + i.id, lvl: 'high', score: 78, icon: 'box', t: `${i.name} pode faltar neste turno`, s: [`${fmt.n(i.qty, 1)} ${i.unit} em estoque`, `consumo ~${fmt.n(i.daily, 1)}/dia`], act: ['Pausar ou substituir', 'estoque'] }));
-  STAFF.filter(s => !s.present).forEach(s => q.push({ id: 'abs-' + s.id, lvl: 'high', score: 74, icon: 'users', t: `${s.name} ausente (${s.absent})`, s: [`${s.role} · ${s.team}`, 'Praça B sem cobertura'], act: ['Redistribuir mesas', 'redistribute'] }));
+  STAFF.filter(s => !s.present).forEach(s => q.push({ id: 'abs-' + s.id, lvl: 'high', score: 74, icon: 'users', t: `${esc(s.name)} ausente (${s.absent})`, s: [`${s.role} · ${s.team}`, 'Praça B sem cobertura'], act: ['Redistribuir mesas', 'redistribute'] }));
   q.push({ id: 'cmp-1', lvl: 'high', score: 70, icon: 'msg', t: 'Reclamação aberta — Gustavo Reis (NPS 4)', s: ['Delivery · pedido atrasado', 'há 2 dias sem resposta'], act: ['Registrar contato', 'resolveQ'] });
   if (!window.__LUNOR_MARCA__) q.push({ id: 'cx-1', lvl: 'med', score: 55, icon: 'cash', t: 'Divergência de caixa de ontem: R$ 42,30', s: ['Caixa 01 · Sérgio B.', 'requer justificativa'], act: ['Solicitar justificativa', 'resolveQ'] });
   q.push({ id: 'res-1', lvl: 'med', score: 50, icon: 'calendar', t: 'Grupo Atlas (10 pessoas) chega às 21h', s: ['Sala privativa', 'menu fechado · sinal pago'], act: ['Conferir sala', 'resolveQ'] });
@@ -162,7 +162,7 @@ App.register({
         </div>
         <div class="glass card">
           <div class="card-h"><h3>${ic('users')} Equipe no turno</h3><span class="tag">${STAFF.filter(x => x.present).length} presentes</span></div>
-          <div class="list">${STAFF.filter(x => ['Salão', 'Cozinha', 'Bar'].includes(x.team)).slice(0, 8).map(p => `<div class="li"><span class="avatar" style="width:30px;height:30px;font-size:11px">${p.avatar}</span><div class="li-main"><div class="li-t">${p.name}</div><div class="li-s">${p.role}</div></div>${p.present ? '<span class="tag pos"><span class="dotc"></span>No turno</span>' : '<span class="tag neg">Ausente</span>'}</div>`).join('')}</div>
+          <div class="list">${STAFF.filter(x => ['Salão', 'Cozinha', 'Bar'].includes(x.team)).slice(0, 8).map(p => `<div class="li"><span class="avatar" style="width:30px;height:30px;font-size:11px">${p.avatar}</span><div class="li-main"><div class="li-t">${esc(p.name)}</div><div class="li-s">${p.role}</div></div>${p.present ? '<span class="tag pos"><span class="dotc"></span>No turno</span>' : '<span class="tag neg">Ausente</span>'}</div>`).join('')}</div>
         </div>
         <div class="glass card">
           <div class="card-h"><h3>${ic('checkSq')} Checklist do turno</h3><span class="sub">${CHECKLISTS.turno.filter(c => c.done).length}/${CHECKLISTS.turno.length}</span></div>
@@ -217,7 +217,7 @@ App.register({
     <div class="grid">
       <div class="c-8 glass floor">
         <div class="floor-zones">
-          ${AREAS.map(a => `<div class="zone" style="${a.id === 'salao' ? 'grid-row:span 2' : ''}"><div class="zone-lbl"><span>${a.name}</span><span>${TABLES.filter(t => t.area === a.id && t.status !== 'livre').length}/${TABLES.filter(t => t.area === a.id).length}</span></div>
+          ${AREAS.map(a => `<div class="zone" style="${a.id === 'salao' ? 'grid-row:span 2' : ''}"><div class="zone-lbl"><span>${esc(a.name)}</span><span>${TABLES.filter(t => t.area === a.id && t.status !== 'livre').length}/${TABLES.filter(t => t.area === a.id).length}</span></div>
             <div class="zone-tables">${TABLES.filter(t => t.area === a.id).map(tbl).join('')}</div></div>`).join('')}
         </div>
       </div>
@@ -245,7 +245,7 @@ Object.assign(App.actions, {
     App.modal({
       title: `Mesa ${t.num}`,
       body: `<div class="row wrap" style="gap:8px;margin-bottom:14px"><span class="tag">${area}</span><span class="tag">${t.seats} lugares</span><span class="tag">${ic('user')} ${t.waiter}</span>${busy ? `<span class="tag info">${t.guests} pessoas · ${t.minutes} min</span>` : ''}${t.note ? `<span class="tag neg">${t.note}</span>` : ''}</div>
-        ${busy ? `<div class="list">${items.map(([pid, q]) => { const p = PRODUCTS.find(x => x.id === pid); return `<div class="li"><span class="li-ic">${q}×</span><div class="li-main"><div class="li-t">${p.name}</div></div><span class="num">${fmt.brl(p.price * q)}</span></div>`; }).join('')}</div>
+        ${busy ? `<div class="list">${items.map(([pid, q]) => { const p = PRODUCTS.find(x => x.id === pid); return `<div class="li"><span class="li-ic">${q}×</span><div class="li-main"><div class="li-t">${esc(p.name)}</div></div><span class="num">${fmt.brl(p.price * q)}</span></div>`; }).join('')}</div>
         <div class="row between" style="margin-top:12px;padding-top:12px;border-top:1px solid var(--line)"><span class="muted">Consumo parcial</span><span class="serif num" style="font-size:30px">${fmt.brl(t.total)}</span></div>` :
         `<div class="empty"><span class="serif">${t.status === 'reservada' ? 'Reservada para ' + t.reservation : t.status === 'limpeza' ? 'Aguardando limpeza' : 'Mesa livre'}</span>${t.status === 'livre' ? 'Abra um pedido ou sente alguém da fila.' : ''}</div>`}`,
       foot: busy ? `<button class="btn ghost neg-t" data-action="tblRelease" data-id="${t.id}">${ic('logout')} Liberar mesa</button><span class="spacer"></span><button class="btn ghost" data-action="tblTransfer" data-id="${t.id}">${ic('split')} Transferir</button>${t.status === 'conta' ? '' : `<button class="btn" data-action="tblBill" data-id="${t.id}">${ic('receipt')} Pedir conta</button>`}<button class="btn primary" data-action="tblOrder" data-id="${t.id}">${ic('plus')} Lançar pedido</button>`
@@ -309,12 +309,12 @@ App.register({
         </div>
         <div class="pos-cats">
           <button class="btn sm ${P.cat === 'all' ? 'primary' : ''}" data-action="posCat" data-id="all">Todos</button>
-          ${CATEGORIES.map(c => `<button class="btn sm ${P.cat === c.id ? 'primary' : ''}" data-action="posCat" data-id="${c.id}">${c.name}</button>`).join('')}
+          ${CATEGORIES.map(c => `<button class="btn sm ${P.cat === c.id ? 'primary' : ''}" data-action="posCat" data-id="${c.id}">${esc(c.name)}</button>`).join('')}
         </div>
         <div class="pos-grid">${prods.map(p => { const c = CATEGORIES.find(x => x.id === p.cat); return `<button class="prod ${p.on ? '' : 'off'}" data-action="posAdd" data-id="${p.id}">
           ${p.key ? `<kbd class="p-key">${p.key}</kbd>` : ''}
           <span class="p-emoji" style="background:linear-gradient(145deg, ${c.color}, color-mix(in oklab, ${c.color} 50%, #000))">${ic(c.icon)}</span>
-          <span class="p-n">${p.name}</span>
+          <span class="p-n">${esc(p.name)}</span>
           <span class="p-p"><b>${fmt.brl(p.price)}</b><span class="muted" style="font-size:11px">${p.prep}′</span></span></button>`; }).join('')}</div>
       </div>
       <div class="glass card ticket">
@@ -322,7 +322,7 @@ App.register({
           <button class="btn sm ghost" data-action="posClear" ${P.lines.length ? '' : 'disabled'}>Limpar</button></div>
         <div class="ticket-items">${P.lines.length ? P.lines.map((l, i) => { const p = PRODUCTS.find(x => x.id === l.pid); return `<div class="t-line">
           <span class="t-qty"><button data-action="posQty" data-id="${i}:-1">${ic('minus')}</button><span>${l.q}</span><button data-action="posQty" data-id="${i}:1">${ic('plus')}</button></span>
-          <span class="t-name">${p.name}<small>${l.note ? esc(l.note) : `<a href="#" data-action="posNote" data-id="${i}" style="color:var(--ink-4)">+ observação</a>`}</small></span>
+          <span class="t-name">${esc(p.name)}<small>${l.note ? esc(l.note) : `<a href="#" data-action="posNote" data-id="${i}" style="color:var(--ink-4)">+ observação</a>`}</small></span>
           <span class="num">${fmt.brl(p.price * l.q)}</span></div>`; }).join('') : `<div class="empty"><span class="serif">Comanda vazia</span>Toque nos produtos ou use as teclas 0–9.</div>`}</div>
         <div class="t-total">
           <div class="row"><span class="muted">Subtotal</span><span class="num">${fmt.brl(t.sub)}</span></div>
@@ -366,7 +366,7 @@ Object.assign(App.actions, {
   posNote: (el, i) => {
     const l = App.pos.lines[+i]; const p = PRODUCTS.find(x => x.id === l.pid);
     const quick = ['Sem cebola', 'Ao ponto', 'Mal passado', 'Bem passado', 'Sem glúten', 'Alergia: frutos do mar', 'Sem lactose', 'Para viagem'];
-    App.modal({ title: 'Observação', size: 'narrow', body: `<p class="dim" style="margin-top:0">${p.name}${p.allergens.length ? ` · <span class="warn">contém ${p.allergens.join(', ')}</span>` : ''}</p>
+    App.modal({ title: 'Observação', size: 'narrow', body: `<p class="dim" style="margin-top:0">${esc(p.name)}${p.allergens.length ? ` · <span class="warn">contém ${p.allergens.join(', ')}</span>` : ''}</p>
       <div class="row wrap" style="gap:6px;margin-bottom:12px">${quick.map(q => `<button class="btn sm" data-q="${q}">${q}</button>`).join('')}</div><input class="input" id="nTxt" placeholder="Escreva a observação" value="${esc(l.note)}">`,
       foot: `<button class="btn primary" id="nOk">Salvar</button>`,
       onMount: m => { $$('[data-q]', m).forEach(b => b.onclick = () => { const x = $('#nTxt', m); x.value = x.value ? x.value + ', ' + b.dataset.q : b.dataset.q; }); $('#nOk', m).onclick = () => { l.note = $('#nTxt', m).value; App.closeOverlay(); App.rerender(); }; } });
@@ -395,7 +395,7 @@ Object.assign(App.actions, {
         const paint = mode => {
           if (mode === 'p') body.innerHTML = `<div class="row between"><span class="dim">Pessoas</span><span class="t-qty"><button id="spMinus">${ic('minus')}</button><span>${n}</span><button id="spPlus">${ic('plus')}</button></span></div>
             <div class="serif num" style="font-size:44px;margin-top:14px">${fmt.brl(t.total / n)} <span class="muted" style="font-size:16px">por pessoa</span></div>`;
-          if (mode === 'i') body.innerHTML = App.pos.lines.map(l => { const p = PRODUCTS.find(x => x.id === l.pid); return `<div class="li"><span class="li-ic">${l.q}×</span><div class="li-main">${p.name}</div><select class="select" style="width:130px"><option>Pessoa 1</option><option>Pessoa 2</option><option>Dividir igual</option></select></div>`; }).join('');
+          if (mode === 'i') body.innerHTML = App.pos.lines.map(l => { const p = PRODUCTS.find(x => x.id === l.pid); return `<div class="li"><span class="li-ic">${l.q}×</span><div class="li-main">${esc(p.name)}</div><select class="select" style="width:130px"><option>Pessoa 1</option><option>Pessoa 2</option><option>Dividir igual</option></select></div>`; }).join('');
           if (mode === 'v') body.innerHTML = `<div class="stack"><div class="field"><label>Parte 1</label><input class="input" value="${(t.total / 2).toFixed(2)}"></div><div class="field"><label>Parte 2 (restante)</label><input class="input" value="${(t.total / 2).toFixed(2)}" disabled></div></div>`;
           const mi = $('#spMinus', body), pl = $('#spPlus', body);
           if (mi) { mi.onclick = () => { n = Math.max(2, n - 1); paint('p'); }; pl.onclick = () => { n++; paint('p'); }; }
@@ -466,7 +466,7 @@ App.register({
       <div class="c-3">${UI.kpi({ label: 'Percentil 90', icon: 'clock', value: fmt.n(p90, 0), unit: 'min', foot: 'os 10% mais lentos' })}</div>
       <div class="c-3">${UI.kpi({ label: 'Atrasados', icon: 'alert', value: `<span class="${late ? 'neg' : ''}">${late}</span>`, foot: 'acima da promessa' })}</div>
       <div class="c-3 glass card tight"><div class="k-lbl muted" style="font-size:12.5px;margin-bottom:8px">Carga por praça <span class="sub">(min de preparo)</span></div>
-        ${load.map(l => `<div class="row" style="gap:8px;font-size:11.5px;margin:3px 0"><span style="width:62px" class="dim">${l.name}</span><div class="bar" style="flex:1"><i style="width:${l.mins / maxLoad * 100}%;background:${l.color}"></i></div><span class="num muted" style="width:24px;text-align:right">${l.mins}</span></div>`).join('')}
+        ${load.map(l => `<div class="row" style="gap:8px;font-size:11.5px;margin:3px 0"><span style="width:62px" class="dim">${esc(l.name)}</span><div class="bar" style="flex:1"><i style="width:${l.mins / maxLoad * 100}%;background:${l.color}"></i></div><span class="num muted" style="width:24px;text-align:right">${l.mins}</span></div>`).join('')}
         ${load.some(l => l.mins > 45) ? `<div class="warn" style="font-size:11.5px;margin-top:6px">${ic('alert').replace('class="ic', 'style="width:12px;height:12px;display:inline" class="ic')} Gargalo na praça ${load.sort((a, b) => b.mins - a.mins)[0].name}</div>` : ''}
       </div>
     </div>
@@ -476,7 +476,7 @@ App.register({
         <div class="kt-h"><div><b>${o.ref}</b><small>${o.code} · ${o.origin}</small></div><span class="kt-timer" data-age="${o.createdAt}">${fmt.mmss(Date.now() - o.createdAt)}</span></div>
         <div class="kt-prog"><i data-prog="${o.createdAt}" data-promise="${o.promise}" style="width:${Math.min(100, a / o.promise * 100)}%"></i></div>
         <div class="kt-items">${o.items.map((it, ii) => { const p = PRODUCTS.find(x => x.id === it.pid); const dim = st !== 'all' && p.st !== st; return `<div class="kt-it ${it.done ? 'ok' : ''}" data-action="kdsItem" data-id="${o.id}:${ii}" style="${dim ? 'opacity:.35' : ''}">
-          <span class="q">${it.q}</span><span class="n">${p.name}${it.note ? `<small>⚠ ${esc(it.note)}</small>` : ''}</span><span class="station-pill" style="color:${STATIONS[p.st].color}">${STATIONS[p.st].name}</span></div>`; }).join('')}</div>
+          <span class="q">${it.q}</span><span class="n">${esc(p.name)}${it.note ? `<small>⚠ ${esc(it.note)}</small>` : ''}</span><span class="station-pill" style="color:${STATIONS[p.st].color}">${STATIONS[p.st].name}</span></div>`; }).join('')}</div>
         <div class="kt-f">${o.status === 'novo' ? `<button class="btn sm" data-action="kdsStart" data-id="${o.id}">${ic('play')} Iniciar</button>` : `<button class="btn sm warn" data-action="kdsProblem" data-id="${o.id}">${ic('alert')}</button>`}
           <button class="btn sm primary" data-action="kdsBump" data-id="${o.id}">${ic('check')} Pronto ${idx < 9 ? `<span class="kb">${idx + 1}</span>` : ''}</button></div>
       </div>`; }).join('') || `<div class="glass empty" style="grid-column:1/-1"><span class="serif">Fila limpa</span>Nenhum pedido aguardando nesta praça.</div>`}</div>`;

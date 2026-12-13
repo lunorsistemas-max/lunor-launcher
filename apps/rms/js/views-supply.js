@@ -39,23 +39,23 @@ App.register({
             <div class="q q4">Baixa contribuição · baixa venda<b>Abacaxis</b></div><div class="q q3">Baixa contribuição · alta venda<b>Burros de carga</b></div>
             <div class="axis-x"></div><div class="axis-y"></div>
             ${sellable.map(p => { const x = Math.min(96, Math.max(4, p.sold / maxSold * 100)); const y = Math.min(94, Math.max(6, (p.price - p.cost) / maxC * 100)); const c = menuClass(p, avgSold, avgContrib); const col = { estrela: 'var(--pos)', enigma: 'var(--info)', cavalo: 'var(--warn)', cao: 'var(--neg)' }[c];
-              return `<button class="mx-dot" style="left:${x}%;bottom:${y}%;background:${col};box-shadow:0 0 0 4px color-mix(in oklab, ${col} 25%, transparent)" data-action="openProduct" data-id="${p.id}" title="${p.name}"><span>${p.name.split(' ').slice(0, 2).join(' ')}</span></button>`; }).join('')}
+              return `<button class="mx-dot" style="left:${x}%;bottom:${y}%;background:${col};box-shadow:0 0 0 4px color-mix(in oklab, ${col} 25%, transparent)" data-action="openProduct" data-id="${p.id}" title="${esc(p.name)}"><span>${esc(p.name.split(' ').slice(0, 2).join(' '))}</span></button>`; }).join('')}
           </div>
           <div class="row between muted" style="font-size:11.5px;margin-top:8px"><span>← menos vendido</span><span>mais vendido →</span></div>
         </div>
         <div class="c-4 stack">
           <div class="glass card"><div class="card-h"><h3>${ic('sparkles')} O que fazer</h3></div>
             <div class="list">
-              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'cavalo').slice(0, 2).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic warn">${ic('percent')}</span><div class="li-main"><div class="li-t">${p.name}</div><div class="li-s">${p.sold} vendas · margem ${fmt.pct(margin(p), 0)} — revisar porção ou preço</div></div></div>`).join('')}
-              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'enigma').slice(0, 2).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic info">${ic('star')}</span><div class="li-main"><div class="li-t">${p.name}</div><div class="li-s">contribui ${fmt.brl0(p.price - p.cost)}/un mas vende pouco — treinar equipe a sugerir</div></div></div>`).join('')}
-              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'cao').slice(0, 1).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic neg">${ic('alert')}</span><div class="li-main"><div class="li-t">${p.name}</div><div class="li-s">baixa venda e baixa contribuição — reformular ou retirar</div></div></div>`).join('')}
+              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'cavalo').slice(0, 2).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic warn">${ic('percent')}</span><div class="li-main"><div class="li-t">${esc(p.name)}</div><div class="li-s">${p.sold} vendas · margem ${fmt.pct(margin(p), 0)} — revisar porção ou preço</div></div></div>`).join('')}
+              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'enigma').slice(0, 2).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic info">${ic('star')}</span><div class="li-main"><div class="li-t">${esc(p.name)}</div><div class="li-s">contribui ${fmt.brl0(p.price - p.cost)}/un mas vende pouco — treinar equipe a sugerir</div></div></div>`).join('')}
+              ${sellable.filter(p => menuClass(p, avgSold, avgContrib) === 'cao').slice(0, 1).map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><span class="li-ic neg">${ic('alert')}</span><div class="li-main"><div class="li-t">${esc(p.name)}</div><div class="li-s">baixa venda e baixa contribuição — reformular ou retirar</div></div></div>`).join('')}
             </div></div>
           <div class="glass card"><div class="card-h"><h3>${ic('alert')} Abaixo do piso de margem (${fmt.pct(CONFIG.marginFloor, 0)})</h3></div>
-            <div class="list">${below.map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><div class="li-main"><div class="li-t">${p.name}</div></div><span class="tag neg">${fmt.pct(margin(p), 0)}</span></div>`).join('')}</div></div>
+            <div class="list">${below.map(p => `<div class="li clickable" data-action="openProduct" data-id="${p.id}"><div class="li-main"><div class="li-t">${esc(p.name)}</div></div><span class="tag neg">${fmt.pct(margin(p), 0)}</span></div>`).join('')}</div></div>
         </div></div>`;
     } else if (tab === 'lista') {
       body = `<div class="glass card"><div class="table-wrap"><table class="table"><thead><tr><th>Produto</th><th>Categoria</th><th class="r">Preço</th>${cost ? '<th class="r">Custo</th><th class="r">Margem</th><th class="r">Contribuição</th>' : ''}<th class="r">Vendas 30d</th>${cost ? '<th>Classe</th>' : ''}<th>Praça</th><th>Disponível</th></tr></thead><tbody>
-        ${PRODUCTS.map(p => { const c = menuClass(p, avgSold, avgContrib); return `<tr><td><a href="#" data-action="openProduct" data-id="${p.id}" style="text-decoration:none;font-weight:500">${p.name}</a></td><td class="muted">${CATEGORIES.find(x => x.id === p.cat).name}</td><td class="r num">${fmt.brl(p.price)}</td>
+        ${PRODUCTS.map(p => { const c = menuClass(p, avgSold, avgContrib); return `<tr><td><a href="#" data-action="openProduct" data-id="${p.id}" style="text-decoration:none;font-weight:500">${esc(p.name)}</a></td><td class="muted">${CATEGORIES.find(x => x.id === p.cat).name}</td><td class="r num">${fmt.brl(p.price)}</td>
           ${cost ? `<td class="r num muted">${fmt.brl(p.cost)}</td><td class="r num ${margin(p) < CONFIG.marginFloor ? 'neg' : ''}">${fmt.pct(margin(p), 0)}</td><td class="r num">${fmt.brl(p.price - p.cost)}</td>` : ''}
           <td class="r num">${p.sold}</td>${cost ? `<td>${p.cat === 'bebidas' ? '<span class="muted">—</span>' : `<span class="tag ${MENU_CLASS[c].tag}">${MENU_CLASS[c].name}</span>`}</td>` : ''}
           <td><span class="station-pill" style="color:${STATIONS[p.st].color}">${STATIONS[p.st].name}</span></td>
@@ -63,7 +63,7 @@ App.register({
       </tbody></table></div></div>`;
     } else {
       body = `<div class="grid">${PRODUCTS.filter(p => p.pitch).map(p => { const c = CATEGORIES.find(x => x.id === p.cat); return `<div class="c-4 glass card" style="display:flex;flex-direction:column;gap:10px">
-        <div class="row"><span class="p-emoji" style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg, ${c.color}, color-mix(in oklab, ${c.color} 50%, #000))">${ic(c.icon)}</span><div style="flex:1"><b>${p.name}</b><div class="muted" style="font-size:12px">${fmt.brl(p.price)} · ${p.prep} min</div></div>${p.on ? '' : '<span class="tag neg">Pausado</span>'}</div>
+        <div class="row"><span class="p-emoji" style="width:38px;height:38px;border-radius:12px;display:grid;place-items:center;color:#fff;background:linear-gradient(145deg, ${c.color}, color-mix(in oklab, ${c.color} 50%, #000))">${ic(c.icon)}</span><div style="flex:1"><b>${esc(p.name)}</b><div class="muted" style="font-size:12px">${fmt.brl(p.price)} · ${p.prep} min</div></div>${p.on ? '' : '<span class="tag neg">Pausado</span>'}</div>
         <p class="serif" style="font-size:19px;line-height:1.35;margin:0;color:var(--ink-2)">“${esc(p.pitch)}”</p>
         <div class="row wrap" style="gap:6px;margin-top:auto">${p.allergens.map(a => `<span class="tag warn">${a}</span>`).join('') || '<span class="tag pos">Sem alérgenos principais</span>'}</div></div>`; }).join('')}</div>`;
     }
@@ -166,9 +166,9 @@ Object.assign(App.actions, {
       i.phys = v; results.push({ i, div: (v - i.theo) / Math.max(i.theo, .01) }); i.qty = v; idx++;
       if (idx < items.length) return paint();
       const bad = results.filter(r => Math.abs(r.div) > .05);
-      bad.forEach(r => TASKS.unshift({ id: 't' + Date.now() + r.i.id, title: `Investigar divergência — ${r.i.name} (${fmt.pct(r.div)})`, owner: 'João Silva', due: 'Amanhã', prio: 'high', origin: 'Contagem guiada', evidence: 'Recontagem + justificativa', done: false }));
+      bad.forEach(r => TASKS.unshift({ id: 't' + Date.now() + r.i.id, title: `Investigar divergência — ${esc(r.i.name)} (${fmt.pct(r.div)})`, owner: 'João Silva', due: 'Amanhã', prio: 'high', origin: 'Contagem guiada', evidence: 'Recontagem + justificativa', done: false }));
       body.innerHTML = `<div class="serif" style="font-size:30px">Contagem concluída</div><p class="dim">${results.length} itens contados · ${bad.length} com divergência acima de 5%.</p>
-        <div class="list">${results.map(r => `<div class="li"><div class="li-main">${r.i.name}</div><span class="tag ${Math.abs(r.div) > .05 ? 'neg' : 'pos'}">${r.div > 0 ? '+' : ''}${fmt.pct(r.div)}</span></div>`).join('')}</div>
+        <div class="list">${results.map(r => `<div class="li"><div class="li-main">${esc(r.i.name)}</div><span class="tag ${Math.abs(r.div) > .05 ? 'neg' : 'pos'}">${r.div > 0 ? '+' : ''}${fmt.pct(r.div)}</span></div>`).join('')}</div>
         ${bad.length ? `<p class="warn" style="font-size:13px">${bad.length} tarefa(s) de investigação criada(s) automaticamente.</p>` : ''}`;
       $('#cgNext', m).textContent = 'Concluir'; $('#cgNext', m).onclick = () => { App.closeOverlay(); if (App.current === 'estoque') App.rerender(); };
     };
@@ -214,7 +214,7 @@ App.register({
       <div class="c-12 glass card">
         <div class="card-h"><h3>${ic('sparkles')} Sugestões de compra</h3><span class="sub">${sugg.length} itens</span></div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Insumo</th><th class="r">Saldo</th><th class="r">Cobertura</th><th class="r">Sugerido</th><th>Fornecedor</th><th class="r">Prazo</th><th class="r">Valor est.</th><th></th></tr></thead><tbody>
-        ${sugg.map(s => `<tr><td style="font-weight:500">${s.i.name}</td><td class="r num">${fmt.n(s.i.qty, 1)} ${s.i.unit}</td><td class="r num ${s.cov < 2 ? 'neg' : 'warn'}">${fmt.n(s.cov, 1)} d</td><td class="r num"><b>${s.q} ${s.i.unit}</b></td><td class="muted">${s.i.supplier}</td><td class="r num">${s.lead} d</td><td class="r num">${fmt.brl0(s.value)}</td>
+        ${sugg.map(s => `<tr><td style="font-weight:500">${esc(s.i.name)}</td><td class="r num">${fmt.n(s.i.qty, 1)} ${s.i.unit}</td><td class="r num ${s.cov < 2 ? 'neg' : 'warn'}">${fmt.n(s.cov, 1)} d</td><td class="r num"><b>${s.q} ${s.i.unit}</b></td><td class="muted">${s.i.supplier}</td><td class="r num">${s.lead} d</td><td class="r num">${fmt.brl0(s.value)}</td>
           <td class="r">${App.bought.has(s.i.id) ? '<span class="tag pos">Pedido enviado</span>' : `<button class="btn sm" data-action="approveOne" data-id="${s.i.id}">Aprovar</button>`}</td></tr>`).join('')}
         </tbody></table></div>
       </div>
@@ -233,7 +233,7 @@ App.register({
       <div class="c-12 glass card">
         <div class="card-h"><h3>${ic('star')} Avaliação de fornecedores</h3>${UI.manageBtn('fornecedores', 'Gerenciar fornecedores')}</div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Fornecedor</th><th>Categoria</th><th>Nota geral</th><th class="r">Pontualidade</th><th class="r">Divergência</th><th class="r">Prazo médio</th></tr></thead><tbody>
-          ${SUPPLIERS.slice().sort((a, b) => b.score - a.score).map(s => `<tr><td style="font-weight:500">${s.name}</td><td class="muted">${s.cat}</td><td style="min-width:160px"><div class="row"><div class="bar ${s.score >= 88 ? 'pos' : s.score >= 82 ? 'info' : 'warn'}" style="flex:1"><i style="width:${s.score}%"></i></div><span class="num" style="width:28px">${s.score}</span></div></td><td class="r num">${fmt.pct(s.onTime, 0)}</td><td class="r num ${s.divergence > .05 ? 'neg' : ''}">${fmt.pct(s.divergence, 0)}</td><td class="r num">${s.lead} d</td></tr>`).join('')}
+          ${SUPPLIERS.slice().sort((a, b) => b.score - a.score).map(s => `<tr><td style="font-weight:500">${esc(s.name)}</td><td class="muted">${s.cat}</td><td style="min-width:160px"><div class="row"><div class="bar ${s.score >= 88 ? 'pos' : s.score >= 82 ? 'info' : 'warn'}" style="flex:1"><i style="width:${s.score}%"></i></div><span class="num" style="width:28px">${s.score}</span></div></td><td class="r num">${fmt.pct(s.onTime, 0)}</td><td class="r num ${s.divergence > .05 ? 'neg' : ''}">${fmt.pct(s.divergence, 0)}</td><td class="r num">${s.lead} d</td></tr>`).join('')}
         </tbody></table></div>
       </div>
     </div>`;

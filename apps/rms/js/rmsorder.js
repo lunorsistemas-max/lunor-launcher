@@ -216,7 +216,7 @@
     const tel = (p.cliente && p.cliente.telefone) || '', nome = (p.cliente && p.cliente.nome) || (p.tipo === 'mesa' ? `Mesa ${p.mesa ? p.mesa.numero : ''}` : 'Cliente');
     let c = tel && CUSTOMERS.find(x => String(x.phone || '').replace(/\D/g, '') === tel);
     if (!c && tel) { c = { id: uid('c'), name: nome, phone: tel, tier: 'Bronze', visits: 0, spend: 0, last: 0, freq: 0, ltv: 0, nps: null, channel: p.tipo === 'mesa' ? 'QR Code' : 'RMS Order', prefs: [], risk: 'baixo', pts: 0, enderecos: [], origem: 'rms_order' }; CUSTOMERS.push(c); }
-    if (c && p.tipo === 'entrega' && p.endereco) { c.enderecos = Array.isArray(c.enderecos) ? c.enderecos : []; if (!c.enderecos.some(e => `${e.rua}|${e.numero}`.toLowerCase() === `${p.endereco.rua}|${p.endereco.numero}`.toLowerCase())) c.enderecos.unshift({ ...p.endereco }); }
+    if (c && p.tipo === 'entrega' && p.endereco) { c.enderecos = Array.isArray(c.enderecos) ? c.enderecos : []; if (!c.enderecos.some(e => `${e.rua}|${e.numero}`.toLowerCase() === `${esc(p.endereco.rua)}|${esc(p.endereco.numero)}`.toLowerCase())) c.enderecos.unshift({ ...p.endereco }); }
     const linhas = p.itens.map(i => { const ad = (i.opcoes || []).map(o => ({ grupo: '', id: o.id, nome: o.nome, preco: +o.preco || 0 })); const extra = ad.reduce((s, o) => s + o.preco, 0);
       return { pid: i.pid, nome: i.nome, q: i.q, base: r2(+i.unit - extra), promoPct: 0, adicionais: ad, preco: +i.unit, obs: [i.pessoa ? `(${i.pessoa})` : '', i.obs || ''].filter(Boolean).join(' ') }; });
     const metodo = PAG_V21[p.pagamento] || 'pix';
@@ -259,9 +259,9 @@
     if (!lista || !lista.length) return;
     lista.forEach(a => {
       if (typeof REVIEWS !== 'undefined' && !REVIEWS.some(r => r.id === 'ro-' + a.id)) REVIEWS.unshift({ id: 'ro-' + a.id, src: 'RMS Order', stars: a.nota, who: a.cliente, when: 'agora', text: a.comentario || '(sem comentário)', replied: false });
-      if (a.nota <= 2 && typeof TASKS !== 'undefined' && !TASKS.some(t => t.id === 'tro-' + a.id)) TASKS.unshift({ id: 'tro-' + a.id, title: `Falar com ${a.cliente} — nota ${a.nota} no pedido #RO${a.numero}`, owner: 'Gerente', due: 'Hoje', prio: 'high', origin: 'Avaliação RMS Order', evidence: (a.telefone ? 'Tel. ' + a.telefone + ' · ' : '') + (a.comentario || ''), done: false });
+      if (a.nota <= 2 && typeof TASKS !== 'undefined' && !TASKS.some(t => t.id === 'tro-' + a.id)) TASKS.unshift({ id: 'tro-' + a.id, title: `Falar com ${esc(a.cliente)} — nota ${esc(a.nota)} no pedido #RO${a.numero}`, owner: 'Gerente', due: 'Hoje', prio: 'high', origin: 'Avaliação RMS Order', evidence: (a.telefone ? 'Tel. ' + a.telefone + ' · ' : '') + (a.comentario || ''), done: false });
     });
-    Store.save(); App.toast('Nova avaliação da loja online', lista.map(a => `${a.cliente}: ${a.nota}★`).join(' · '), lista.some(a => a.nota <= 2) ? 'warn' : 'pos', 'star');
+    Store.save(); App.toast('Nova avaliação da loja online', lista.map(a => `${esc(a.cliente)}: ${esc(a.nota)}★`).join(' · '), lista.some(a => a.nota <= 2) ? 'warn' : 'pos', 'star');
   }
 
   // um só aparelho por vez cuida da sincronização (evita pedido duplicado entre abas)
@@ -368,7 +368,7 @@
     let foto = c.foto || '';
     const prods = PRODUCTS.filter(p => p.dlv !== false);
     const optProd = sel => prods.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)} · ${brl(p.price)}</option>`).join('');
-    App.modal({ title: novo ? 'Novo combo' : `Editar · ${c.nome}`, size: 'wide',
+    App.modal({ title: novo ? 'Novo combo' : `Editar · ${esc(c.nome)}`, size: 'wide',
       body: `<div class="grid"><div class="c-8"><div class="stack">
           <div class="row wrap" style="gap:10px"><div class="field" style="flex:2;min-width:200px"><label>Nome *</label><input class="input" id="cbN" value="${esc(c.nome || '')}" placeholder="ex.: Combo burger"></div><div class="field" style="flex:1;min-width:130px"><label>Preço final (R$) *</label><input class="input" id="cbP" type="number" step="0.01" min="0" value="${c.preco || ''}"></div></div>
           <div class="field"><label>Descrição</label><textarea class="input" id="cbD" rows="2" maxlength="300">${esc(c.descricao || '')}</textarea></div>
