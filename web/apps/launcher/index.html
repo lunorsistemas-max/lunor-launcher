@@ -697,7 +697,7 @@ function situacao(s) {
 function botao(s, grande) {
   const st = situacao(s);
   if (st.tipo === "trancado") return `<button class="btn pri" data-planos="${s.id}">${IC.tag} ${grande ? "Ver planos · a partir de " + precoApp() : "Ver planos"}</button>`;
-  if (st.tipo === "baixando") return `<button class="btn baixando" disabled style="--p:${st.pct}%"><i></i><span>${st.instalando ? "Instalando…" : `Baixando ${st.pct}%`}</span></button>`;
+  if (st.tipo === "baixando") return st.instalando ? `<button class="btn baixando" disabled style="--p:100%"><i></i><span>Instalando…</span></button>` : `<button class="btn baixando" data-cancelar="${s.id}" title="Clique para cancelar o download" aria-label="Baixando ${st.pct}%. Clique para cancelar" style="--p:${st.pct}%"><i></i><span>Baixando ${st.pct}% · cancelar</span></button>`;
   if (st.tipo === "baixar") return `<button class="btn pri" data-baixar="${s.id}">${IC.baixar} Baixar${grande ? " " + esc(s.nome) : ""}</button>`;
   if (st.tipo === "atualizar") return `<button class="btn pri" data-baixar="${s.id}">${IC.atualizar} Atualizar para ${esc(st.versao)}</button>`;
   return `<button class="btn pri" data-abrir="${s.id}">${st.aberto ? "Nova janela" : "Abrir" + (grande ? " " + esc(s.nome) : "")} ${IC.abrir}</button>`;
@@ -1129,6 +1129,7 @@ function mostrarAtualizacao(fase) {
 document.addEventListener("click", (e) => {
   const q = (s) => e.target.closest(s);
   if (q("[data-sair]")) { sair(); return; }
+  if (q("[data-cancelar]")) { fetch("/api/cancelar?app=" + encodeURIComponent(q("[data-cancelar]").dataset.cancelar), { method: "POST" }).then(() => aviso("Download cancelado.")).catch(() => {}); return; }
   if (q("#conta-btn")) { menuConta(); return; }
   if (!q("#conta")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); }
   const mo = q("[data-mostrar]"); if (mo) { const i = document.getElementById(mo.dataset.mostrar); i.type = i.type === "password" ? "text" : "password"; mo.textContent = i.type === "password" ? "Mostrar" : "Ocultar"; return; }
@@ -1206,6 +1207,20 @@ function montar3D() {
     if (evento === "SIGNED_IN" || evento === "INITIAL_SESSION") { if (modo !== "nova") setTimeout(() => mostrar(sessao), 0); }
   });
   if (/[?&](code|error)=/.test(location.search)) { const u = new URL(location.href); const err = u.searchParams.get("error_description"); setTimeout(() => history.replaceState(null, "", "/"), 1500); if (err) { mostrar(null); mostrarMsg(traduzir(err)); } }
+})();
+
+// LAU-012: estado de rede claro. Sistemas já instalados seguem abrindo offline.
+(function () {
+  const b = document.createElement("div");
+  b.id = "rede"; b.setAttribute("role", "status"); b.setAttribute("aria-live", "polite");
+  b.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:12px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.14);color:#fff;font:500 13px/1.4 inherit;display:none";
+  document.body.appendChild(b);
+  const pinta = () => {
+    if (navigator.onLine) { if (b.dataset.off) { b.textContent = "Conexão restabelecida."; b.dataset.off = ""; setTimeout(() => { b.style.display = "none"; }, 2500); } return; }
+    b.dataset.off = "1"; b.style.display = "block";
+    b.textContent = "Sem internet. Os sistemas já instalados continuam abrindo; downloads, compras e atualizações voltam quando a conexão voltar.";
+  };
+  addEventListener("online", pinta); addEventListener("offline", pinta); pinta();
 })();
 </script>
 </body>

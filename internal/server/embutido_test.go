@@ -1,8 +1,11 @@
 package server
 
 import (
+	"archive/zip"
+	"bytes"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strings"
 	"testing"
 	"testing/fstest"
@@ -106,5 +109,39 @@ func TestSegredoEmbutidoCofre(t *testing.T) {
 	s.hSegredoEmbutido(w, req("DELETE", "/properties/_segredo", ""), "properties")
 	if _, ok := c.m["emb_ai_properties"]; ok {
 		t.Fatal("DELETE não apagou")
+	}
+}
+
+func TestInstalarAtomicoMantemVersaoAnteriorSeFalhar(t *testing.T) {
+	d := t.TempDir() + "/app"
+	if err := os.MkdirAll(d, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(d+"/index.html", []byte("antiga"), 0o600)
+	if err := instalarAtomico([]byte("isto não é zip"), d); err == nil {
+		t.Fatal("zip inválido deveria falhar")
+	}
+	if b, _ := os.ReadFile(d + "/index.html"); string(b) != "antiga" {
+		t.Fatalf("versão anterior perdida: %q", b)
+	}
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, _ := zw.Create("index.html")
+	w.Write([]byte("nova"))
+	zw.Close()
+	if err := instalarAtomico(buf.Bytes(), d); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(d + "/index.html"); string(b) != "nova" {
+		t.Fatalf("não instalou: %q", b)
+	}
+}
+
+func TestCancelarSemDownload(t *testing.T) {
+	s, _ := novoTeste()
+	w := httptest.NewRecorder()
+	s.hCancelar(w, req("POST", "/api/cancelar?app=rms", ""))
+	if w.Code != http.StatusNotFound {
+		t.Fatalf("código %d", w.Code)
 	}
 }

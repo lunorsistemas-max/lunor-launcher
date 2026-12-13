@@ -55,7 +55,7 @@
   async function textoPdf(file, msg) {
     if (!window.pdfjsLib) throw new Error('O leitor de PDF não carregou (é preciso internet na primeira vez).');
     if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-    const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let texto = '', ocr = false, conf = 95;
+    const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise; let texto = '', ocr = false, conf = 95;
     const paginas = Math.min(doc.numPages, 15);
     for (let p = 1; p <= paginas; p++) {
       msg(`Lendo a página ${p} de ${paginas}…`);

@@ -45,6 +45,8 @@ type Server struct {
 	vivoEm    time.Time
 	atualizac string // "", "baixando", "pronto"
 
+	cancMu  sync.Mutex
+	canc    map[string]context.CancelFunc
 	embMu   sync.Mutex
 	embPass map[string]string // passe (cookie) -> app embutido liberado
 
@@ -138,6 +140,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/vivo", s.hVivo)
 	mux.HandleFunc("/api/estado", s.hEstado)
 	mux.HandleFunc("/api/instalar", s.hInstalar)
+	mux.HandleFunc("/api/cancelar", s.hCancelar)
 	mux.HandleFunc("/api/abrir", s.hAbrir)
 	mux.HandleFunc("/api/remover", s.hRemover)
 	mux.HandleFunc("/api/sair", s.hSair)
@@ -236,12 +239,31 @@ func (s *Server) hInstalar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) instalar(app, versao, tok, email string) {
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancMu.Lock()
+	if s.canc == nil {
+		s.canc = map[string]context.CancelFunc{}
+	}
+	if c := s.canc[app]; c != nil {
+		c()
+	}
+	s.canc[app] = cancel
+	s.cancMu.Unlock()
+	defer func() {
+		s.cancMu.Lock()
+		delete(s.canc, app)
+		s.cancMu.Unlock()
+		cancel()
+	}()
 	dados, err := s.cli.BaixarLCX(ctx, tok, app, versao, func(b, t int64) {
 		if t > 0 {
 			s.setProg(app, "baixando "+itoa(int(b*100/t)))
 		}
 	})
+	if ctx.Err() != nil {
+		s.setProg(app, "")
+		return
+	}
 	if err != nil {
 		s.setProg(app, "erro: "+err.Error())
 		return
@@ -262,7 +284,7 @@ func (s *Server) instalar(app, versao, tok, email string) {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
-	if err := descompactar(zipBytes, dir); err != nil {
+	if err := instalarAtomico(zipBytes, dir); err != nil {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
@@ -276,6 +298,57 @@ func (s *Server) instalar(app, versao, tok, email string) {
 	e.Instalado = versao
 	e.Progresso = ""
 	s.mu.Unlock()
+}
+
+// instalarAtomico descompacta numa pasta nova e só troca pela antiga se tudo
+// deu certo. Se falhar no meio, a versão instalada antes continua intacta.
+// (Os dados do usuário ficam no perfil do app, fora desta pasta.)
+func instalarAtomico(zipBytes []byte, dir string) error {
+	novo, velho := dir+".novo", dir+".anterior"
+	_ = os.RemoveAll(novo)
+	if err := os.MkdirAll(novo, 0o700); err != nil {
+		return err
+	}
+	if err := descompactar(zipBytes, novo); err != nil {
+		_ = os.RemoveAll(novo)
+		return err
+	}
+	_ = os.RemoveAll(velho)
+	if _, err := os.Stat(dir); err == nil {
+		if err := os.Rename(dir, velho); err != nil {
+			_ = os.RemoveAll(novo)
+			return err
+		}
+	}
+	if err := os.Rename(novo, dir); err != nil {
+		_ = os.Rename(velho, dir)
+		return err
+	}
+	_ = os.RemoveAll(velho)
+	return nil
+}
+
+// hCancelar interrompe um download em andamento.
+func (s *Server) hCancelar(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		erro(w, http.StatusMethodNotAllowed, "use POST")
+		return
+	}
+	if !loopback(r) || !origemOk(r) {
+		erro(w, http.StatusForbidden, "acesso negado")
+		return
+	}
+	app := r.URL.Query().Get("app")
+	s.cancMu.Lock()
+	c := s.canc[app]
+	s.cancMu.Unlock()
+	if c == nil {
+		erro(w, http.StatusNotFound, "nada para cancelar")
+		return
+	}
+	c()
+	s.setProg(app, "")
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) hAbrir(w http.ResponseWriter, r *http.Request) {

@@ -157,6 +157,9 @@ func Aplicar(novoPath string) error {
 		return err
 	}
 	_ = os.Chmod(atual, 0o755)
+	// marca a troca como pendente: a nova versão só vira definitiva depois de
+	// subir e funcionar (Confirmar). Se falhar ao iniciar, Reverter volta a anterior.
+	_ = os.WriteFile(atual+marcadorSufixo, []byte("0"), 0o600)
 	cmd := exec.Command(atual, os.Args[1:]...)
 	cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 	if err := cmd.Start(); err != nil {
@@ -173,4 +176,63 @@ func DirDoExecutavel() string {
 		return os.TempDir()
 	}
 	return filepath.Dir(e)
+}
+
+const marcadorSufixo = ".update-pendente"
+
+// maxTentativas é quantas vezes a versão nova pode iniciar sem confirmar
+// antes de o launcher voltar sozinho para a versão anterior.
+const maxTentativas = 2
+
+// VerificarRollback é chamado no início do programa. Se há uma atualização
+// pendente que já falhou ao iniciar maxTentativas vezes, restaura a versão
+// anterior (.old) e devolve true (o chamador deve relançar e sair).
+func VerificarRollback(exe string) (bool, error) {
+	b, err := os.ReadFile(exe + marcadorSufixo)
+	if err != nil {
+		return false, nil
+	}
+	n := 0
+	fmt.Sscanf(string(b), "%d", &n)
+	n++
+	if n <= maxTentativas {
+		return false, os.WriteFile(exe+marcadorSufixo, []byte(fmt.Sprint(n)), 0o600)
+	}
+	velho := exe + ".old"
+	if _, err := os.Stat(velho); err != nil {
+		_ = os.Remove(exe + marcadorSufixo)
+		return false, nil
+	}
+	_ = os.Remove(exe + ".falhou")
+	if err := os.Rename(exe, exe+".falhou"); err != nil {
+		return false, err
+	}
+	if err := os.Rename(velho, exe); err != nil {
+		_ = os.Rename(exe+".falhou", exe)
+		return false, err
+	}
+	_ = os.Remove(exe + marcadorSufixo)
+	return true, nil
+}
+
+// Confirmar torna definitiva a atualização pendente (a versão nova subiu e
+// a janela respondeu): apaga o marcador e a cópia anterior.
+func Confirmar(exe string) {
+	if _, err := os.Stat(exe + marcadorSufixo); err != nil {
+		return
+	}
+	_ = os.Remove(exe + marcadorSufixo)
+	_ = os.Remove(exe + ".old")
+}
+
+// ExecutavelAtual devolve o caminho real do executável em execução.
+func ExecutavelAtual() string {
+	e, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	if r, err := filepath.EvalSymlinks(e); err == nil {
+		return r
+	}
+	return e
 }

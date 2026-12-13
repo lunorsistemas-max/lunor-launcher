@@ -115,7 +115,7 @@ async function ocrImagem(file) {
 }
 async function ocrPdf(file) {
   if (!window.pdfjsLib) throw new Error('leitor de PDF não carregou'); if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
-  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let texto = ''; const confs = [];
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise; let texto = ''; const confs = [];
   // 1) tenta a camada de texto de cada página
   const semTexto = [];
   for (let p = 1; p <= doc.numPages; p++) { const pg = await doc.getPage(p); const c = await pg.getTextContent(); const t = c.items.map(i => i.str).join(' '); texto += t + '\n'; if (t.replace(/\s/g, '').length < 20) semTexto.push(p); }

@@ -1668,7 +1668,7 @@ function extrairLinhas(linhas, arquivo, anosDoc, opcoes) {
 }
 async function lerPdf(arquivo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou (verifique a conexão)");
-  const doc = await pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await arquivo.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const porPagina = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const pg = await doc.getPage(p); const c = await pg.getTextContent();
@@ -1807,7 +1807,7 @@ async function lerImagemComOcr(file) {
 }
 async function lerPdfComOcr(file, paginasAlvo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou");
-  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const confs = [];
   const alvo = (paginasAlvo && paginasAlvo.length) ? paginasAlvo : Array.from({ length: doc.numPages }, (_, i) => i + 1);
   for (const p of alvo) {

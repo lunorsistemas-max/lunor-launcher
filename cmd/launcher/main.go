@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"time"
 
@@ -23,6 +24,16 @@ import (
 
 func main() {
 	log.SetFlags(0)
+
+	// atualização reversível: se a versão nova falhou ao iniciar, volta à anterior
+	if exe := update.ExecutavelAtual(); exe != "" {
+		if voltou, _ := update.VerificarRollback(exe); voltou {
+			log.Printf("atualização revertida para a versão anterior")
+			c := exec.Command(exe, os.Args[1:]...)
+			_ = c.Start()
+			return
+		}
+	}
 
 	// Servidor na PORTA FIXA do loopback (origem estável => a sessão do Supabase
 	// persiste no navegador e o usuário loga uma vez só). Se a porta já estiver
@@ -68,6 +79,18 @@ func main() {
 	if _, err := browser.AbrirApp(baseURL+"/", perfil, 1040, 760); err != nil {
 		fmt.Println("Abra o Lunor Launcher em:", baseURL)
 	}
+
+	// confirma a atualização pendente quando a janela der sinal de vida
+	go func() {
+		time.Sleep(5 * time.Second) // ignora o "vivo" inicial do próprio servidor
+		for i := 0; i < 120; i++ {
+			time.Sleep(time.Second)
+			if globalSrv.OciosoDesde() < 2*time.Second {
+				update.Confirmar(update.ExecutavelAtual())
+				return
+			}
+		}
+	}()
 
 	// checagem de atualização em segundo plano (assinada; fail-closed)
 	go verificarUpdate(cli)
