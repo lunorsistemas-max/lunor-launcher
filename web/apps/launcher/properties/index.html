@@ -6370,7 +6370,13 @@ function entornoHTML(i){const e=entorno(i.lat,i.lng);if(!e)return`<p class="note
 /* ---------- assistente com Claude (opcional, chave do próprio usuário) ---------- */
 const AIC=(()=>{try{return JSON.parse(localStorage.getItem("lp_ai")||"{}")}catch(e){return{}}})();
 const aiOn=()=>!!(AIC.on&&AIC.key);
-const saveAIC=()=>localStorage.setItem("lp_ai",JSON.stringify(AIC));
+/* Dentro do Lunor Launcher a chave da API fica no cofre do sistema (DPAPI/Keychain), nunca no localStorage.
+   Fora do Launcher (arquivo aberto direto no navegador) não há cofre: aí a chave continua neste navegador. */
+const tokLauncher=()=>{try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k)){const v=JSON.parse(localStorage.getItem(k)||"null");const t=v?.access_token||v?.currentSession?.access_token;if(t)return t}}}catch(e){}return""};
+const AICOFRE=!!tokLauncher();
+async function cofreIA(metodo,valor){const r=await fetch("/api/segredo?nome=properties.ia",{method:metodo,cache:"no-store",headers:{Authorization:"Bearer "+tokLauncher(),"content-type":"text/plain"},body:metodo==="PUT"?valor:undefined});if(!r.ok)throw new Error("cofre "+r.status);return metodo==="GET"?r.json():null}
+const saveAIC=()=>{const{key,...resto}=AIC;localStorage.setItem("lp_ai",JSON.stringify(AICOFRE?resto:AIC))};
+if(AICOFRE)(async()=>{const antiga=AIC.key;try{const j=await cofreIA("GET");if(j&&j.existe)AIC.key=j.valor;else if(antiga)await cofreIA("PUT",antiga);saveAIC()}catch(e){if(antiga)return;delete AIC.key}if(!!AIC.key!==!!antiga&&typeof render==="function")render()})();
 let AIHIST=[];
 function contextoIA(){const ab=S.negocios.filter(x=>!["fechado","perdido"].includes(x.etapa));
  const im=S.imoveis.slice(0,250).map(i=>[i.ref,i.tipo,i.finalidade,i.status,i.bairro,i.area,i.quartos,i.preco,i.demo?1:0].join("|"));
@@ -6396,8 +6402,9 @@ Regras:
 - Formato: parágrafos curtos ou listas com "- ". Sem tabelas.`;
 async function perguntarClaude(t){
  AIHIST.push({role:"user",content:t});AIHIST=AIHIST.slice(-12);
- const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":AIC.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","anthropic-beta":"server-side-fallback-2026-07-01"},
-  body:JSON.stringify({model:AIC.model||"claude-opus-5-5",max_tokens:16000,fallbacks:"default",system:[{type:"text",text:SYS_IA},{type:"text",text:contextoIA(),cache_control:{type:"ephemeral"}}],messages:AIHIST})});
+ const modelo=AIC.model||"claude-opus-5-5",fb=modelo!=="claude-haiku-5-5"; /* Haiku 5.5 não tem fallback no servidor */
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":AIC.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},
+  body:JSON.stringify({model:modelo,max_tokens:16000,...(fb?{fallbacks:"default"}:{}),system:[{type:"text",text:SYS_IA},{type:"text",text:contextoIA(),cache_control:{type:"ephemeral"}}],messages:AIHIST})});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){AIHIST.pop();const m=j?.error?.message||"";throw new Error(r.status===401?"Chave da API inválida. Confira em Configurações.":r.status===429?"Limite de uso da API atingido. Tente em instantes.":"A API respondeu com erro "+r.status+(m?": "+m:""))}
  if(j.stop_reason==="refusal"){AIHIST.pop();return"O modelo não respondeu a esta pergunta. Tente reformular."}
@@ -6412,10 +6419,10 @@ function cfgIA(){return`<section class="panel"><div class="ph"><h2>Assistente co
  <div style="margin-top:12px">${fld("Modelo",`<select class="sel" id="aimodel">${opts([["claude-opus-5-5","Claude Opus 5.5 (padrão)"],["claude-sonnet-5-5","Claude Sonnet 5.5"],["claude-haiku-5-5","Claude Haiku 5.5 (mais barato)"]],AIC.model||"claude-opus-5-5")}</select>`)}</div>
  <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn v" id="aisave">${ic("save","sm")}Salvar e ligar</button><button class="btn g" id="aitest">Testar conexão</button>${AIC.key?`<button class="btn g danger" id="aidel">${ic("trash","sm")}Apagar chave</button>`:""}</div><p class="note" id="aimsg" role="status" style="margin-top:8px"></p></div></section>`}
 function bindCfgIA(){const msg=t=>$("#aimsg").textContent=t;
- $("#aisave").onclick=async()=>{const k=$("#aikey").value.trim();if(!k&&!AIC.key){msg("Cole uma chave primeiro.");return}if(!await confirmBox("Ligar o assistente com IA?","A cada pergunta, um resumo da base, com nomes de clientes, é enviado à Anthropic. A chave fica neste computador.",{ok:"Ligar"}))return;if(k)AIC.key=k;AIC.model=$("#aimodel").value;AIC.on=true;saveAIC();toast("Assistente com IA ligado");render()};
+ $("#aisave").onclick=async()=>{const k=$("#aikey").value.trim();if(!k&&!AIC.key){msg("Cole uma chave primeiro.");return}if(!await confirmBox("Ligar o assistente com IA?","A cada pergunta, um resumo da base, com nomes de clientes, é enviado à Anthropic. "+(AICOFRE?"A chave fica no cofre do sistema deste computador.":"A chave fica neste navegador."),{ok:"Ligar"}))return;if(k){if(AICOFRE){try{await cofreIA("PUT",k)}catch(e){msg("Não consegui guardar a chave no cofre do Launcher. Entre de novo no Launcher e tente outra vez.");return}}AIC.key=k}AIC.model=$("#aimodel").value;AIC.on=true;saveAIC();toast("Assistente com IA ligado");render()};
  $("#aimodel").onchange=e=>{AIC.model=e.target.value;saveAIC()};
  $("#aitest").onclick=async()=>{const k=$("#aikey").value.trim()||AIC.key;if(!k){msg("Cole uma chave primeiro.");return}msg("Testando…");try{const r=await fetch("https://api.anthropic.com/v1/models?limit=1",{headers:{"x-api-key":k,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"}});msg(r.ok?"Conexão OK: a chave é válida.":r.status===401?"Chave inválida.":"A API respondeu com erro "+r.status+".")}catch(e){msg("Sem conexão com api.anthropic.com. Verifique a internet ou o firewall.")}};
- $("#aidel")&&($("#aidel").onclick=async()=>{if(!await confirmBox("Apagar a chave?","O assistente volta a usar só as regras locais.",{ok:"Apagar",danger:true}))return;delete AIC.key;AIC.on=false;saveAIC();AIHIST=[];toast("Chave apagada");render()})}
+ $("#aidel")&&($("#aidel").onclick=async()=>{if(!await confirmBox("Apagar a chave?","O assistente volta a usar só as regras locais.",{ok:"Apagar",danger:true}))return;if(AICOFRE){try{await cofreIA("DELETE")}catch(e){msg("Não consegui apagar a chave do cofre do Launcher. Tente outra vez.");return}}delete AIC.key;AIC.on=false;saveAIC();AIHIST=[];toast("Chave apagada");render()})}
 
 /* ---------- automações do CRM ---------- */
 const AUTO_DEF=[

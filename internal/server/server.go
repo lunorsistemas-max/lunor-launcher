@@ -138,6 +138,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/sair", s.hSair)
 	mux.HandleFunc("/api/finance/decifrar", s.hFinanceDecifrar)
 	mux.HandleFunc("/api/finance/cifrar", s.hFinanceCifrar)
+	mux.HandleFunc("/api/segredo", s.hSegredo)
 	mux.HandleFunc("/", s.hEstaticos)
 	return mux
 }
@@ -299,7 +300,7 @@ func (s *Server) hAbrir(w http.ResponseWriter, r *http.Request) {
 		erro(w, http.StatusInternalServerError, "servidor de apps indisponível")
 		return
 	}
-	url := s.appSrv.urlPara(app, u.Email)
+	url := s.appSrv.urlPara(app, u.Email, s.extrasSSO(tok, app, u.Email))
 	perfil, _ := paths.DadosLunor()
 	perfil = filepath.Join(perfil, "perfis", app)
 	_ = os.MkdirAll(perfil, 0o700)

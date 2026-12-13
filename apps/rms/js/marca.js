@@ -13,7 +13,13 @@
   const ler = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
   const gravar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } };
 
+  // O Launcher (3.0.2+) já entrega a marca no SSO, consultada com o token da conta.
+  // A consulta direta abaixo fica só para Launchers antigos e deixa de responder
+  // quando o banco fechar estas funções ao acesso anônimo (docs/migracoes/rms-marca-autenticada.sql).
+  const SSO = window.__LUNOR_SSO__ || {};
+  const temSSO = k => Object.prototype.hasOwnProperty.call(SSO, k);
   async function buscar() {
+    if (temSSO('rmsMarca')) return SSO.rmsMarca; // null = conta sem marca própria
     if (!email) return undefined;
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
     try {
@@ -23,6 +29,7 @@
   }
   // RMS extras da conta (ex.: Pier 8 para o dono da Lunor): abrem à parte, com dados separados
   async function buscarExtras() {
+    if (temSSO('rmsExtras')) return Array.isArray(SSO.rmsExtras) ? SSO.rmsExtras : undefined;
     if (!email) return undefined;
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 4000);
     try {
