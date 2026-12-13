@@ -666,6 +666,7 @@ function desenharConta() {
   $("#conta-nome").textContent = nome;
 }
 async function sair() {
+  auditar("launcher", "sair");
   await fetch("/api/sair", { method: "POST" }).catch(() => {});
   if (sb) await sb.auth.signOut().catch(() => {});
 }
@@ -702,7 +703,10 @@ function botao(s, grande) {
   if (st.tipo === "atualizar") return `<button class="btn pri" data-baixar="${s.id}">${IC.atualizar} Atualizar para ${esc(st.versao)}</button>`;
   return `<button class="btn pri" data-abrir="${s.id}">${st.aberto ? "Nova janela" : "Abrir" + (grande ? " " + esc(s.nome) : "")} ${IC.abrir}</button>`;
 }
+// CORE-003: trilha de auditoria imutável (tabela trilha_auditoria, encadeada por hash)
+function auditar(app, acao, objeto, detalhe) { try { if (sb) sb.from("trilha_auditoria").insert({ app, acao, objeto: objeto || null, detalhe: detalhe || {} }).then(() => {}, () => {}); } catch (e) {} }
 async function abrir(id) {
+  auditar(id, "abrir", id);
   const s = SIS.find((x) => x.id === id); if (!s) return;
   const st = situacao(s); if (st.tipo === "baixar" || st.tipo === "atualizar") return baixar(id); if (st.tipo !== "abrir") return;
   aviso(`Abrindo ${s.nome}…`, id);
@@ -719,6 +723,7 @@ async function abrir(id) {
   desenharTudo(); setTimeout(estado, 1500);
 }
 async function baixar(id) {
+  auditar(id, "instalar", id);
   const s = SIS.find((x) => x.id === id), c = CAT[id] || {};
   const r = await fetch(`/api/instalar?app=${id}&versao=${encodeURIComponent(c.versao || "1")}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
   if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível iniciar o download.", id); return; }

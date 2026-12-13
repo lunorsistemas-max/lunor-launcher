@@ -2,7 +2,7 @@
 <html lang="pt-BR" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://api.anthropic.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'"><script src="arquivos-seguros.js" data-max-mb="80" data-ext="glb,gltf,png,jpg,jpeg,webp,gif,json"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>Lunor Properties</title>
@@ -5388,6 +5388,8 @@ const byId=(col,id)=>S[col].find(x=>x.id===id);
 const blobURL={};
 async function getBlobURL(id){if(!id)return null;if(blobURL[id])return blobURL[id];const b=await DB.get("blobs",id);if(!b)return null;return blobURL[id]=URL.createObjectURL(b.data)}
 async function putBlob(file){const id=uid("b");await DB.put("blobs",{id,data:file,type:file.type,name:file.name});return id}
+// CORE-019: valida estrutura do backup antes de gravar qualquer coisa
+function validarBackup(d){const K=["imoveis","pessoas","negocios","visitas","tarefas","atividades"];for(const k of K){if(d[k]==null)continue;if(!Array.isArray(d[k]))return`"${k}" não é uma lista`;if(d[k].length>50000)return`"${k}" tem registros demais`;for(const x of d[k]){if(!x||typeof x!=="object"||Array.isArray(x))return`registro inválido em "${k}"`;if(typeof x.id!=="string"||!/^[\w-]{1,64}$/.test(x.id))return`código inválido em "${k}"`;}}return""}
 const limpa=o=>{if(typeof o==="string")return o.replace(/</g,"‹").replace(/>/g,"›");if(Array.isArray(o))return o.map(limpa);if(o&&typeof o==="object"&&!(o instanceof Blob)&&!(o instanceof ArrayBuffer)){for(const k in o)o[k]=limpa(o[k]);}return o};
 async function save(col,obj,msg){obj=limpa(obj);obj.atualizado=now();if(!obj.criado)obj.criado=now();await DB.put(col,obj);const i=S[col].findIndex(x=>x.id===obj.id);if(i<0)S[col].push(obj);else S[col][i]=obj;if(msg)log(msg.t,msg.txt,msg.ref);bus.emit("data",col);return obj}
 async function remove(col,id,label){const o=byId(col,id);await DB.del(col,id);S[col]=S[col].filter(x=>x.id!==id);log("remocao",`${label||"Registro"} removido`,null);bus.emit("data",col);return o}
@@ -6347,7 +6349,7 @@ route("/config",v=>{const nd=["imoveis","pessoas","negocios","visitas"].reduce((
  $("#cdemo")&&($("#cdemo").onclick=async()=>{if(!await confirmBox("Remover a demonstração?","Todos os registros marcados “demo” serão apagados. O que você cadastrou fica.",{ok:"Remover",danger:true}))return;for(const k of["imoveis","pessoas","negocios","visitas","tarefas","atividades"])for(const x of S[k].filter(x=>x.demo))await DB.del(k,x.id);await recarregar();toast("Demonstração removida");render()});
  $("#cseed")&&($("#cseed").onclick=async()=>{await seedDemo();await recarregar();toast("Demonstração carregada");render()});
  $("#cexp").onclick=()=>{const d={app:"lunor-properties",v:4,em:new Date().toISOString()};["imoveis","pessoas","negocios","visitas","tarefas","atividades"].forEach(k=>d[k]=S[k]);baixar(new Blob([JSON.stringify(d,null,1)],{type:"application/json"}),`lunor-properties-${new Date().toISOString().slice(0,10)}.json`);toast("Backup exportado")};
- $("#cimp").onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){toast("Arquivo inválido",{ic:"alert"});return}if(d.app!=="lunor-properties"){toast("Este arquivo não é um backup do Lunor Properties",{ic:"alert"});return}
+ $("#cimp").onchange=async e=>{const f=e.target.files[0];if(!f)return;let d;try{d=JSON.parse(await f.text())}catch(x){toast("Arquivo inválido",{ic:"alert"});return}if(d.app!=="lunor-properties"){toast("Este arquivo não é um backup do Lunor Properties",{ic:"alert"});return}const inval=validarBackup(d);if(inval){toast("Backup recusado: "+inval,{ic:"alert"});return}d=limpa(d);
   const c=["imoveis","pessoas","negocios","visitas","tarefas"].map(k=>(d[k]||[]).length);if(!await confirmBox("Importar backup?",`${c[0]} imóveis, ${c[1]} pessoas, ${c[2]} negociações. Registros com o mesmo código serão substituídos.`,{ok:"Importar"}))return;for(const k of["imoveis","pessoas","negocios","visitas","tarefas","atividades"])for(const x of d[k]||[])if(x&&x.id)await DB.put(k,x);await recarregar();toast("Backup importado");render()};
  $("#cwipe").onclick=async()=>{if(!await confirmBox("Apagar todos os dados?","Imóveis, pessoas, negociações, fotos e modelos 3D deste computador serão removidos. Não dá para desfazer.",{ok:"Apagar tudo",danger:true}))return;for(const s of DB.STORES)await DB.clear(s);await setMeta("iniciado",now());await recarregar();toast("Base vazia. Comece cadastrando um imóvel.");go("#/")}},{label:"Configurações"});
 

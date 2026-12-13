@@ -89,3 +89,55 @@ test('Properties: abre e mostra a navegação principal', async () => {
   const { pg } = await abrir('/web/apps/launcher/properties/index.html');
   assert.ok(await pg.locator('nav, .side').count() > 0); await pg.close();
 });
+
+test('Arquivos: Finance recusa arquivo com extensão falsa e aceita PDF real', async () => {
+  const { pg, erros } = await abrir('/apps/finance/index.html');
+  const r = await pg.evaluate(async () => {
+    const falso = new File(['isto não é pdf'], 'balanco.pdf', { type: 'application/pdf' });
+    const real = new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31])], 'ok.pdf');
+    const exe = new File(['MZ'], 'virus.exe');
+    return [await LunorArquivos.confere(falso), await LunorArquivos.confere(real), await LunorArquivos.confere(exe), await LunorArquivos.confere(new File([], 'v.pdf'))];
+  });
+  assert.match(r[0], /não é realmente/); assert.equal(r[1], ''); assert.match(r[2], /formato não aceito/); assert.match(r[3], /vazio/);
+  assert.deepEqual(erros, []); await pg.close();
+});
+
+test('Arquivos: input de arquivo bloqueia arquivo inválido antes do app ler', async () => {
+  const { pg } = await abrir('/web/apps/launcher/properties/index.html');
+  const lido = await pg.evaluate(async () => {
+    const i = document.createElement('input'); i.type = 'file'; document.body.appendChild(i);
+    let chamou = false; i.addEventListener('change', () => { chamou = true; });
+    const dt = new DataTransfer(); dt.items.add(new File(['x'], 'mal.glb')); i.files = dt.files;
+    i.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 300));
+    return chamou;
+  });
+  assert.equal(lido, false); await pg.close();
+});
+
+test('Properties: backup malformado é recusado', async () => {
+  const { pg } = await abrir('/web/apps/launcher/properties/index.html');
+  const r = await pg.evaluate(() => [validarBackup({ imoveis: 'x' }), validarBackup({ pessoas: [{ id: '<x>' }] }), validarBackup({ imoveis: [{ id: 'im_1' }] })]);
+  assert.match(r[0], /lista/); assert.match(r[1], /código/); assert.equal(r[2], ''); await pg.close();
+});
+
+test('Finance: exportação CSV neutraliza fórmula', async () => {
+  const { pg } = await abrir('/apps/finance/index.html');
+  const r = await pg.evaluate(() => [celulaSegura('=HYPERLINK("x")'), celulaSegura('-12,5'), celulaSegura('Ana')]);
+  assert.deepEqual(r, ["'=HYPERLINK(\"x\")", '-12,5', 'Ana']); await pg.close();
+});
+
+test('Acessibilidade: todas as telas iniciais com idioma, nomes e sem rolagem lateral (390px e 1280px)', async () => {
+  for (const u of ['/web/apps/launcher/index.html', '/apps/finance/index.html', '/apps/finance/reunit.html', '/apps/rms/index.html', '/apps/equality/index.html', '/web/apps/launcher/properties/index.html', '/web/apps/launcher/logistics/index.html'])
+    for (const w of [390, 1280]) {
+      const pg = await browser.newPage({ viewport: { width: w, height: 800 } }); await pg.goto(base + u); await pg.waitForTimeout(1500);
+      const r = await pg.evaluate(() => { const vis = e => e.offsetParent || getComputedStyle(e).position === 'fixed';
+        const nome = e => e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || e.textContent.trim() || e.title || (e.querySelector('img[alt]') || {}).alt;
+        return { lang: document.documentElement.lang,
+          semNome: [...document.querySelectorAll('button,a[href],[role=button]')].filter(vis).filter(e => !nome(e)).length,
+          imgSemAlt: [...document.querySelectorAll('img')].filter(vis).filter(e => !e.hasAttribute('alt')).length,
+          campoSemRotulo: [...document.querySelectorAll('input:not([type=hidden]):not([type=file]),select,textarea')].filter(vis).filter(e => !(e.labels && e.labels.length) && !e.getAttribute('aria-label') && !e.getAttribute('aria-labelledby') && !e.title).length,
+          rolagemLateral: document.documentElement.scrollWidth > innerWidth + 1 }; });
+      assert.deepEqual(r, { lang: 'pt-BR', semNome: 0, imgSemAlt: 0, campoSemRotulo: 0, rolagemLateral: false }, `${u} @${w}px`);
+      await pg.close();
+    }
+});

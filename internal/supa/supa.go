@@ -44,7 +44,7 @@ func (c *Client) ValidarToken(ctx context.Context, token string) (*Usuario, erro
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/auth/v1/user", nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +68,7 @@ func (c *Client) Liberacoes(ctx context.Context, token string) (map[string]bool,
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/v1/liberacoes?select=app", nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (c *Client) ChaveApp(ctx context.Context, token, app string) (string, error
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/vnd.pgrst.object+json")
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return "", err
 	}
@@ -134,7 +134,7 @@ func (c *Client) BaixarLCX(ctx context.Context, token, app, versao string, prog 
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -180,7 +180,7 @@ func (c *Client) UltimoRelease(ctx context.Context, so string) (*Release, error)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+c.anon)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -196,4 +196,27 @@ func (c *Client) UltimoRelease(ctx context.Context, so string) (*Release, error)
 		return nil, nil
 	}
 	return &arr[0], nil
+}
+
+// do executa a requisição repetindo com espera crescente quando a falha é
+// temporária (rede, 429 ou 5xx). Só repete métodos idempotentes (GET/HEAD).
+func (c *Client) do(req *http.Request) (*http.Response, error) {
+	idem := req.Method == http.MethodGet || req.Method == http.MethodHead
+	espera := 400 * time.Millisecond
+	for tent := 1; ; tent++ {
+		resp, err := c.http.Do(req)
+		temporaria := err != nil || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
+		if !idem || !temporaria || tent >= 3 || req.Context().Err() != nil {
+			return resp, err
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(espera):
+		}
+		espera *= 3
+	}
 }

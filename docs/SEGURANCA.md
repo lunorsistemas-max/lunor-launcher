@@ -40,3 +40,18 @@ Revisar esta tabela a cada release (ver checklist em docs/ e `publicar.mjs verif
 - Nenhum segredo no código (busca feita a cada release).
 - Chave de IA do Properties e a chave de cifra dos dados do Finance ficam no cofre do sistema operacional (Windows Credential Manager / Keychain / libsecret).
 - Chave privada de assinatura ed25519: offline, só com o Gabriel. Troca: gerar novo par, publicar a nova chave pública numa versão assinada pela antiga.
+
+## 5. Criptografia (CORE-006)
+
+- Em trânsito: todo acesso ao Supabase e às APIs é HTTPS (TLS); o servidor local só escuta em 127.0.0.1.
+- Pacotes de apps (`.lcx`): AES-256-GCM (autenticado); a chave vem do Supabase só para conta liberada (`internal/lcx`).
+- Dados do Finance no computador: AES-256-GCM com chave aleatória guardada no cofre do sistema operacional (`internal/server/crypto.go`).
+- Atualizações: SHA-256 + assinatura ed25519 (`internal/update`).
+- Trilha de auditoria: registros encadeados por SHA-256 (`trilha_auditoria`), imutável por gatilho.
+- No banco: criptografia em repouso do Supabase (AES-256, gerenciada pela plataforma).
+
+## 6. Arquivos e importação (CORE-019, CORE-023, FIN-002)
+
+- `arquivos-seguros.js` em Finance, RMS e Properties: limite de tamanho (100/30/80 MB), lista de extensões aceitas e conferência do conteúdo real (assinatura do arquivo), antes de o app ler.
+- Backup do Properties: estrutura validada (listas, códigos, limite de registros) e HTML neutralizado antes de gravar.
+- Exportação CSV do Finance: células que começam com `= + - @` viram texto (sem injeção de fórmula).
