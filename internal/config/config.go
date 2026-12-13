@@ -17,7 +17,7 @@ const (
 const UpdatePubKeyB64 = ""
 
 // Versão deste launcher.
-const Versao = "2.0.0"
+const Versao = "3.0.2"
 
 // IdleShutdown: segundos sem nenhuma janela viva antes do launcher encerrar.
 const IdleShutdownSegundos = 45

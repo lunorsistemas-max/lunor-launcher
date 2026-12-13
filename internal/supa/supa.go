@@ -197,3 +197,32 @@ func (c *Client) UltimoRelease(ctx context.Context, so string) (*Release, error)
 	}
 	return &arr[0], nil
 }
+
+// RPC chama uma função do banco (POST /rest/v1/rpc/<fn>) com o token do
+// próprio usuário, para que a função enxergue auth.email()/auth.uid().
+func (c *Client) RPC(ctx context.Context, token, fn string, corpo any) (json.RawMessage, error) {
+	b, err := json.Marshal(corpo)
+	if err != nil {
+		return nil, err
+	}
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/v1/rpc/"+url.PathEscape(fn), strings.NewReader(string(b)))
+	req.Header.Set("apikey", c.anon)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.http.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+	dados, err := io.ReadAll(io.LimitReader(resp.Body, 256<<10))
+	if err != nil {
+		return nil, err
+	}
+	if resp.StatusCode != 200 {
+		return nil, fmt.Errorf("rpc %s %d", fn, resp.StatusCode)
+	}
+	if !json.Valid(dados) {
+		return nil, errors.New("rpc " + fn + ": resposta inválida")
+	}
+	return json.RawMessage(dados), nil
+}
