@@ -251,3 +251,19 @@ test('Equality: comparação SAC/Price × IPCA/pré, resumo do proponente sem da
   assert.deepEqual(r, { dif: true, semScore: true, temCet: true, escapado: true, marca: 'Confidencial · teste', aud: true });
   assert.deepEqual(erros, []); await pg.close();
 });
+
+test('Properties: duplicado detectado, titular exporta e anonimiza (LGPD), vitrine sem dados internos', async () => {
+  const pg = await browser.newPage(); const erros = []; pg.on('pageerror', e => erros.push(e.message));
+  await pg.goto(base + '/web/apps/launcher/properties/index.html', { waitUntil: 'load' }); await pg.waitForTimeout(800);
+  const r = await pg.evaluate(async () => {
+    const a = { id: 'imA', bairro: 'Botafogo', endereco: 'Rua Voluntários da Pátria, 100 apto 301', area: 80 };
+    S.imoveis.push({ ...a, status: S.imoveis[0].status, finalidade: 'venda', tipo: S.imoveis[0].tipo, id: 'imB', endereco: 'R. Voluntarios da Patria 100 ap 301', area: 82 });
+    const dup = duplicados(a).map(x => x.id); const nao = duplicados({ ...a, area: 200 }).length;
+    const p = { id: 'pT', tipo: 'comprador', nome: 'Maria <b>Teste</b>', tel: '21999990000', email: 'm@x', perfil: { fin: 'venda', max: 5e6 } }; S.pessoas.push(p);
+    const html = vitrineCliente(p); const dt = dadosTitular(p);
+    await anonimizar(p);
+    return { dup, nao, vit: !html.includes('<b>Teste') && !/endereco|Voluntários da Pátria, 100/.test(html), dtNome: dt.pessoa.nome.length > 0, anon: [p.nome, p.tel, p.email] };
+  });
+  assert.deepEqual(r.dup, ['imB']); assert.equal(r.nao, 0); assert.equal(r.vit, true); assert.equal(r.dtNome, true);
+  assert.deepEqual(r.anon, ['Titular anonimizado', '', '']); assert.deepEqual(erros, []); await pg.close();
+});
