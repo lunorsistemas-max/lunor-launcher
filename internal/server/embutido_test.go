@@ -33,7 +33,7 @@ func req(m, p string, body string) *http.Request {
 }
 
 func TestEmbutidoDe(t *testing.T) {
-	casos := map[string]string{"/properties/": "properties", "/logistics/a.js": "logistics", "/finance/": "", "/properties": "", "/": ""}
+	casos := map[string]string{"/properties/": "properties", "/logistics/a.js": "logistics", "/nexus/": "nexus", "/finance/": "", "/properties": "", "/": ""}
 	for p, want := range casos {
 		if got := embutidoDe(p); got != want {
 			t.Errorf("embutidoDe(%q)=%q, quer %q", p, got, want)
