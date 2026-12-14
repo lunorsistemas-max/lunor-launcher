@@ -23,7 +23,8 @@ type appServer struct {
 	baseURL string
 
 	mu    sync.Mutex
-	email map[string]string // app -> email da sessão atual
+	email map[string]string                     // app -> email da sessão atual
+	extra map[string]map[string]json.RawMessage // app -> dados extras do SSO (ex.: marca do RMS)
 }
 
 func NovoAppServer() (*appServer, error) {
@@ -40,15 +41,17 @@ func NovoAppServer() (*appServer, error) {
 		ln:      ln,
 		baseURL: "http://" + ln.Addr().String(),
 		email:   map[string]string{},
+		extra:   map[string]map[string]json.RawMessage{},
 	}
 	srv := &http.Server{Handler: http.HandlerFunc(a.serve), ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 	return a, nil
 }
 
-func (a *appServer) urlPara(app, email string) string {
+func (a *appServer) urlPara(app, email string, extra map[string]json.RawMessage) string {
 	a.mu.Lock()
 	a.email[app] = email
+	a.extra[app] = extra
 	a.mu.Unlock()
 	return a.baseURL + "/" + app + "/"
 }
@@ -92,8 +95,9 @@ func (a *appServer) serve(w http.ResponseWriter, r *http.Request) {
 	if strings.HasSuffix(rel, "index.html") {
 		a.mu.Lock()
 		email := a.email[app]
+		extra := a.extra[app]
 		a.mu.Unlock()
-		b = injetarSSO(b, email)
+		b = injetarSSO(b, email, extra)
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Write(b)
 		return
@@ -103,8 +107,17 @@ func (a *appServer) serve(w http.ResponseWriter, r *http.Request) {
 }
 
 // injetarSSO insere window.__LUNOR_SSO__ logo após <head>, sem a chave de cifra.
-func injetarSSO(html []byte, email string) []byte {
-	payload, _ := json.Marshal(map[string]string{"email": email})
+// extra leva dados já validados no servidor com o token do usuário (ex.: a marca
+// do RMS), para o sistema não precisar consultar o banco sem sessão.
+func injetarSSO(html []byte, email string, extra map[string]json.RawMessage) []byte {
+	dados := map[string]any{"email": email}
+	for k, v := range extra {
+		if k != "email" {
+			dados[k] = v
+		}
+	}
+	// json.Marshal escapa <, > e & (\u003c...), então o conteúdo não fecha o <script>.
+	payload, _ := json.Marshal(dados)
 	script := []byte(`<script>window.__LUNOR_SSO__=` + string(payload) + `;</script>`)
 	lower := bytes.ToLower(html)
 	if i := bytes.Index(lower, []byte("<head>")); i >= 0 {

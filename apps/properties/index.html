@@ -6417,8 +6417,9 @@ Regras:
 - Formato: parágrafos curtos ou listas com "- ". Sem tabelas.`;
 async function perguntarClaude(t){
  AIHIST.push({role:"user",content:t});AIHIST=AIHIST.slice(-12);
- const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":AIC.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true","anthropic-beta":"server-side-fallback-2026-07-01"},
-  body:JSON.stringify({model:AIC.model||"claude-opus-5-5",max_tokens:16000,fallbacks:"default",system:[{type:"text",text:SYS_IA},{type:"text",text:contextoIA(),cache_control:{type:"ephemeral"}}],messages:AIHIST})});
+ const modelo=AIC.model||"claude-opus-5-5",fb=modelo!=="claude-haiku-5-5"; /* Haiku 5.5 não tem fallback no servidor */
+ const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":AIC.key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true",...(fb?{"anthropic-beta":"server-side-fallback-2026-07-01"}:{})},
+  body:JSON.stringify({model:modelo,max_tokens:16000,...(fb?{fallbacks:"default"}:{}),system:[{type:"text",text:SYS_IA},{type:"text",text:contextoIA(),cache_control:{type:"ephemeral"}}],messages:AIHIST})});
  const j=await r.json().catch(()=>({}));
  if(!r.ok){AIHIST.pop();const m=j?.error?.message||"";throw new Error(r.status===401?"Chave da API inválida. Confira em Configurações.":r.status===429?"Limite de uso da API atingido. Tente em instantes.":"A API respondeu com erro "+r.status+(m?": "+m:""))}
  if(j.stop_reason==="refusal"){AIHIST.pop();return"O modelo não respondeu a esta pergunta. Tente reformular."}
