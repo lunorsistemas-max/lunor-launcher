@@ -157,7 +157,7 @@ test('Desempenho: cada app carrega e fica interativo dentro da meta', async () =
 
 // UX-001..010: camada comum de interface
 test('UX: kit comum carregado em todos os apps, com confirmação, formulário, tabela e preferências', async () => {
-  for (const u of ['/web/apps/launcher/index.html', '/apps/finance/index.html', '/apps/rms/index.html', '/apps/equality/index.html', '/web/apps/launcher/properties/index.html']) {
+  for (const u of ['/web/apps/launcher/index.html', '/apps/finance/index.html', '/apps/rms/index.html', '/apps/equality/index.html', '/web/apps/launcher/properties/index.html', '/web/apps/launcher/logistics/index.html']) {
     const pg = await browser.newPage(); await pg.goto(base + u, { waitUntil: 'load' });
     assert.ok(await pg.evaluate(() => !!window.LunorUI && !!document.getElementById('lunor-ui')), u + ' sem kit');
     await pg.close();
