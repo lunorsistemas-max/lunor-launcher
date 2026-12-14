@@ -5,8 +5,9 @@
 name: publicar-launcher
 on:
   push:
-    branches: [main]
-    paths: ["internal/config/config.go"]
+    # main e o branch de trabalho do launcher (o main ainda não recebeu a cadeia de PRs)
+    branches: [main, "claude/nexus-3.8.3"]
+    paths: ["internal/config/config.go", ".github/workflows/publicar-launcher.yml"]
   workflow_dispatch:
 concurrency: publicar-launcher
 jobs:
