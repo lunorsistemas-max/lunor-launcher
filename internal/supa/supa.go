@@ -2,6 +2,7 @@
 package supa
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -92,11 +93,26 @@ func (c *Client) Liberacoes(ctx context.Context, token string) (map[string]bool,
 
 // PodeApp confirma no servidor que o usuário tem liberação para o app (ou "*").
 func (c *Client) PodeApp(ctx context.Context, token, app string) (bool, error) {
-	libs, err := c.Liberacoes(ctx, token)
+	// fonte única: comercial_tem_acesso (liberação manual OU assinatura vigente)
+	corpo, _ := json.Marshal(map[string]string{"p_app": app})
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/v1/rpc/comercial_tem_acesso", bytes.NewReader(corpo))
+	req.Header.Set("apikey", c.anon)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.do(req)
 	if err != nil {
 		return false, err
 	}
-	return libs["*"] || libs[app], nil
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		b, _ := io.ReadAll(resp.Body)
+		return false, fmt.Errorf("acesso %d: %s", resp.StatusCode, string(b))
+	}
+	var ok bool
+	if err := json.NewDecoder(resp.Body).Decode(&ok); err != nil {
+		return false, err
+	}
+	return ok, nil
 }
 
 // ChaveApp lê a chave de cifra do app na tabela chaves (RLS: só liberado a quem

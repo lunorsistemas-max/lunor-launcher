@@ -404,6 +404,9 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
 .d-dica3d { position: absolute; bottom: 14px; right: 18px; z-index: 3; font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t3); display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px; background: rgba(9,7,30,.5); border: 1px solid var(--borda); backdrop-filter: blur(8px); pointer-events: none; opacity: .0; animation: dicaIn .6s var(--ease) 1.4s forwards; }
 .d-dica3d svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 @keyframes dicaIn { to { opacity: .85; } }
+.mc-t{margin:22px 0 8px;font-size:15px;font-weight:600}.mc-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.mc-linha small{opacity:.7}.mc-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mc-sel{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;font:inherit}
+.mc-tab{width:100%;border-collapse:collapse;font-size:13px}.mc-tab th,.mc-tab td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 </style>
 <script src="vendor/supabase.js"></script>
 <script src="three.min.js"></script>
@@ -675,6 +678,9 @@ async function carregarAcessos() {
   const [a, l, pl] = await Promise.all([sb.from("apps").select("id,status,preco,versao"), sb.from("liberacoes").select("app"), sb.from("planos").select("*").order("ordem")]);
   CAT = {}; (a.data || []).forEach((x) => (CAT[x.id] = x));
   LIB = new Set((l.data || []).map((x) => x.app));
+  try { const ids = SIS.map((x) => x.id).filter((id) => !LIB.has(id) && !LIB.has("*"));
+    const rs = await Promise.all(ids.map((id) => sb.rpc("comercial_tem_acesso", { p_app: id })));
+    rs.forEach((r, i) => { if (r.data === true) LIB.add(ids[i]); }); } catch (e) {}
   if (pl.data && pl.data.length) PLANOS = pl.data;
   if (a.error || l.error) aviso("Não foi possível atualizar a lista de acessos. Tentando de novo em instantes.");
   try { const cf = await sb.from("config").select("chave,valor"); if (cf.data) { CFG = {}; cf.data.forEach((x) => (CFG[x.chave] = x.valor)); } } catch (e) { /* config é opcional */ }
@@ -992,6 +998,42 @@ function verPlanos(appId) {
 }
 const SETA_VOLTA = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const IC_COPIAR = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+// ---------- COM-010: painel do cliente (plano, faturas, usuários) ----------
+const ST_ASS = { pendente: "Aguardando pagamento", trial: "Em teste", ativa: "Ativa", inadimplente: "Pagamento em atraso", suspensa: "Suspensa", cancelada: "Cancelada" };
+const ST_FAT = { aberta: "Em aberto", paga: "Paga", vencida: "Vencida", cancelada: "Cancelada", estornada: "Estornada" };
+const dataBR = (d) => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
+async function mcAcao(fn, args, pergunta, ok) {
+  if (pergunta && !confirm(pergunta)) return;
+  const r = await sb.rpc(fn, args); if (r.error) { aviso(r.error.message); return; }
+  auditar("launcher", fn, JSON.stringify(args).slice(0, 180)); aviso(ok); minhaConta(); carregarAcessos().catch(() => {});
+}
+async function minhaConta() {
+  fecharVeu();
+  const v = document.createElement("div"); v.className = "veu";
+  v.innerHTML = `<div class="janela pl-janela" role="dialog" aria-modal="true" aria-label="Minha conta"><div class="pl-wrap" id="mc"><p>Carregando…</p></div></div>`;
+  document.body.appendChild(v);
+  v.addEventListener("click", (ev) => { if (ev.target === v || ev.target.closest("[data-fechar]")) fecharVeu(); });
+  const r = await sb.rpc("minha_conta"); const box = document.getElementById("mc"); if (!box) return;
+  if (r.error) { box.innerHTML = `<p>Não foi possível carregar sua conta agora. Tente de novo em instantes.</p><button class="btn sec" data-fechar>Fechar</button>`; return; }
+  const d = r.data || {}; const A = d.assinaturas || [], F = d.faturas || [], M = d.membros || [];
+  const nomeApp = (id) => (SIS.find((x) => x.id === id) || {}).nome || "Todos os sistemas";
+  const outros = (a) => planosLista().filter((p) => p.id !== a.plano_id && p.periodo === a.periodo);
+  box.innerHTML = `<div class="pl-head"><div><p class="pl-olho">LUNOR</p><h2 class="pl-h">Minha <em>conta</em></h2>
+      <p class="pl-s">${esc(SESSAO.user.email)}</p></div><button class="btn-ic" data-fechar aria-label="Fechar">${IC.x}</button></div>
+    <h3 class="mc-t">Assinaturas</h3>
+    ${A.length ? A.map((a) => `<div class="mc-linha"><div><b>${esc(a.plano)}</b> · ${esc(a.app ? nomeApp(a.app) : "Todos os sistemas")}<br>
+        <small>${esc(ST_ASS[a.status] || a.status)}${a.trial_ate && a.status === "trial" ? " até " + dataBR(a.trial_ate) : ""}${a.periodo_ate ? " · válida até " + dataBR(a.periodo_ate) : ""}${a.cancelar_no_fim ? " · cancela no fim do período" : ""}</small></div>
+        <div class="mc-acoes">${["ativa", "trial", "pendente", "inadimplente"].includes(a.status) && !a.cancelar_no_fim ? `<button class="btn sec" data-mc-cancelar="${a.id}">Cancelar</button>` : ""}
+        ${a.cancelar_no_fim && a.status === "ativa" ? `<button class="btn sec" data-mc-reativar="${a.id}">Manter assinatura</button>` : ""}
+        ${outros(a).length && a.status !== "cancelada" ? `<label class="sr" for="mc-plano-${a.id}">Trocar plano</label><select id="mc-plano-${a.id}" class="mc-sel">${outros(a).map((p) => `<option value="${esc(p.id)}">${esc(p.nome)} · ${reais(p.preco_centavos)}</option>`).join("")}</select><button class="btn sec" data-mc-trocar="${a.id}">Trocar</button>` : ""}</div></div>`).join("")
+      : `<p class="pl-s">Você ainda não tem assinatura. <button class="btn pri" data-fechar onclick="verPlanos()">Ver planos</button></p>`}
+    <h3 class="mc-t">Faturas</h3>
+    ${F.length ? `<table class="mc-tab"><thead><tr><th>Nº</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${F.map((f) => `<tr><td>${f.numero}</td><td>${esc(f.descricao)}</td><td>${dataBR(f.vencimento)}</td><td>${reais(f.valor_centavos)}</td><td>${esc(ST_FAT[f.status] || f.status)}${f.pago_em ? " em " + dataBR(f.pago_em) : ""}</td>
+      <td>${["aberta", "vencida"].includes(f.status) && CFG.pix_chave ? `<button class="btn pri" data-mc-pagar="${esc((A.find((a) => a.id) || {}).plano_id || "")}" data-app="">Pagar</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="pl-s">Nenhuma fatura.</p>`}
+    <h3 class="mc-t">Usuários da sua conta</h3>
+    ${M.map((m) => `<div class="mc-linha"><div>${esc(m.email)} <small>${m.papel === "admin" ? "administrador" : "usuário"}</small></div><button class="btn sec" data-mc-membro-x="${esc(m.email)}">Remover</button></div>`).join("") || `<p class="pl-s">Só você usa esta conta.</p>`}
+    <div class="mc-linha"><label class="sr" for="mc-novo-membro">E-mail do novo usuário</label><input id="mc-novo-membro" type="email" placeholder="email@empresa.com.br" class="mc-sel"><button class="btn sec" data-mc-membro-add>Adicionar</button></div>`;
+}
 // passo 2: tela de confirmação (checkout) dentro do mesmo modal
 function contratar(planoId, appId) {
   const base = planosLista().find((x) => x.id === planoId) || {};
@@ -1024,6 +1066,7 @@ function contratar(planoId, appId) {
 }
 // passo 3: pagamento. Com Pix configurado, mostra QR + copia-e-cola aqui mesmo; senão, link/registro.
 async function pagar(planoId, appId) {
+  try { if (sb) { const r = await sb.rpc("assinatura_iniciar", { p_plano: planoId, p_app: appId || null }); if (r.error && !/já tem/.test(r.error.message)) aviso(r.error.message); else auditar(appId || "launcher", "assinatura_iniciar", planoId); } } catch (e) {}
   if (CFG.pix_chave) { mostrarPix(planoId, appId); return; }
   const base = planosLista().find((x) => x.id === planoId) || {};
   const p = planoPorId(planoId) || { preco_centavos: base.preco_centavos || (planoId === "unique" ? 150000 : 49999) };
@@ -1104,7 +1147,7 @@ function abrirLink(url) { const a = document.createElement("a"); a.href = url; a
 function menuConta() {
   const c = $("#conta"); const ja = $(".menu-c", c); if (ja) { ja.remove(); return; }
   const u = SESSAO.user; const m = document.createElement("div"); m.className = "menu-c"; m.setAttribute("role", "menu");
-  m.innerHTML = `<div class="quem">${esc((u.user_metadata || {}).nome || (u.user_metadata || {}).full_name || "Sua conta")}<span>${esc(u.email)}</span></div><button data-sair role="menuitem">${IC.sair}Sair da conta</button>`;
+  m.innerHTML = `<div class="quem">${esc((u.user_metadata || {}).nome || (u.user_metadata || {}).full_name || "Sua conta")}<span>${esc(u.email)}</span></div><button data-minhaconta role="menuitem">${IC.tag}Minha conta</button><button data-sair role="menuitem">${IC.sair}Sair da conta</button>`;
   c.appendChild(m);
 }
 
@@ -1134,6 +1177,13 @@ function mostrarAtualizacao(fase) {
 document.addEventListener("click", (e) => {
   const q = (s) => e.target.closest(s);
   if (q("[data-sair]")) { sair(); return; }
+  if (q("[data-minhaconta]")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); minhaConta(); return; }
+  if (q("[data-mc-cancelar]")) { mcAcao("assinatura_cancelar", { p_id: q("[data-mc-cancelar]").dataset.mcCancelar }, "Cancelar a assinatura? Ela continua valendo até o fim do período já pago.", "Cancelamento registrado."); return; }
+  if (q("[data-mc-reativar]")) { mcAcao("assinatura_reativar", { p_id: q("[data-mc-reativar]").dataset.mcReativar }, null, "Assinatura reativada."); return; }
+  if (q("[data-mc-trocar]")) { const b = q("[data-mc-trocar]"); const sel = document.getElementById("mc-plano-" + b.dataset.mcTrocar); if (sel && sel.value) mcAcao("assinatura_trocar_plano", { p_id: b.dataset.mcTrocar, p_plano: sel.value }, "Trocar de plano? Se for um plano maior, a diferença proporcional vira uma fatura.", "Plano alterado."); return; }
+  if (q("[data-mc-pagar]")) { const b = q("[data-mc-pagar]"); fecharVeu(); verPlanos(b.dataset.app || null); setTimeout(() => mostrarPix(b.dataset.mcPagar, b.dataset.app || null), 50); return; }
+  if (q("[data-mc-membro-x]")) { mcAcao("conta_membro_remover", { p_email: q("[data-mc-membro-x]").dataset.mcMembroX }, "Remover este usuário da sua conta?", "Usuário removido."); return; }
+  if (q("[data-mc-membro-add]")) { const i = document.getElementById("mc-novo-membro"); if (i && /.+@.+\..+/.test(i.value)) mcAcao("conta_membro_adicionar", { p_email: i.value.trim() }, null, "Usuário adicionado. Ele entra com o próprio e-mail."); else aviso("Digite um e-mail válido."); return; }
   if (q("[data-cancelar]")) { fetch("/api/cancelar?app=" + encodeURIComponent(q("[data-cancelar]").dataset.cancelar), { method: "POST" }).then(() => aviso("Download cancelado.")).catch(() => {}); return; }
   if (q("#conta-btn")) { menuConta(); return; }
   if (!q("#conta")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); }
