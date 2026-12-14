@@ -1274,6 +1274,13 @@ async function abaDecisao(corpo, a, r) {
     h("h3", {}, "Decisões registradas"), tabela(["Data", "Decisão", "IA", "Concorda", "Categoria", { t: "Limite", num: true }, "Motivo"], a.decisoes.map((x) => h("tr", {}, h("td", {}, x.criado_em.slice(0, 16)),
       h("td", {}, selo(x.decisao, x.decisao === "negar" ? "negar" : "aprovar")), h("td", {}, rot(x.recomendacao_ia)), h("td", {}, x.concorda_com_ia ? "sim" : "não"), h("td", {}, x.categoria_divergencia || ""),
       h("td", { class: "num" }, brl(x.limite)), h("td", {}, x.motivo))), { vazio: "Nenhuma decisão ainda." }),
+    ["negada", "aprovada"].includes(a.status) && pode("analise:decidir") ? (() => { const fc = h("form", { class: "form" },
+        h("label", { style: "grid-column:1/-1" }, "O que o cliente contesta (fatos, documentos novos)", h("textarea", { name: "motivo", required: true, minlength: "10" })),
+        h("div", {}, h("button", { type: "submit" }, "Registrar contestação e reabrir")));
+      fc.addEventListener("submit", async (ev) => { ev.preventDefault(); try { await api(`/api/analises/${a.id}/contestacao`, { json: { motivo: new FormData(fc).get("motivo") } }); toast("Contestação registrada. A análise voltou para revisão humana."); rotear(); } catch (e) { toast(e.message, true); } });
+      return h("div", { class: "cartao" }, h("h3", {}, "Contestação do parecer"), h("p", { class: "sutil" }, "O cliente pode contestar a decisão. A análise volta para revisão por um analista, que registra nova decisão com motivo."), fc); })() : null,
+    (a.contestacoes || []).length ? h("div", {}, h("h3", {}, "Contestações"), tabela(["Data", "Status", "Contestação", "Resposta"], a.contestacoes.map((c) => h("tr", {}, h("td", {}, c.criado_em.slice(0, 16)), h("td", {}, c.status), h("td", {}, c.motivo), h("td", {}, c.resposta || "—"))))) : null,
+    h("div", { class: "cartao", "data-enquadramento": "" }, h("h3", {}, "Limites de uso"), h("p", { class: "sutil" }, "Ferramenta de apoio à análise. Não concede crédito, não é instituição financeira nem substitui a política de crédito, o compliance e as obrigações regulatórias (Bacen, LGPD, PLD) de quem decide. Score e parecer são indicativos, baseados apenas nos documentos enviados, e sem consulta a bureaus nesta versão.")),
     a.operacao ? h("div", { class: "cartao" }, h("h3", {}, "Operação concedida"), h("p", {}, `#${a.operacao.id} · ${brl(a.operacao.valor)} · ${a.operacao.prazo_meses} meses · status ${a.operacao.status} · próxima reanálise ${a.operacao.proxima_reanalise}`)) : null);
 }
 
@@ -1395,7 +1402,7 @@ const USUARIO_LOCAL = { id: 1, email: "analista@teste", nome: "Analista (teste)"
     "operacao:registrar", "monitoramento:executar", "contrato:gerenciar", "usuario:gerenciar", "historico:importar"] };
 const CHAVE = "credito_pme_teste_v1";
 const VAZIO = () => ({ seq: 1, analises: [], documentos: [], consentimentos: [], reenvios: [], mapeamentos: [], decisoes: [], operacoes: [], alertas: [],
-  conferencias: [], feedbacks: [], auditoria: [], contratos: [], memoria: {}, chats: {} });
+  conferencias: [], feedbacks: [], auditoria: [], contratos: [], memoria: {}, chats: {}, contestacoes: [] });
 let DB = VAZIO();
 let ARMAZENAMENTO_OK = true;
 // ---- cifragem dos dados: no programa (LUNOR Finance.exe / Launcher) a chave vem do cofre do sistema por /api/chave-dados;
@@ -2441,7 +2448,7 @@ function responderChat(a, pergunta) {
 function visao(a) {
   const docs = DB.documentos.filter((d) => d.analise_id === a.id).map((d) => ({ id: d.id, nome: d.nome, tipos: d.tipos, metodo: d.metodo, paginas: d.paginas, status: d.status, problemas: d.problemas, ativo: d.ativo }));
   return { ...a, razao_social: a.empresa.razao_social, documentos: docs, pedidos_reenvio: DB.reenvios.filter((p) => p.analise_id === a.id), consentimentos: DB.consentimentos.filter((c) => c.analise_id === a.id),
-    decisoes: DB.decisoes.filter((x) => x.analise_id === a.id), operacao: DB.operacoes.find((o) => o.analise_id === a.id) || null, simulado: false };
+    decisoes: DB.decisoes.filter((x) => x.analise_id === a.id), contestacoes: (DB.contestacoes || []).filter((x) => x.analise_id === a.id), operacao: DB.operacoes.find((o) => o.analise_id === a.id) || null, simulado: false };
 }
 function resumoLista(a) {
   const r = a.resultado || {}; const d = r.decisao || {};
@@ -2527,12 +2534,22 @@ async function rotear_api(rota, metodo, J, opcoes, qs, m) {
     const ia = a.resultado && a.resultado.decisao ? a.resultado.decisao.recomendacao : null;
     const concorda = ia === null ? true : (J.decisao === "negar") === (ia === "negar");
     if (!concorda && !J.categoria_divergencia) erro("Sua decisão diverge da recomendação: escolha a categoria da divergência.");
+    if (a.em_contestacao) { const c = (DB.contestacoes || []).find((k) => k.id === a.em_contestacao); if (c) { c.status = "respondida"; c.respondida_em = agora(); c.resposta = J.motivo; } a.em_contestacao = null; }
     DB.decisoes.push({ id: novoId(), analise_id: a.id, criado_em: agora(), decisao: J.decisao, recomendacao_ia: ia, concorda_com_ia: concorda, categoria_divergencia: J.categoria_divergencia, limite: J.limite, prazo_meses: J.prazo_meses, taxa_mensal: J.taxa_mensal, garantias: J.garantias, motivo: J.motivo });
     a.status = J.decisao === "negar" ? "negada" : "aprovada";
     if (a.status === "aprovada") { const re = new Date(); re.setMonth(re.getMonth() + 6);
       DB.operacoes.push({ id: novoId(), analise_id: a.id, empresa: a.empresa.razao_social, cnpj: fmtCnpj(a.cnpj), valor: J.limite || a.valor_solicitado, prazo_meses: J.prazo_meses || a.prazo_meses, data_concessao: hoje(),
         classificacao: a.resultado && a.resultado.decisao ? a.resultado.decisao.classificacao : null, status: "ativa", desfecho: null, proxima_reanalise: re.toISOString().slice(0, 10) }); }
     auditar(a.id, "decisao.registrada", { decisao: J.decisao, recomendacao_ia: ia, concorda_com_ia: concorda, categoria: J.categoria_divergencia }); return { concorda_com_ia: concorda };
+  }
+  // FIN-006: contestação do parecer pelo cliente — reabre a análise para nova revisão humana, com trilha
+  if ((x = m(/^\/api\/analises\/(\d+)\/contestacao$/)) && metodo === "POST") {
+    const a = analise(x[1]); if (!J.motivo || J.motivo.trim().length < 10) erro("Descreva a contestação (mínimo 10 caracteres).");
+    if (!["negada", "aprovada"].includes(a.status)) erro("Só é possível contestar uma análise já decidida.");
+    DB.contestacoes = DB.contestacoes || [];
+    const c = { id: novoId(), analise_id: a.id, criado_em: agora(), motivo: J.motivo.trim(), solicitante: J.solicitante || "cliente", status_anterior: a.status, status: "aberta" };
+    DB.contestacoes.push(c); a.status = "aguardando_revisao"; a.em_contestacao = c.id;
+    auditar(a.id, "contestacao.aberta", { contestacao: c.id, status_anterior: c.status_anterior }); return c;
   }
   if ((x = m(/^\/api\/analises\/(\d+)\/auditoria$/))) return DB.auditoria.filter((r) => r.analise_id === Number(x[1]));
   if ((x = m(/^\/api\/analises\/(\d+)\/conferencias$/))) {

@@ -219,3 +219,18 @@ test('RMS: todas as telas dos módulos abrem sem erro (PDV, KDS, caixa, estoque,
   });
   assert.deepEqual(erros, []); assert.deepEqual(vazias, []); await pg.close();
 });
+
+test('Finance: contestação reabre a análise para revisão humana e fecha com nova decisão', async () => {
+  const { pg, erros } = await abrir('/apps/finance/index.html');
+  const r = await pg.evaluate(async () => {
+    const id = 99001; DB.analises.push({ id, cnpj: '00000000000191', status: 'negada', empresa: { razao_social: 'Teste' }, valor_solicitado: 1000, prazo_meses: 12 });
+    let curto = ''; try { await api(`/api/analises/${id}/contestacao`, { json: { motivo: 'curto' } }); } catch (e) { curto = e.message; }
+    const c = await api(`/api/analises/${id}/contestacao`, { json: { motivo: 'Faturamento de 2025 não foi considerado' } });
+    const st1 = DB.analises.find(a => a.id === id).status;
+    await api(`/api/analises/${id}/decisao`, { json: { decisao: 'aprovar', motivo: 'Novo balanço comprova receita' } });
+    const k = DB.contestacoes.find(x => x.id === c.id);
+    return { curto, st1, st2: DB.analises.find(a => a.id === id).status, k: k.status, aud: DB.auditoria.some(a => a.acao === 'contestacao.aberta') };
+  });
+  assert.match(r.curto, /mínimo 10/); assert.deepEqual([r.st1, r.st2, r.k, r.aud], ['aguardando_revisao', 'aprovada', 'respondida', true]);
+  assert.deepEqual(erros, []); await pg.close();
+});
