@@ -587,11 +587,14 @@ const IC = {
   const fim = () => ab.remove(); ab.addEventListener("animationend", (e) => { if (e.target === ab) fim(); });
   ab.addEventListener("click", () => { ab.classList.add("pular"); setTimeout(fim, 360); }); setTimeout(fim, 4000);
 })();
+// Hora oficial: corrige o relógio do computador pela hora do servidor e mostra sempre o horário de Brasília.
+let DESVIO_MS = 0; const FUSO = "America/Sao_Paulo";
+function sincronizarHora() { if (!sb) return; const t0 = Date.now(); sb.rpc("hora_servidor").then(({ data }) => { const d = Date.parse(data || ""); if (!isNaN(d)) { DESVIO_MS = d + (Date.now() - t0) / 2 - Date.now(); if (Math.abs(DESVIO_MS) < 2000) DESVIO_MS = 0; relogio(); } }).catch(() => {}); }
 function relogio() {
-  const d = new Date(), h = d.getHours(); const nome = SESSAO ? primeiroNome() : "";
-  $("#hora").textContent = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  $("#data").textContent = d.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(".", "");
-  $("#dia").textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+  const d = new Date(Date.now() + DESVIO_MS), h = +d.toLocaleString("en-US", { timeZone: FUSO, hour: "numeric", hour12: false }) % 24; const nome = SESSAO ? primeiroNome() : "";
+  $("#hora").textContent = d.toLocaleTimeString("pt-BR", { timeZone: FUSO, hour: "2-digit", minute: "2-digit" });
+  $("#data").textContent = d.toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "short", day: "numeric", month: "short" }).replace(".", "");
+  $("#dia").textContent = d.toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long" });
   $("#saudacao").innerHTML = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? `, <em>${esc(nome)}.</em>` : ", <em>bem-vindo.</em>");
 }
 // Relógio: alinha à virada do minuto e se corrige ao voltar para a janela (o Windows congela páginas em segundo plano)
@@ -1354,6 +1357,7 @@ function montar3D() {
   setInterval(async () => { if (SESSAO) { await carregarAcessos(); desenharCartoes(); } }, 120000);
   let conf = {}; try { conf = await (await fetch("/config.json", { cache: "no-store" })).json(); } catch (e) {}
   if (!conf.supabase_url || !conf.supabase_anon_key || !window.supabase) { $("#carregando").classList.add("oculto"); $("#entrada").classList.remove("oculto"); mostrarMsg("O servidor de contas ainda não foi configurado neste launcher."); return; }
+  setTimeout(sincronizarHora, 500); setInterval(sincronizarHora, 30 * 60e3);
   sb = window.supabase.createClient(conf.supabase_url, conf.supabase_anon_key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: "pkce", storageKey: "lunor-launcher-sessao" } });
   sb.auth.onAuthStateChange((evento, sessao) => {
     if (evento === "PASSWORD_RECOVERY") { SESSAO = sessao; $("#carregando").classList.add("oculto"); $("#principal").classList.add("oculto"); $("#entrada").classList.remove("oculto"); definirModo("nova"); return; }
