@@ -381,7 +381,7 @@ func (s *Server) hAbrir(w http.ResponseWriter, r *http.Request) {
 		erro(w, http.StatusInternalServerError, "servidor de apps indisponível")
 		return
 	}
-	url := s.appSrv.urlPara(app, u.Email)
+	url := s.appSrv.urlPara(app, u.Email, s.extrasSSO(tok, app, u.Email))
 	perfil, _ := paths.DadosLunor()
 	perfil = filepath.Join(perfil, "perfis", app)
 	_ = os.MkdirAll(perfil, 0o700)
