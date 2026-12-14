@@ -38,7 +38,11 @@ jobs:
         if: steps.v.outputs.ja == '0'
         run: |
           set -e; V=${{ steps.v.outputs.versao }}; EXE="dist/Lunor Launcher.exe"
-          umask 077; printf '%s\n' "$CHAVE" > /tmp/k.pem
+          umask 077
+          # aceita a chave colada com ou sem quebras de linha: refaz o PEM a partir do conteúdo base64
+          CORPO=$(printf '%s' "$CHAVE" | tr -d '\r' | sed -e 's/-----BEGIN PRIVATE KEY-----//' -e 's/-----END PRIVATE KEY-----//' | tr -d ' \n\t')
+          { echo "-----BEGIN PRIVATE KEY-----"; printf '%s\n' "$CORPO" | fold -w 64; echo "-----END PRIVATE KEY-----"; } > /tmp/k.pem
+          openssl pkey -in /tmp/k.pem -noout 2>/dev/null || { echo "::error::o segredo LAUNCHER_CHAVE_PRIVADA não é uma chave válida (copie o arquivo .pem inteiro)"; rm -f /tmp/k.pem; exit 1; }
           SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
           SIG=$(openssl pkeyutl -sign -inkey /tmp/k.pem -rawin -in "$EXE" | base64 -w0)
           # confere contra a chave pública embutida no launcher
