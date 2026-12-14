@@ -92,6 +92,10 @@ func main() {
 		}
 	}()
 
+	// backup automático diário dos dados dos apps (cifrado, 7 cópias)
+	go srv.BackupAutomatico()
+	server.Registrar("info", "inicio", "launcher iniciado", map[string]any{"versao": config.Versao})
+
 	// checagem de atualização em segundo plano (assinada; fail-closed)
 	go verificarUpdate(cli)
 

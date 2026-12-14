@@ -141,6 +141,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/estado", s.hEstado)
 	mux.HandleFunc("/api/instalar", s.hInstalar)
 	mux.HandleFunc("/api/cancelar", s.hCancelar)
+	mux.HandleFunc("/api/backups", s.hBackups)
 	mux.HandleFunc("/api/abrir", s.hAbrir)
 	mux.HandleFunc("/api/remover", s.hRemover)
 	mux.HandleFunc("/api/sair", s.hSair)
@@ -196,6 +197,7 @@ func (s *Server) hEstado(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(map[string]any{
 		"versao":      config.Versao,
+		"ambiente":    config.Ambiente,
 		"atualizacao": atz,
 		"apps":        cp,
 	})
@@ -268,6 +270,7 @@ func (s *Server) instalar(app, versao, tok, email string) {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
+	Registrar("info", "instalar", "download concluído", map[string]any{"app": app, "versao": versao})
 	s.setProg(app, "instalando")
 	chave, err := s.cli.ChaveApp(ctx, tok, app)
 	if err != nil {

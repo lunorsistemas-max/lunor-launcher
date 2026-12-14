@@ -141,3 +141,16 @@ test('Acessibilidade: todas as telas iniciais com idioma, nomes e sem rolagem la
       await pg.close();
     }
 });
+
+// CORE-015: metas de desempenho (servidor local, sem rede externa)
+const META_MS = { carregar: 4000, interativo: 6000 };
+test('Desempenho: cada app carrega e fica interativo dentro da meta', async () => {
+  for (const u of ['/web/apps/launcher/index.html', '/apps/finance/index.html', '/apps/rms/index.html', '/apps/equality/index.html', '/web/apps/launcher/properties/index.html', '/web/apps/launcher/logistics/index.html']) {
+    const pg = await browser.newPage(); const t0 = Date.now();
+    await pg.goto(base + u, { waitUntil: 'load' }); const carregar = Date.now() - t0;
+    await pg.evaluate(() => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)))); const interativo = Date.now() - t0;
+    assert.ok(carregar < META_MS.carregar, `${u} carregou em ${carregar} ms (meta ${META_MS.carregar})`);
+    assert.ok(interativo < META_MS.interativo, `${u} interativo em ${interativo} ms`);
+    await pg.close();
+  }
+});

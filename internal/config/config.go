@@ -2,7 +2,13 @@
 package config
 
 // Projeto Supabase (a anon key é pública por design — protegida por RLS no banco).
-const (
+// CORE-010: são variáveis para o build de homologação apontar para outro projeto:
+//
+//	LUNOR_AMBIENTE=homologacao LUNOR_SUPABASE_URL=... LUNOR_SUPABASE_ANON=... bash scripts/build.sh
+//
+// Sem essas variáveis, o build é sempre de produção.
+var (
+	Ambiente        = "producao"
 	SupabaseURL     = "https://cucwzueinzfgaybzsccr.supabase.co"
 	SupabaseAnonKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImN1Y3d6dWVpbnpmZ2F5YnpzY2NyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ2NDI2NzMsImV4cCI6MjExMDIxODY3M30.KMVxTNIeIeJFvHwRnYCoPraeK2NHq8Aox-J0qKqasA8"
 	StorageBucket   = "apps"
@@ -17,7 +23,7 @@ const (
 const UpdatePubKeyB64 = ""
 
 // Versão deste launcher.
-const Versao = "3.1.0"
+const Versao = "3.2.0"
 
 // IdleShutdown: segundos sem nenhuma janela viva antes do launcher encerrar.
 const IdleShutdownSegundos = 45
