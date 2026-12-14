@@ -519,7 +519,7 @@ func (s *Server) hEstaticos(w http.ResponseWriter, r *http.Request) {
 		s.servir(w, r, "launcher/index.html")
 		return
 	}
-	// sistemas embutidos (ex.: /properties/, /logistics/) só abrem com passe
+	// sistemas embutidos (ex.: /properties/, /logistics/, /nexus/) só abrem com passe
 	// emitido por /api/embutido depois de conferir a liberação no servidor.
 	if app := embutidoDe(p); app != "" && !s.passeOk(r, app) {
 		erro(w, http.StatusForbidden, "você não tem acesso a este sistema")
@@ -679,7 +679,7 @@ func itoa(n int) string {
 }
 
 // Apps embutidos no executável que exigem liberação por conta.
-var appsEmbutidos = map[string]bool{"properties": true, "logistics": true}
+var appsEmbutidos = map[string]bool{"properties": true, "logistics": true, "nexus": true}
 
 func embutidoDe(p string) string {
 	partes := strings.SplitN(strings.TrimPrefix(p, "/"), "/", 2)

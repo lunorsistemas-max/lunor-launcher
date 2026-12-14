@@ -57,6 +57,7 @@ A chave de cada app já está na tabela `chaves` do Supabase; ela nunca entra no
 | `apps/market` | código-fonte do deploy de produção Vercel `dpl_4wmF8ux88EXSnEvCKYNFu2YEczQ9` (projeto lunor-market) | `vercel` (publica pela Vercel, não pelo workflow) |
 | `apps/properties` | página extraída byte a byte do Launcher 2.0.0 real (sha256 b6e527…) | `launcher-embutido` |
 | `apps/logistics` | build Vite idêntico (15/15 arquivos) ao embutido no Launcher 2.0.0 | `launcher-embutido` |
+| `apps/nexus` | protótipo Lunor Nexus (CRM de seguros e crédito), mesma página de `web/apps/launcher/nexus/`, com Manrope local em `_comum/fontes` | `launcher-embutido` |
 
 O campo `canal` no `lunor.json` faz o `publicar.mjs` ignorar esses apps.
 
@@ -68,4 +69,4 @@ Os números antigos (Properties 4.0/4.1, Logistics 1.0.0/1.8.0, painel 1.9.0) s�
 |---|---|
 | Lunor Launcher | 3.0.2 (3.0.1 = PR do Properties 4.1) |
 | Finance | 3.1.0 |
-| Properties, Logistics, RMS, Equality, Market | 3.0.0 |
+| Properties, Logistics, RMS, Equality, Market, Nexus | 3.0.0 |
