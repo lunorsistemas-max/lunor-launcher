@@ -227,6 +227,7 @@ details summary { cursor: pointer; font-weight: 500; margin: 6px 0 10px; }
 @keyframes preenche { to { fill: #ffffff; stroke-width: 0; } }
 @keyframes entra { to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .abertura-marca path { animation: none; fill: #ffffff; stroke-width: 0; } .abertura-marca .produto { animation: none; opacity: 1; transform: none; } }
+@media print{body[data-marca-dagua]::after{content:attr(data-marca-dagua);position:fixed;inset:45% 0 auto 0;text-align:center;transform:rotate(-24deg);font:700 22px system-ui;color:rgba(0,0,0,.13);pointer-events:none;z-index:9999}}
 </style>
 
 <div class="abertura" id="abertura" role="img" aria-label="Lunor Equality"><div class="abertura-marca"><svg viewBox="-2 -2 1040 180" aria-hidden="true"><path pathLength="1" fill-rule="evenodd" d="M0 0H34V142H145V176H34L0 142Z"/><path pathLength="1" fill-rule="evenodd" d="M184 0H218V142H338V0H372V142L338 176H218L184 142Z"/><path pathLength="1" fill-rule="evenodd" d="M412 176V34L446 0H566L600 34V176H566V34H446V176Z"/><path pathLength="1" fill-rule="evenodd" d="M673 0H793L827 34V142L793 176H673L639 142V34ZM673 34V142H793V34Z"/><path pathLength="1" fill-rule="evenodd" d="M867 176V34L901 0H1036V34H901V176Z"/></svg><span class="produto">EQUALITY</span></div></div>
@@ -499,6 +500,7 @@ async function telaAnalise(id, aba) {
     h("h1", {}, a.proponente.nome || "Proponente", " ", a.simulado ? selo("DADOS SIMULADOS", "simulado") : null),
     h("div", { class: "sutil" }, `Análise #${a.id} · ${rot(a.proponente.tipo)} ${a.proponente.documento_formatado} · ${rot(a.imovel.tipo)} em ${a.imovel.cidade || "?"}/${a.imovel.uf || "?"} · `,
       selo(rot(a.status), a.status), a.resultado ? ` · processada em ${dataBr(a.processado_em)} (política v${r.politica_versao})` : " · ainda não processada"),
+    h("div", { class: "acoes", style: "margin:8px 0" }, h("button", { class: "secundario pequeno", "data-resumo-proponente": "", onclick: () => resumoProponente(a).then(() => toast("Resumo para o proponente gerado (sem score e sem notas internas).")).catch((e) => toast(e.message, true)) }, "Resumo para o proponente")),
     a.desatualizada ? h("p", { class: "aviso" }, "Dados alterados depois do último processamento (documentos, laudo ou matrícula). Reprocesse para atualizar score, parecer e recomendação.") : null,
     h("div", { class: "abas", role: "tablist" }, ABAS.map(([k, t]) => h("button", { class: k === aba ? "ativa" : "", role: "tab", "aria-selected": k === aba ? "true" : "false", onclick: () => irPara(`analise-${id}-${k}`) }, t))));
   const corpo = h("div", {});
@@ -649,10 +651,20 @@ async function abaSimulacao(corpo, a, r) {
           linhas.map((l) => h("tr", {}, h("td", {}, l.mes), h("td", { class: "num" }, brl(l.saldo_ini)), h("td", { class: "num" }, brl(l.correcao)), h("td", { class: "num" }, brl(l.juros)), h("td", { class: "num" }, brl(l.amort)),
             h("td", { class: "num" }, brl(l.mip)), h("td", { class: "num" }, brl(l.dfi)), h("td", { class: "num" }, brl(l.total)), h("td", { class: "num" }, brl(l.saldo_fim)))))));
   };
-  const rodar = async (J) => { try { desenhar(await api(`/api/analises/${a.id}/simular`, { json: J })); } catch (e) { trocar(area, h("p", { class: "erro" }, e.message)); } };
+  const comp = h("div", {});
+  const comparar = async (J) => {
+    const cen = [["sac", "ipca"], ["price", "ipca"], ["sac", "pre"], ["price", "pre"]]; const res = [];
+    for (const [sistema, indexador] of cen) { try { res.push([sistema, indexador, await api(`/api/analises/${a.id}/simular`, { json: { ...J, sistema, indexador } })]); } catch (e) { res.push([sistema, indexador, null]); } }
+    const menor = Math.min(...res.filter((x) => x[2]).map((x) => x[2].total_pago));
+    trocar(comp, h("div", { class: "cartao", "data-comparativo": "" }, h("h3", {}, "Comparação lado a lado"), h("p", { class: "sutil" }, "Mesmo valor, prazo e taxa; muda só o sistema de amortização e o indexador. IPCA usa a projeção da política e pode variar."),
+      tabela(["Cenário", { t: "1ª parcela", num: true }, { t: "Última parcela", num: true }, { t: "Total pago", num: true }, { t: "CET a.a.", num: true }],
+        res.map(([si, ix, x]) => h("tr", {}, h("td", {}, `${rot(si)} · ${rot(ix)}`, x && x.total_pago === menor ? " " : null, x && x.total_pago === menor ? selo("menor total", "ok") : null),
+          h("td", { class: "num" }, x ? brl(x.primeira_parcela) : "n/d"), h("td", { class: "num" }, x ? brl(x.ultima_parcela) : "n/d"), h("td", { class: "num" }, x ? brl(x.total_pago) : "n/d"), h("td", { class: "num" }, x ? pct(x.cet_anual, 2) : "n/d"))))));
+  };
+  const rodar = async (J) => { comparar(J); try { desenhar(await api(`/api/analises/${a.id}/simular`, { json: J })); } catch (e) { trocar(area, h("p", { class: "erro" }, e.message)); } };
   form.addEventListener("submit", (ev) => { ev.preventDefault(); const f = new FormData(form);
     rodar({ valor: vazioN(f.get("valor")), prazo: vazioN(f.get("prazo")), sistema: f.get("sistema"), indexador: f.get("indexador"), taxa_mensal: f.get("taxa") ? Number(f.get("taxa")) / 100 : null, carencia: vazioN(f.get("carencia")) || 0 }); });
-  anexar(corpo, h("div", { class: "cartao" }, h("h3", {}, "Parâmetros"), form), area);
+  anexar(corpo, h("div", { class: "cartao" }, h("h3", {}, "Parâmetros"), form), area, comp);
   rodar({});
 }
 
@@ -684,6 +696,9 @@ async function abaParecer(corpo, a) {
     h("label", {}, "Comentário", h("input", { name: "c", required: true })), h("div", { style: "flex:0 0 auto" }, h("button", { type: "submit" }, "Enviar feedback")));
   fb.addEventListener("submit", async (ev) => { ev.preventDefault(); const f = new FormData(fb);
     try { await api(`/api/analises/${a.id}/parecer/feedback`, { json: { tipo: f.get("tipo"), comentario: f.get("c") } }); toast("Feedback registrado."); fb.reset(); } catch (e) { toast(e.message, true); } });
+  const u = sessaoAtual(); const rodape = `\n\n---\nDocumento confidencial · Análise #${a.id} · gerado por ${(u && (u.email || u.nome)) || "usuário"} em ${new Date().toLocaleString("pt-BR")}. Uso restrito à análise.`;
+  p.markdown = p.markdown + rodape; marcaDagua(`Confidencial · #${a.id} · ${(u && (u.email || u.nome)) || ""} · ${new Date().toLocaleString("pt-BR")}`);
+  try { auditar(a.id, "parecer.visualizado", {}); salvar(); } catch (e) { /* auditoria local indisponível */ }
   const md = h("pre", { hidden: true }, p.markdown);
   anexar(corpo, h("p", { class: "sutil" }, `Versão ${p.versao} · redigido por modelo determinístico a partir dos números calculados · `, selo("validação ok", "ok")), h("p", { class: "aviso" }, p.aviso),
     h("div", { class: "acoes", style: "margin-bottom:12px" }, h("button", { class: "secundario", onclick: async () => { try { await navigator.clipboard.writeText(p.markdown); toast("Parecer copiado em Markdown."); } catch (e) { md.hidden = false; toast("Não consegui copiar: selecione o texto abaixo.", true); } } }, "Copiar parecer (Markdown)"),
@@ -735,6 +750,24 @@ async function abaDecisao(corpo, a, r) {
     h("h3", {}, "Decisões registradas"), tabela(["Data", "Quem", "Decisão", "Sistema", "Concorda", "Categoria", { t: "Valor", num: true }, "Motivo"], a.decisoes.map((x) => h("tr", {}, h("td", {}, dataBr(x.criado_em)), h("td", {}, x.usuario || "—"),
       h("td", {}, selo(x.decisao, x.decisao === "negar" ? "negar" : "aprovar")), h("td", {}, rot(x.recomendacao_ia)), h("td", {}, x.concorda_com_ia ? "sim" : "não"), h("td", {}, x.categoria_divergencia || ""),
       h("td", { class: "num" }, brl(x.valor)), h("td", {}, x.motivo))), { vazio: "Nenhuma decisão ainda." }));
+}
+
+// EQL-006: marca d'água na impressão com quem, quando e qual análise
+function marcaDagua(txt) { document.body.dataset.marcaDagua = txt; }
+// EQL-013: resumo para o proponente — só o que é dele (status, operação, simulação, próximas etapas). Sem score, sem notas internas.
+async function resumoProponente(a) {
+  let s = null; try { s = await api(`/api/analises/${a.id}/simular`, { json: {} }); } catch (e) { /* sem simulação */ }
+  const f = a.formalizacao; const e = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const etapas = f ? f.etapas.map((x) => `<li>${x.status === "concluida" ? "✓" : "○"} ${e(x.nome)}${x.status === "concluida" ? ` <small>(${e(dataBr(x.data))})</small>` : ""}</li>`).join("") : "<li>A formalização começa depois da aprovação.</li>";
+  const html = `<!DOCTYPE html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Acompanhamento da sua proposta</title>
+<style>body{font:15px/1.55 system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#111}h1{font-size:22px}.c{border:1px solid #ddd;border-radius:12px;padding:16px;margin:14px 0}td{padding:4px 8px}small{color:#666}</style>
+<h1>Acompanhamento da sua proposta</h1><p>${e(a.proponente.nome || "Proponente")} · proposta nº ${e(a.id)} · atualizado em ${e(new Date().toLocaleDateString("pt-BR"))}</p>
+<div class="c"><b>Situação:</b> ${e(rot(a.status))}</div>
+${s ? `<div class="c"><b>Simulação de referência</b><table><tr><td>Valor</td><td>${e(brl(a.operacao.valor))}</td></tr><tr><td>Prazo</td><td>${e(a.operacao.prazo)} meses</td></tr><tr><td>1ª parcela</td><td>${e(brl(s.primeira_parcela))}</td></tr><tr><td>Custo efetivo total (CET)</td><td>${e(pct(s.cet_anual, 2))} ao ano</td></tr></table><small>Simulação sujeita a análise e confirmação; IPCA projetado pode variar.</small></div>` : ""}
+<div class="c"><b>Etapas</b><ol style="list-style:none;padding:0">${etapas}</ol></div>
+<p><small>Este resumo não é contrato nem aprovação. Dúvidas: fale com seu atendente.</small></p></html>`;
+  baixarArquivo(`acompanhamento-proposta-${a.id}.html`, new TextEncoder().encode(html), "text/html"); auditar(a.id, "resumo_proponente.gerado", {}); salvar();
+  return html;
 }
 
 function desenharEtapas(f, aoAtualizar) {

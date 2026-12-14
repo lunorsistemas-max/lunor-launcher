@@ -234,3 +234,20 @@ test('Finance: contestação reabre a análise para revisão humana e fecha com 
   assert.match(r.curto, /mínimo 10/); assert.deepEqual([r.st1, r.st2, r.k, r.aud], ['aguardando_revisao', 'aprovada', 'respondida', true]);
   assert.deepEqual(erros, []); await pg.close();
 });
+
+test('Equality: comparação SAC/Price × IPCA/pré, resumo do proponente sem dados internos e marca d’água', async () => {
+  const pg = await browser.newPage(); const erros = []; pg.on('pageerror', e => erros.push(e.message));
+  await pg.goto(base + '/apps/equality/index.html', { waitUntil: 'load' });
+  const r = await pg.evaluate(async () => {
+    const u = { id: 'tst', nome: 'Teste', email: 't@t', perfil: 'admin', ativo: true }; USU.usuarios.push(u); abrirSessao(u); estado.usuario = { ...u, permissoes: PERMISSOES.admin };
+    const { id } = await api('/api/analises', { json: exemploAleatorio() });
+    const a = await api(`/api/analises/${id}`);
+    const sims = []; for (const [sistema, indexador] of [['sac', 'ipca'], ['price', 'pre']]) sims.push(await api(`/api/analises/${id}/simular`, { json: { sistema, indexador } }));
+    const html = await resumoProponente(a);
+    marcaDagua('Confidencial · teste');
+    return { dif: sims[0].primeira_parcela !== sims[1].primeira_parcela, semScore: !/score|parecer interno|motivo/i.test(html), temCet: /CET/.test(html),
+      escapado: !html.includes('<script'), marca: document.body.dataset.marcaDagua, aud: DB.auditoria.some(x => x.acao === 'resumo_proponente.gerado') };
+  });
+  assert.deepEqual(r, { dif: true, semScore: true, temCet: true, escapado: true, marca: 'Confidencial · teste', aud: true });
+  assert.deepEqual(erros, []); await pg.close();
+});
