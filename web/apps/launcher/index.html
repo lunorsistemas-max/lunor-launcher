@@ -66,7 +66,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .topo-dir { justify-self: end; display: flex; align-items: center; gap: 8px; }
 .pilula { display: inline-flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 999px; border: 1px solid var(--borda); background: rgba(255,255,255,.04); color: var(--t2); font-size: 12px; white-space: nowrap; }
 .pilula .ponto { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 3px rgba(111,227,166,.15); }
-.relogio { text-align: right; line-height: 1.15; padding: 0 6px; }
+.relogio { text-align: right; line-height: 1.15; padding: 0 6px; white-space: nowrap; }
 .relogio b { display: block; font: 500 15px/1.1 var(--sans); font-variant-numeric: tabular-nums; }
 .relogio span { font-size: 11px; color: var(--t3); }
 .btn-ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; border: 1px solid var(--borda); background: rgba(255,255,255,.04); color: var(--t2); transition: background .2s, color .2s; }
@@ -594,7 +594,10 @@ function relogio() {
   $("#dia").textContent = d.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
   $("#saudacao").innerHTML = (h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + (nome ? `, <em>${esc(nome)}.</em>` : ", <em>bem-vindo.</em>");
 }
-setInterval(relogio, 15000);
+// Relógio: alinha à virada do minuto e se corrige ao voltar para a janela (o Windows congela páginas em segundo plano)
+(function tic() { try { relogio(); } catch (e) {} setTimeout(tic, 60000 - (Date.now() % 60000) + 50); })();
+["visibilitychange", "focus", "pageshow"].forEach((ev) => addEventListener(ev, () => { try { relogio(); } catch (e) {} }));
+setInterval(() => { try { relogio(); } catch (e) {} }, 15000);
 function quando(ts) {
   if (!ts) return "nunca aberto"; const s = (Date.now() - ts) / 1000;
   if (s < 60) return "agora há pouco"; if (s < 3600) return `há ${Math.floor(s / 60)} min`; if (s < 86400) return `há ${Math.floor(s / 3600)} h`;
