@@ -1,0 +1,54 @@
+# Publica o Lunor Launcher sozinho quando uma versão nova entra no main.
+# Gera o exe pelo scripts/build.sh, assina com a chave guardada no segredo
+# LAUNCHER_CHAVE_PRIVADA (ninguém vê o conteúdo), sobe no bucket `launcher`
+# e registra na tabela `launcher`. Se a versão já estiver publicada, não faz nada.
+name: publicar-launcher
+on:
+  push:
+    branches: [main]
+    paths: ["internal/config/config.go"]
+  workflow_dispatch:
+concurrency: publicar-launcher
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      SUPA: https://cucwzueinzfgaybzsccr.supabase.co
+      KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      CHAVE: ${{ secrets.LAUNCHER_CHAVE_PRIVADA }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with: { go-version-file: go.mod }
+      - name: Conferir segredos
+        run: |
+          [ -n "$KEY" ] || { echo "::error::falta o segredo SUPABASE_SERVICE_ROLE_KEY"; exit 1; }
+          [ -n "$CHAVE" ] || { echo "::error::falta o segredo LAUNCHER_CHAVE_PRIVADA"; exit 1; }
+      - name: Versão
+        id: v
+        run: |
+          V=$(grep -oE 'Versao = "[^"]+"' internal/config/config.go | cut -d'"' -f2); echo "versao=$V" >> $GITHUB_OUTPUT
+          N=$(curl -fsS "$SUPA/rest/v1/launcher?so=eq.windows&versao=eq.$V&select=versao" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" | grep -c versao || true)
+          echo "ja=$N" >> $GITHUB_OUTPUT; echo "Versão $V · já publicada: $N"
+      - name: Build
+        if: steps.v.outputs.ja == '0'
+        run: bash scripts/build.sh
+      - name: Assinar, conferir e publicar
+        if: steps.v.outputs.ja == '0'
+        run: |
+          set -e; V=${{ steps.v.outputs.versao }}; EXE="dist/Lunor Launcher.exe"
+          umask 077; printf '%s\n' "$CHAVE" > /tmp/k.pem
+          SHA=$(sha256sum "$EXE" | cut -d' ' -f1)
+          SIG=$(openssl pkeyutl -sign -inkey /tmp/k.pem -rawin -in "$EXE" | base64 -w0)
+          # confere contra a chave pública embutida no launcher
+          PUB=$(grep -oE 'UpdatePubKeyB64 = "[^"]+"' internal/config/config.go | cut -d'"' -f2)
+          MINHA=$(openssl pkey -in /tmp/k.pem -pubout -outform DER | tail -c 32 | base64)
+          rm -f /tmp/k.pem
+          [ "$PUB" = "$MINHA" ] || { echo "::error::a chave do segredo não corresponde à chave pública do launcher"; exit 1; }
+          curl -fsS -X POST "$SUPA/storage/v1/object/launcher/LunorLauncher-$V.exe" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" \
+            -H "Content-Type: application/octet-stream" -H "x-upsert: true" --data-binary @"$EXE" >/dev/null
+          BAIXADO=$(curl -fsS "$SUPA/storage/v1/object/public/launcher/LunorLauncher-$V.exe" | sha256sum | cut -d' ' -f1)
+          [ "$BAIXADO" = "$SHA" ] || { echo "::error::arquivo no bucket diferente do gerado"; exit 1; }
+          curl -fsS -X POST "$SUPA/rest/v1/launcher" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -H "Prefer: return=minimal" \
+            -d "{\"so\":\"windows\",\"versao\":\"$V\",\"sha256\":\"$SHA\",\"url\":\"$SUPA/storage/v1/object/public/launcher/LunorLauncher-$V.exe\",\"assinatura\":\"$SIG\"}"
+          echo "### Lunor Launcher $V publicado" >> $GITHUB_STEP_SUMMARY; echo "sha256: \`$SHA\`" >> $GITHUB_STEP_SUMMARY
