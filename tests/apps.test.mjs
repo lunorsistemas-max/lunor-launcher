@@ -180,3 +180,42 @@ test('UX: kit comum carregado em todos os apps, com confirmação, formulário, 
   await pg.selectOption('#lu-p-t', '115'); assert.equal(await pg.evaluate(() => document.documentElement.style.fontSize), '115%');
   await pg.close();
 });
+
+// RMS-008 / RMS-012 / RMS-006
+test('RMS: PIN guardado só como hash, bloqueio por tentativas, cartão mascarado e alçada com PIN do aprovador', async () => {
+  const pg = await browser.newPage(); const erros = []; pg.on('pageerror', e => erros.push(e.message));
+  await pg.goto(base + '/apps/rms/index.html', { waitUntil: 'load' });
+  const r = await pg.evaluate(() => {
+    Store.saveLocal(); const salvo = Object.keys(localStorage).filter(k => k.startsWith('lunor-os-data')).map(k => localStorage.getItem(k)).join('');
+    const u = USERS[0]; const t = []; for (let i = 0; i < 5; i++) t.push(PinSeg.falhou({ id: 'zz' }));
+    const o = { obs: 'cliente pagou com 4111 1111 1111 1111 ok', tel: '11 98765-4321', cvv: '123' }; CartaoSeg.limpar(o);
+    return { semPin: !salvo.includes('"pin":"1234"') && USERS.every(x => !('pin' in x)), temHash: !!u.pinH && u.pinH.length === 64, confere: PinSeg.ok(u, '1234'), errado: PinSeg.ok(u, '9999'),
+      bloq: t[4].ate > Date.now(), obs: o.obs, tel: o.tel, cvv: 'cvv' in o, sha: PinSeg.sha256('abc') };
+  });
+  assert.equal(r.sha, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  assert.deepEqual([r.semPin, r.temHash, r.confere, r.errado, r.bloq, r.cvv], [true, true, true, false, true, false]);
+  assert.equal(r.obs, 'cliente pagou com •••• 1111 ok'); assert.equal(r.tel, '11 98765-4321');
+  const a = await pg.evaluate(async () => {
+    const garcom = USERS.find(u => u.role === 'garcom'); App.state.userId = garcom.id; let feito = 0;
+    Alcada.pedir({ acao: 'Desconto 20%', frac: 0.2, obj: 'Mesa 1', onOk: () => feito++ });
+    await new Promise(r => setTimeout(r, 50)); const m = document.querySelector('#alAp').closest('.modal, [role=dialog], .overlay, body');
+    const sel = document.querySelector('#alAp'); const ger = USERS.find(u => u.id === sel.value);
+    document.querySelector('#alMot').value = 'prato frio'; document.querySelector('#alPin').value = '0000'; document.querySelector('#alOk').click();
+    const recusou = feito === 0 && /não confere/.test(document.querySelector('#alErr').textContent);
+    document.querySelector('#alPin').value = '1234'; document.querySelector('#alOk').click();
+    return { recusou, feito, ok: AUDIT[0].ok === ger.name && AUDIT[0].why === 'prato frio', garcomFora: [...sel.options].every(o => o.value !== garcom.id) };
+  });
+  assert.deepEqual(a, { recusou: true, feito: 1, ok: true, garcomFora: true });
+  assert.deepEqual(erros, []); await pg.close();
+});
+
+test('RMS: todas as telas dos módulos abrem sem erro (PDV, KDS, caixa, estoque, compras, reservas, CRM, copiloto…)', async () => {
+  const pg = await browser.newPage(); const erros = []; pg.on('pageerror', e => erros.push(e.message));
+  await pg.goto(base + '/apps/rms/index.html', { waitUntil: 'load' });
+  const vazias = await pg.evaluate(async () => {
+    App.state.role = 'dono'; const ids = App.GROUPS.flatMap(g => g[1]).filter(i => i !== 'salao'); const v = [];
+    for (const id of ids) { App.render(id); await new Promise(r => setTimeout(r, 30)); if ((document.querySelector('#view, main, .view')?.textContent || '').trim().length < 20) v.push(id); }
+    return v;
+  });
+  assert.deepEqual(erros, []); assert.deepEqual(vazias, []); await pg.close();
+});

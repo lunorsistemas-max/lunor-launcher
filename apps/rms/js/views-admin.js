@@ -73,7 +73,7 @@ const COLLECTIONS = [
     blank: () => ({ id: uid('u'), name: '', role: 'garcom', pin: '', initials: '', active: true }),
     after: r => { r.initials = r.name.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase(); },
     canDelete: r => r.id !== App.state.userId || 'Você não pode excluir o próprio usuário.',
-    validate: r => /^\d{4}$/.test(r.pin) || 'O PIN precisa ter 4 dígitos.',
+    validate: r => (!r.pin && r.pinH) || /^\d{4}$/.test(r.pin) || 'O PIN precisa ter 4 dígitos.',
     fields: [['name', 'Nome', 'text', { req: true }], ['role', 'Cargo (define o que a pessoa vê)', 'select', { opts: ROLE_OPTS }], ['pin', 'PIN de 4 dígitos', 'pin'], ['active', 'Acesso ativo', 'bool']] },
   { id: 'entregadores', group: 'Pessoas', name: 'Entregadores', icon: 'bike', list: () => DRIVERS,
     title: r => r.name, sub: r => `${r.status} · ★ ${r.rating}`, idKey: 'name',

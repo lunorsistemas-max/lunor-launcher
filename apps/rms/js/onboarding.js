@@ -121,7 +121,7 @@
     const o = ob(), e = emp();
     switch (id) {
       case 'empresa': return CNPJ.valido(e.cnpj) && !!(e.razao || '').trim() && !!(e.cidade || '').trim() && /^[A-Z]{2}$/.test(e.uf || '') && (String(e.telefone || '').replace(/\D/g, '').length >= 10 || /.+@.+\..+/.test(e.email || ''));
-      case 'usuarios': { const at = USERS.filter(u => u.active !== false); return at.some(u => u.role === 'dono') && !at.some(u => String(u.pin) === '1234') && !!o.confirmadas.usuarios; }
+      case 'usuarios': { const at = USERS.filter(u => u.active !== false); return at.some(u => u.role === 'dono') && !at.some(u => PinSeg.ok(u, '1234')) && !!o.confirmadas.usuarios; }
       case 'funcionamento': { const L = loja(); const abre = L ? L.horarios.dias.some(d => d.aberto && d.ini && d.fim) : true; return abre && !!o.confirmadas.funcionamento; }
       case 'produtos': return CATEGORIES.length > 0 && PRODUCTS.some(p => +p.price > 0);
       case 'estoque': return !!o.confirmadas.estoque;
@@ -265,7 +265,7 @@
   }
 
   function painelUsuarios() {
-    const at = USERS.filter(u => u.active !== false), donos = at.filter(u => u.role === 'dono'), padrao = at.filter(u => String(u.pin) === '1234');
+    const at = USERS.filter(u => u.active !== false), donos = at.filter(u => u.role === 'dono'), padrao = at.filter(u => PinSeg.ok(u, '1234'));
     return `<h2>Usuários e permissões</h2><p class="muted">Cada pessoa entra com o próprio PIN, e o cargo define o que ela pode ver e fazer. É preciso ter pelo menos um administrador (cargo Dono).</p>
       <div class="list">${at.length ? at.map(u => `<div class="li"><span class="li-ic">${esc(u.initials || (u.name || '?')[0])}</span><div class="li-main"><div class="li-t">${esc(u.name)}</div><div class="li-s">${esc((ROLES[u.role] || {}).name || u.role)} · ${u.trocarPin ? 'vai criar o próprio PIN no 1º acesso' : String(u.pin) === '1234' ? '<span class="neg">PIN padrão 1234, troque</span>' : 'PIN definido'}</div></div>${u.role === 'dono' ? '<span class="tag violet">Administrador</span>' : ''}</div>`).join('') : '<div class="empty">Nenhum usuário ativo.</div>'}</div>
       <div class="ob-msg ${donos.length ? 'ok' : 'err'}">${donos.length ? `${qtdTxt(donos.length, 'administrador autorizado', 'administradores autorizados')}.` : 'Cadastre ao menos um usuário com cargo Dono.'}</div>

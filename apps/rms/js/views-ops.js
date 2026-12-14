@@ -371,11 +371,11 @@ Object.assign(App.actions, {
       foot: `<button class="btn primary" id="nOk">Salvar</button>`,
       onMount: m => { $$('[data-q]', m).forEach(b => b.onclick = () => { const x = $('#nTxt', m); x.value = x.value ? x.value + ', ' + b.dataset.q : b.dataset.q; }); $('#nOk', m).onclick = () => { l.note = $('#nTxt', m).value; App.closeOverlay(); App.rerender(); }; } });
   },
-  posDiscount: () => App.modal({ title: 'Desconto', size: 'narrow', body: `<p class="dim" style="margin-top:0">Até 10% o operador aplica. Acima disso, exige aprovação da gerência e motivo — tudo vai para a trilha de auditoria.</p>
+  posDiscount: () => App.modal({ title: 'Desconto', size: 'narrow', body: `<p class="dim" style="margin-top:0">Cada cargo tem a sua alçada. Acima dela, outra pessoa com alçada aprova com o próprio PIN e motivo — tudo vai para a trilha de auditoria.</p>
       <div class="row wrap" style="gap:6px">${[0, .05, .1, .15, .2].map(d => `<button class="btn ${App.pos.discount === d ? 'primary' : ''}" data-action="posSetDisc" data-id="${d}">${d ? fmt.pct(d, 0) : 'Sem desconto'}</button>`).join('')}</div>` }),
   posSetDisc: (el, d) => {
     d = +d;
-    if (d > .1) { App.closeOverlay(); App.confirm({ title: 'Aprovação necessária', text: `Desconto de ${fmt.pct(d, 0)} acima da alçada do operador. Solicitar aprovação de <b>Marina Rocha (gerente)</b>?`, ok: 'Solicitar aprovação', onOk: () => { setTimeout(() => { App.pos.discount = d; AUDIT.unshift({ t: fmt.time(new Date()), who: 'Sérgio Batista', what: `Desconto ${fmt.pct(d, 0)}`, obj: App.pos.mode === 'mesa' ? 'Mesa ' + App.pos.table : 'Balcão', why: 'Solicitado no PDV', before: fmt.brl(posTotals().sub), after: '—', ok: 'Marina Rocha' }); App.toast('Desconto aprovado por Marina Rocha', 'Registrado na auditoria', 'pos', 'shield'); App.rerender(); }, 900); App.toast('Aprovação solicitada', 'Aguardando a gerente…', 'info', 'clock'); } }); return; }
+    if (d > 0) { App.closeOverlay(); return Alcada.pedir({ acao: `Desconto ${fmt.pct(d, 0)}`, frac: d, obj: App.pos.mode === 'mesa' ? 'Mesa ' + App.pos.table : 'Balcão', antes: fmt.brl(posTotals().sub), onOk: () => { App.pos.discount = d; App.rerender(); } }); }
     App.pos.discount = d; App.closeOverlay(); App.rerender();
   },
   posSend: () => {

@@ -47,8 +47,8 @@ const Store = (function () {
   };
   return {
     objs, fill,
-    snapshot() { return { savedAt: Date.now(), seq: ORDER_SEQ, data: objs() }; },
-    saveLocal() { if (!ready) return; try { localStorage.setItem(chave(), JSON.stringify(this.snapshot())); } catch (e) { /* armazenamento cheio ou bloqueado */ } },
+    snapshot() { if (typeof PinSeg !== 'undefined') { PinSeg.migrar(USERS); CartaoSeg.limpar(objs()); } return { savedAt: Date.now(), seq: ORDER_SEQ, data: objs() }; },
+    saveLocal() { if (!ready) return; try { PinSeg.migrar(USERS); CartaoSeg.limpar(objs()); localStorage.setItem(chave(), JSON.stringify(this.snapshot())); } catch (e) { /* armazenamento cheio ou bloqueado */ } },
     save() { this.saveLocal(); if (typeof Sync !== 'undefined') Sync.push(); },
     touch() { clearTimeout(timer); timer = setTimeout(() => this.save(), 350); },
     applyAll(data) { const o = objs(); Object.keys(o).forEach(k => { if (data && data[k] != null) fill(o[k], JSON.parse(JSON.stringify(data[k]))); }); semIfood(o); },
@@ -70,7 +70,7 @@ const Store = (function () {
       // a fila da cozinha antiga não volta; o histórico de delivery é mantido (relatórios e pedidos em aberto)
       Object.keys(o).forEach(k => { if (s.data[k] == null) return; if (stale && k === 'ORDERS') return; fill(o[k], s.data[k]); });
       if (s.seq) ORDER_SEQ = window.__LUNOR_MARCA__ && window.__LUNOR_MARCA__.zerado ? s.seq : Math.max(ORDER_SEQ, s.seq);   // empresa real: numeração própria, não a da demonstração
-      semIfood(o);
+      semIfood(o); PinSeg.migrar(USERS); CartaoSeg.limpar(o);
       return true;
     },
     clear() { try { localStorage.removeItem(chave()); localStorage.removeItem('lunor-os'); } catch (e) { } },
