@@ -1080,7 +1080,7 @@ const ST_ASS = { pendente: "Aguardando pagamento", trial: "Em teste", ativa: "At
 const ST_FAT = { aberta: "Em aberto", paga: "Paga", vencida: "Vencida", cancelada: "Cancelada", estornada: "Estornada" };
 const dataBR = (d) => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
 async function mcAcao(fn, args, pergunta, ok) {
-  if (pergunta && !confirm(pergunta)) return;
+  if (pergunta && !(window.LunorUI ? await LunorUI.caixa({ titulo: pergunta, texto: "Confira antes de seguir.", perigo: true }) : confirm(pergunta))) return;
   const r = await sb.rpc(fn, args); if (r.error) { aviso(r.error.message); return; }
   auditar("launcher", fn, JSON.stringify(args).slice(0, 180)); aviso(ok); minhaConta(); carregarAcessos().catch(() => {});
 }
@@ -1108,7 +1108,7 @@ async function minhaConta() {
     ${F.length ? `<table class="mc-tab"><thead><tr><th>Nº</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${F.map((f) => `<tr><td>${f.numero}</td><td>${esc(f.descricao)}</td><td>${dataBR(f.vencimento)}</td><td>${reais(f.valor_centavos)}</td><td>${esc(ST_FAT[f.status] || f.status)}${f.pago_em ? " em " + dataBR(f.pago_em) : ""}</td>
       <td>${["aberta", "vencida"].includes(f.status) && CFG.pix_chave ? `<button class="btn pri" data-mc-pagar="${esc((A.find((a) => a.id) || {}).plano_id || "")}" data-app="">Pagar</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="pl-s">Nenhuma fatura.</p>`}
     <h3 class="mc-t">Usuários da sua conta</h3>
-    ${M.map((m) => `<div class="mc-linha"><div>${esc(m.email)} <small>${m.papel === "admin" ? "administrador" : "usuário"}</small></div><button class="btn sec" data-mc-membro-x="${esc(m.email)}">Remover</button></div>`).join("") || `<p class="pl-s">Só você usa esta conta.</p>`}
+    ${M.map((m) => `<div class="mc-linha"><div>${esc(m.email)} <small>${m.papel === "admin" ? "administrador" : "usuário"}</small></div><button class="btn sec" data-sem-confirmar data-mc-membro-x="${esc(m.email)}">Remover</button></div>`).join("") || `<p class="pl-s">Só você usa esta conta.</p>`}
     <div class="mc-linha"><label class="sr" for="mc-novo-membro">E-mail do novo usuário</label><input id="mc-novo-membro" type="email" placeholder="email@empresa.com.br" class="mc-sel"><button class="btn sec" data-mc-membro-add>Adicionar</button></div>` + await listaBackups();
 }
 // passo 2: tela de confirmação (checkout) dentro do mesmo modal
@@ -1366,5 +1366,6 @@ function montar3D() {
   addEventListener("online", pinta); addEventListener("offline", pinta); pinta();
 })();
 </script>
+<script src="lunor-ui.js" data-app="launcher"></script>
 </body>
 </html>

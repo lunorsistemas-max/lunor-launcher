@@ -154,3 +154,29 @@ test('Desempenho: cada app carrega e fica interativo dentro da meta', async () =
     await pg.close();
   }
 });
+
+// UX-001..010: camada comum de interface
+test('UX: kit comum carregado em todos os apps, com confirmação, formulário, tabela e preferências', async () => {
+  for (const u of ['/web/apps/launcher/index.html', '/apps/finance/index.html', '/apps/rms/index.html', '/apps/equality/index.html', '/web/apps/launcher/properties/index.html']) {
+    const pg = await browser.newPage(); await pg.goto(base + u, { waitUntil: 'load' });
+    assert.ok(await pg.evaluate(() => !!window.LunorUI && !!document.getElementById('lunor-ui')), u + ' sem kit');
+    await pg.close();
+  }
+  const pg = await browser.newPage(); await pg.goto(base + '/apps/equality/index.html', { waitUntil: 'load' });
+  const r = await pg.evaluate(async () => {
+    const box = document.createElement('div'); box.innerHTML = `<button id="x">Excluir cliente</button><form id="f"><input id="e" type="email" required></form>
+      <table id="t"><thead><tr><th>Nome</th><th>Valor</th></tr></thead><tbody><tr><td>b</td><td>R$ 1.200,00</td></tr><tr><td>a</td><td>R$ 30,00</td></tr></tbody></table>`;
+    document.body.appendChild(box); let apagou = 0; document.getElementById('x').addEventListener('click', () => apagou++);
+    document.getElementById('x').click(); const pediu = !!document.querySelector('.lu-caixa'); const antes = apagou;
+    document.querySelector('.lu-caixa [data-r="1"]').click(); await new Promise(r => setTimeout(r, 20));
+    document.getElementById('f').checkValidity(); const erro = document.getElementById('e').getAttribute('aria-invalid');
+    await new Promise(r => setTimeout(r, 400)); document.querySelector('#t th:nth-child(2)').click();
+    const ordem = [...document.querySelectorAll('#t tbody td:first-child')].map(td => td.textContent).join('');
+    LunorUI.pref.texto = 130; return { pediu, antes, apagou, erro, ordem, msg: document.querySelector('.lu-erro')?.textContent };
+  });
+  assert.deepEqual([r.pediu, r.antes, r.apagou, r.erro, r.ordem], [true, 0, 1, 'true', 'ab']);
+  assert.match(r.msg, /Preencha/);
+  await pg.evaluate(() => document.activeElement.blur()); await pg.keyboard.press('?'); assert.ok(await pg.$('#lu-p-t'), 'preferências não abriram');
+  await pg.selectOption('#lu-p-t', '115'); assert.equal(await pg.evaluate(() => document.documentElement.style.fontSize), '115%');
+  await pg.close();
+});
