@@ -77,7 +77,7 @@ function finGeral() {
 
     <div class="c-8 glass card">
       <div class="card-h"><h3>${ic('bike')} Receita diária por canal <span class="sub">30 dias</span></h3>
-        <div class="legend">${CHANNELS.map((c, i) => `<span><i style="background:${CH_COLORS[i]}"></i>${c.name}</span>`).join('')}</div></div>
+        <div class="legend">${CHANNELS.map((c, i) => `<span><i style="background:${CH_COLORS[i]}"></i>${esc(c.name)}</span>`).join('')}</div></div>
       ${charts.bars2({ h: 240, mode: 'stack', gap: .22, series: CHANNELS.map((c, i) => ({ name: c.name, color: CH_COLORS[i] })), items: FIN.days30.map((d, i) => ({ l: d.getDate() === 1 || i % 5 === 0 ? d.toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '') : '', tip: d.toLocaleDateString('pt-BR', { weekday: 'short', day: '2-digit', month: 'short' }), v: FIN.chMix[i] })) })}
     </div>
     <div class="c-4 glass card">
@@ -93,7 +93,7 @@ function finGeral() {
     <div class="c-5 glass card">
       <div class="card-h"><h3>${ic('layers')} Margem de contribuição por canal</h3><span class="sub">mês</span></div>
       ${charts.hbars(CHANNELS.map((c, i) => { const e = channelEconomics(c); return { l: c.name, v: e.contrib * c.orders, color: CH_COLORS[i], sub: `${fmt.pct(e.margin, 0)} por pedido` }; }))}
-      <p class="muted" style="font-size:12px;margin:12px 0 0">Total vendido por canal: ${CHANNELS.map((c, i) => `${c.name} ${fmt.k(chTot[i])}`).join(' · ')}</p>
+      <p class="muted" style="font-size:12px;margin:12px 0 0">Total vendido por canal: ${CHANNELS.map((c, i) => `${esc(c.name)} ${fmt.k(chTot[i])}`).join(' · ')}</p>
     </div>
   </div>`;
 }
@@ -167,7 +167,7 @@ function finContas() {
     <div class="c-8 glass card">
       <div class="card-h"><h3>${ic(pay ? 'up' : 'down')} ${pay ? 'Contas a pagar' : 'Contas a receber'}</h3><div class="row wrap" style="gap:8px">${UI.seg([['pagar', 'A pagar'], ['receber', 'A receber']], App.fin.contas, 'finContas')}<button class="btn sm primary" data-action="newBill">${ic('plus')} Nova</button></div></div>
       <div class="list">${list.map(x => { const done = x.status === 'pago' || x.status === 'recebido'; return `<div class="li" style="opacity:${done ? .5 : 1}"><span class="li-ic ${done ? 'pos' : x.due === 'Hoje' ? 'warn' : ''}">${ic(done ? 'check' : pay ? 'file' : 'cash')}</span>
-        <div class="li-main"><div class="li-t">${x.name}</div><div class="li-s">${x.due}${x.cat ? ' · ' + x.cat : ''}${pay && !x.doc ? ' · <span class="warn">sem NF</span>' : ''}${!pay ? ' · ' + x.status : ''}</div></div>
+        <div class="li-main"><div class="li-t">${esc(x.name)}</div><div class="li-s">${x.due}${x.cat ? ' · ' + x.cat : ''}${pay && !x.doc ? ' · <span class="warn">sem NF</span>' : ''}${!pay ? ' · ' + x.status : ''}</div></div>
         <b class="num">${fmt.brl(x.value)}</b>${done ? '' : `<button class="btn sm" data-action="${pay ? 'payBill' : 'recvBill'}" data-id="${x.id}">${pay ? 'Pagar' : 'Baixar'}</button>`}</div>`; }).join('')}</div>
     </div>
     <div class="c-4 glass card">
@@ -235,7 +235,7 @@ Object.assign(App.actions, {
     const go = () => { p.status = 'pago'; TODAY.cash -= p.value; AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: 'Pagamento de conta', obj: p.name, why: p.cat, before: 'Aberto', after: fmt.brl(p.value), ok: p.value > 5000 ? 'Dono' : '—' }); App.toast('Conta paga', `${p.name} · ${fmt.brl(p.value)}`, 'pos', 'check'); App.rerender(); App.dock(); };
     if (!p.doc) return App.toast('Nota fiscal pendente', 'Anexe a NF antes de pagar (regra da casa)', 'warn', 'file');
     if (p.value > 5000 && App.state.role !== 'dono') return App.toast('Aprovação necessária', 'Pagamentos acima de R$ 5.000 exigem o dono', 'warn', 'lock');
-    App.confirm({ title: 'Confirmar pagamento', text: `${p.name} · <b>${fmt.brl(p.value)}</b> · ${p.cat}`, ok: 'Pagar', onOk: go }); },
+    App.confirm({ title: 'Confirmar pagamento', text: `${esc(p.name)} · <b>${fmt.brl(p.value)}</b> · ${p.cat}`, ok: 'Pagar', onOk: go }); },
   recvBill: (el, id) => { const r = FIN.receivables.find(x => x.id === id); r.status = 'recebido'; App.toast('Recebimento baixado', `${r.name} · ${fmt.brl(r.value)}`, 'pos', 'cash'); App.rerender(); },
   newBill: () => App.modal({ title: App.fin.contas === 'pagar' ? 'Nova conta a pagar' : 'Nova conta a receber', size: 'narrow', body: `<div class="stack">
       <div class="field"><label>Descrição</label><input class="input" id="bN" placeholder="Ex.: Manutenção da coifa"></div>

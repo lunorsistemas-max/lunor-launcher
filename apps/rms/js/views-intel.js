@@ -23,7 +23,7 @@ const COPILOT = [
     const below = PRODUCTS.filter(p => margin(p) < CONFIG.marginFloor).sort((a, b) => margin(a) - margin(b));
     return {
       title: `Nenhum prato dá prejuízo direto, mas ${below.length} estão abaixo do piso de margem`,
-      facts: below.map(p => `${p.name}: margem ${fmt.pct(margin(p), 0)} (custo ${fmt.brl(p.cost)} · preço ${fmt.brl(p.price)}) · ${p.sold} vendas/30d.`),
+      facts: below.map(p => `${esc(p.name)}: margem ${fmt.pct(margin(p), 0)} (custo ${fmt.brl(p.cost)} · preço ${fmt.brl(p.price)}) · ${p.sold} vendas/30d.`),
       estimates: [`Levar o polvo grelhado a 55% de margem exige preço de ~${fmt.brl0(61.5 / .45)} ou custo de ${fmt.brl(129 * .45)}.`],
       reco: ['Polvo: trocar para o fornecedor com melhor custo total (−7%) antes de mexer no preço.', 'Paella: manter — é prato de destaque e puxa bebidas (ticket +R$ 64).', 'Clericot: revisar a receita ou retirar.'],
       hyp: ['No delivery, com comissão de 23%, a margem real desses itens é ainda menor.'],
@@ -35,7 +35,7 @@ const COPILOT = [
     const need = INVENTORY.map(i => ({ i, n: Math.max(0, i.daily * 2.6 * 1.25 - i.qty) })).filter(x => x.n > 0).sort((a, b) => b.n * b.i.cost - a.n * a.i.cost).slice(0, 6);
     return {
       title: 'Para sábado e domingo (≈ 790 couverts), faltam 6 insumos',
-      facts: need.map(x => `${x.i.name}: comprar ${fmt.n(Math.ceil(x.n * 10) / 10, 1)} ${x.i.unit} (saldo ${fmt.n(x.i.qty, 1)}).`),
+      facts: need.map(x => `${esc(x.i.name)}: comprar ${fmt.n(Math.ceil(x.n * 10) / 10, 1)} ${x.i.unit} (saldo ${fmt.n(x.i.qty, 1)}).`),
       estimates: ['Previsão de 412 couverts no sábado (±10%) e 380 no domingo (±11%). Margem de segurança de 25% aplicada.'],
       reco: ['Pedir pescados até amanhã às 10h (prazo de entrega: 1 dia).', 'Embalagens: o estoque cobre só 3,7 dias de delivery.'],
       hyp: ['Previsão de sol no sábado costuma aumentar a varanda em 15%.'],
@@ -58,7 +58,7 @@ const COPILOT = [
     const r = CUSTOMERS.filter(c => c.risk === 'alto');
     return {
       title: `${r.length} clientes valiosos estão sumindo`,
-      facts: r.map(c => `${c.name} (${c.tier}): sem visita há ${c.last} dias — o normal é a cada ${c.freq}.${c.complaint ? ' Tem reclamação aberta.' : ''}`),
+      facts: r.map(c => `${esc(c.name)} (${c.tier}): sem visita há ${c.last} dias — o normal é a cada ${c.freq}.${c.complaint ? ' Tem reclamação aberta.' : ''}`),
       estimates: ['Contribuição anual em risco: ~R$ 6.900.'],
       reco: ['Gustavo: resolver a reclamação antes de qualquer oferta.', 'Marcela: convite para a Noite Temática (ela pede paella).', 'Rodrigo: lembrete com hambúrguer no delivery próprio, sem desconto.'],
       hyp: ['Rodrigo pode ter migrado para um concorrente da região.'],
@@ -90,7 +90,7 @@ function copilotAnswer(q) {
 
 function renderAnswer(a) {
   const sec = (lbl, icon, arr) => arr && arr.length ? `<div class="ai-sec"><div class="lbl">${ic(icon).replace('class="ic', 'style="width:12px;height:12px" class="ic')}${lbl}</div><ul>${arr.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
-  return `<div class="msg ai"><div class="ai-b"><h4>${a.title}</h4>
+  return `<div class="msg ai"><div class="ai-b"><h4>${esc(a.title)}</h4>
     ${sec('Fatos', 'check', a.facts)}${sec('Estimativas', 'trend', a.estimates)}${sec('Recomendação', 'sparkles', a.reco)}${sec('Hipóteses a confirmar', 'info', a.hyp)}
     ${a.actions && a.actions.length ? `<div class="ai-actions">${a.actions.map(([l, act]) => `<button class="btn sm" data-action="aiAct" data-id="${act}">${l}</button>`).join('')}</div>` : ''}
     <div class="ai-meta">${a.locked ? ic('lock') : ic('file')}<span>Fonte: ${a.src}</span><span>·</span><span>atualizado às ${fmt.time(new Date())}</span>${a.conf ? `<span>·</span><span>confiança ${fmt.pct(a.conf, 0)}</span>` : ''}</div></div></div>`;
@@ -168,7 +168,7 @@ App.register({
     <div class="grid">
       <div class="c-8 stack">${ANOMALIES.map(a => { const done = App.radar.handled.has(a.id); return `<div class="glass card" style="opacity:${done ? .5 : 1}">
         <div class="row between" style="gap:12px;align-items:flex-start"><div class="row" style="gap:12px;align-items:flex-start"><span class="li-ic ${a.sev === 'crit' ? 'neg' : a.sev === 'high' ? 'warn' : 'info'}">${ic('alert')}</span>
-          <div><div style="font-weight:600;font-size:15px">${a.title}</div><div class="row wrap" style="gap:6px;margin-top:6px">${UI.sevTag(a.sev)}<span class="tag">${a.area}</span><span class="tag">confiança ${fmt.pct(a.conf, 0)}</span></div></div></div>
+          <div><div style="font-weight:600;font-size:15px">${esc(a.title)}</div><div class="row wrap" style="gap:6px;margin-top:6px">${UI.sevTag(a.sev)}<span class="tag">${a.area}</span><span class="tag">confiança ${fmt.pct(a.conf, 0)}</span></div></div></div>
           <div style="text-align:right;flex:none"><div class="serif num neg" style="font-size:28px;line-height:1">−${fmt.brl0(a.impact)}</div><div class="muted" style="font-size:11px">impacto estimado/mês</div></div></div>
         <div style="margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--glass);font-size:13px"><span class="muted">Evidência:</span> ${a.evidence}</div>
         <div class="row between wrap" style="margin-top:12px;gap:8px"><span class="muted" style="font-size:12.5px;min-width:0;flex:1 1 240px">Ação sugerida: <span style="color:var(--ink)">${a.action}</span> · ${a.owner}</span>
@@ -269,7 +269,7 @@ App.register({
     })}
     ${S.mode === 'preco' ? `<div class="grid">
       <div class="c-4 glass card stack">
-        <div class="field"><label>Prato</label><select class="select" id="simP">${PRODUCTS.filter(x => x.cat !== 'bebidas').map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${x.name}</option>`).join('')}</select></div>
+        <div class="field"><label>Prato</label><select class="select" id="simP">${PRODUCTS.filter(x => x.cat !== 'bebidas').map(x => `<option value="${x.id}" ${x.id === p.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></div>
         <div class="field"><label>Novo preço: <b id="simPriceL">${fmt.brl(price)}</b> <span class="muted">(atual ${fmt.brl(p.price)})</span></label><input type="range" id="simPrice" min="${Math.round(p.price * .8)}" max="${Math.round(p.price * 1.25)}" step="1" value="${Math.round(price)}"></div>
         <div class="field"><label>Variação de custo do insumo: <b id="simCostL">${S.costAdj > 0 ? '+' : ''}${S.costAdj}%</b></label><input type="range" id="simCost" min="-20" max="20" step="1" value="${S.costAdj}"></div>
         <div style="padding:12px 14px;border-radius:14px;background:var(--glass);font-size:12.5px" class="dim">Preço que maximiza a contribuição (com o custo acima): <b style="color:var(--ink)" id="simBest">${fmt.brl0(best)}</b></div>
@@ -306,7 +306,7 @@ App.register({
 Object.assign(App.actions, {
   simMode: (el, id) => { App.sim.mode = id; App.rerender(); },
   simApply: () => { const p = PRODUCTS.find(x => x.id === App.sim.pid); const np = App.sim.price ?? p.price; if (np === p.price) return App.toast('Nada a aplicar', 'O preço simulado é igual ao atual', 'info', 'info');
-    App.confirm({ title: 'Confirmar alteração de preço', text: `<b>${p.name}</b>: ${fmt.brl(p.price)} → <b>${fmt.brl(np)}</b>.<br>Atualiza PDV, cardápio QR e delivery próprio. A previsão será comparada com o resultado real em 14 dias.`, ok: 'Alterar preço', onOk: () => { AUDIT.unshift({ t: fmt.time(new Date()), who: ROLES[App.state.role].name, what: 'Alteração de preço', obj: p.name, why: 'Simulador de decisões', before: fmt.brl(p.price), after: fmt.brl(np), ok: '—' }); p.price = np; App.sim.price = null; App.toast('Preço alterado', `${p.name} · ${fmt.brl(np)} em todos os canais`, 'pos', 'check'); App.rerender(); } }); },
+    App.confirm({ title: 'Confirmar alteração de preço', text: `<b>${esc(p.name)}</b>: ${fmt.brl(p.price)} → <b>${fmt.brl(np)}</b>.<br>Atualiza PDV, cardápio QR e delivery próprio. A previsão será comparada com o resultado real em 14 dias.`, ok: 'Alterar preço', onOk: () => { AUDIT.unshift({ t: fmt.time(new Date()), who: ROLES[App.state.role].name, what: 'Alteração de preço', obj: p.name, why: 'Simulador de decisões', before: fmt.brl(p.price), after: fmt.brl(np), ok: '—' }); p.price = np; App.sim.price = null; App.toast('Preço alterado', `${esc(p.name)} · ${fmt.brl(np)} em todos os canais`, 'pos', 'check'); App.rerender(); } }); },
   simPilot: () => App.toast('Piloto agendado', 'Segundas de 17/11 a 08/12 · tarefas de escala e compras criadas', 'pos', 'calendar'),
 });
 
@@ -367,7 +367,7 @@ App.register({
     })}
     <div class="grid">
       <div class="c-12 glass card" style="order:1"><div class="card-h"><h3>${ic('lock')} Permissões por cargo</h3></div>
-        <div class="table-wrap"><table class="table"><thead><tr><th>Capacidade</th>${Object.values(ROLES).map(r => `<th style="text-align:center">${r.name}</th>`).join('')}</tr></thead><tbody>
+        <div class="table-wrap"><table class="table"><thead><tr><th>Capacidade</th>${Object.values(ROLES).map(r => `<th style="text-align:center">${esc(r.name)}</th>`).join('')}</tr></thead><tbody>
           ${caps.map(([l, c]) => `<tr><td>${l}</td>${Object.keys(ROLES).map(r => `<td style="text-align:center">${has(r, c) ? `<span class="pos">${ic('check').replace('class="ic', 'style="width:16px;height:16px;margin:auto" class="ic')}</span>` : '<span class="muted">—</span>'}</td>`).join('')}</tr>`).join('')}
         </tbody></table></div></div>
       <div class="c-6 glass card" style="order:2"><div class="card-h"><h3>${ic('link')} Integrações</h3><span class="tag pos">${INTEGRATIONS.filter(i => i.status === 'ok').length}/${INTEGRATIONS.length} saudáveis</span></div>

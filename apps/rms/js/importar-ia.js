@@ -15,7 +15,7 @@
   const SB_KEY = 'sb_publishable_Z4yRYwYAIzSmH6M0SDff0w_r7WluYvG';
   const FN = SB + '/functions/v1/rms-ia-importar';
   const MAX_MB = 10;
-  const XLSX_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+  const XLSX_SRC = 'vendor/xlsx.full.min.js';
   const N = s => Fichas.norm(s).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
   const uidL = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const brl = v => fmt.brl(+v || 0);
@@ -54,8 +54,8 @@
   // PDF: camada de texto preservando linhas (agrupa por posição vertical); páginas-imagem vão para o OCR
   async function textoPdf(file, msg) {
     if (!window.pdfjsLib) throw new Error('O leitor de PDF não carregou (é preciso internet na primeira vez).');
-    if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise; let texto = '', ocr = false, conf = 95;
+    if (pdfjsLib.GlobalWorkerOptions) pdfjsLib.GlobalWorkerOptions.workerSrc = 'vendor/pdf.worker.min.js';
+    const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise; let texto = '', ocr = false, conf = 95;
     const paginas = Math.min(doc.numPages, 15);
     for (let p = 1; p <= paginas; p++) {
       msg(`Lendo a página ${p} de ${paginas}…`);
@@ -634,7 +634,7 @@
   }
   function salvarCardapio() {
     const C = ESTADO.draft; const erros = [];
-    C.itens.forEach(it => { if (it.acao === 'ignorar') return; if (!it.nome) erros.push('Há produto sem nome.'); if (it.acao === 'criar' && !(it.preco >= 0)) erros.push(`${it.nome}: informe o preço.`); if ((it.acao === 'manter' || it.acao === 'atualizar') && !it.alvoId) erros.push(`${it.nome}: escolha o produto existente.`); if (it.preco != null && (it.preco < 0 || it.preco > 100000)) erros.push(`${it.nome}: preço fora do esperado.`); });
+    C.itens.forEach(it => { if (it.acao === 'ignorar') return; if (!it.nome) erros.push('Há produto sem nome.'); if (it.acao === 'criar' && !(it.preco >= 0)) erros.push(`${esc(it.nome)}: informe o preço.`); if ((it.acao === 'manter' || it.acao === 'atualizar') && !it.alvoId) erros.push(`${esc(it.nome)}: escolha o produto existente.`); if (it.preco != null && (it.preco < 0 || it.preco > 100000)) erros.push(`${esc(it.nome)}: preço fora do esperado.`); });
     const nomesNovos = C.itens.filter(i => i.acao === 'criar').map(i => N(i.nome)); if (new Set(nomesNovos).size !== nomesNovos.length) erros.push('Há produtos novos com o mesmo nome. Ignore ou renomeie a repetição.');
     if (!C.itens.some(i => i.acao !== 'ignorar')) erros.push('Nenhum produto selecionado.');
     if (erros.length) return App.toast('Revise antes de salvar', erros[0] + (erros.length > 1 ? ` (+${erros.length - 1})` : ''), 'warn', 'alert');
@@ -647,7 +647,7 @@
           if (it.acao === 'ignorar') return;
           if (it.acao === 'manter') { r.mantidos++; return; }
           const grupos = [];
-          if (it.vars.length > 1) { const base = Math.min(...it.vars.map(v => +v.preco || 0)); const x = grupoAdicional(`Tamanho · ${it.nome}`, it.vars.map(v => ({ nome: v.nome, preco: (+v.preco || 0) - base })), 1, 1); grupos.push(x.g.id); if (x.novo) r.grupos++; if (it.preco == null) it.preco = base; }
+          if (it.vars.length > 1) { const base = Math.min(...it.vars.map(v => +v.preco || 0)); const x = grupoAdicional(`Tamanho · ${esc(it.nome)}`, it.vars.map(v => ({ nome: v.nome, preco: (+v.preco || 0) - base })), 1, 1); grupos.push(x.g.id); if (x.novo) r.grupos++; if (it.preco == null) it.preco = base; }
           it.ads.forEach(a => { const x = grupoAdicional(a.grupo, a.opcoes, a.obrigatorio ? 1 : 0, +a.maximo || 0); grupos.push(x.g.id); if (x.novo) r.grupos++; });
           const bebida = /bebida|drink|suco|refri|cerveja|vinho|dose/i.test(C.cats[it.cat].nome);
           if (it.acao === 'criar') {

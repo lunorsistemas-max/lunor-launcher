@@ -35,7 +35,7 @@ const COLLECTIONS = [
     blank: () => ({ id: uid('a'), name: '' }), canDelete: r => !TABLES.some(t => t.area === r.id) || 'Mova as mesas desta área antes de excluir.',
     fields: [['name', 'Nome da área', 'text', { req: true }]] },
   { id: 'reservas', group: 'Salão', name: 'Reservas', icon: 'calendar', list: () => RESERVATIONS,
-    title: r => `${r.time} · ${r.name}`, sub: r => `${r.size} pessoas · ${r.status}`,
+    title: r => `${r.time} · ${esc(r.name)}`, sub: r => `${r.size} pessoas · ${r.status}`,
     blank: () => ({ id: uid('r'), time: '20:00', name: '', size: 2, status: 'pendente', tier: null, note: '' }),
     fields: [['name', 'Nome', 'text', { req: true }], ['time', 'Horário', 'text', { hint: 'HH:MM' }], ['size', 'Pessoas', 'num'], ['status', 'Situação', 'select', { opts: () => opt(['pendente', 'confirmada', 'sinal pago', 'sentado']) }], ['tier', 'Nível do cliente', 'select', { opts: () => [['', '—'], ...TIERS.map(t => [t.name, t.name])] }], ['note', 'Observação', 'text']] },
 
@@ -73,7 +73,7 @@ const COLLECTIONS = [
     blank: () => ({ id: uid('u'), name: '', role: 'garcom', pin: '', initials: '', active: true }),
     after: r => { r.initials = r.name.split(' ').map(x => x[0]).join('').slice(0, 2).toUpperCase(); },
     canDelete: r => r.id !== App.state.userId || 'Você não pode excluir o próprio usuário.',
-    validate: r => /^\d{4}$/.test(r.pin) || 'O PIN precisa ter 4 dígitos.',
+    validate: r => (!r.pin && r.pinH) || /^\d{4}$/.test(r.pin) || 'O PIN precisa ter 4 dígitos.',
     fields: [['name', 'Nome', 'text', { req: true }], ['role', 'Cargo (define o que a pessoa vê)', 'select', { opts: ROLE_OPTS }], ['pin', 'PIN de 4 dígitos', 'pin'], ['active', 'Acesso ativo', 'bool']] },
   { id: 'entregadores', group: 'Pessoas', name: 'Entregadores', icon: 'bike', list: () => DRIVERS,
     title: r => r.name, sub: r => `${r.status} · ★ ${r.rating}`, idKey: 'name',
@@ -225,7 +225,7 @@ const CRUD = {
           if (isNew) L.push(next); else Object.keys(next).forEach(k => old[k] = next[k]);
           if (c.commit) c.commit(L);
           if (c.after && !isNew) c.after(old);
-          AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: isNew ? `Cadastro criado · ${c.name}` : `Cadastro alterado · ${c.name}`, obj: c.title(isNew ? next : old), why: 'Cadastros', before: isNew ? '—' : this.summary(c, rec), after: this.summary(c, next), ok: '—' });
+          AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: isNew ? `Cadastro criado · ${esc(c.name)}` : `Cadastro alterado · ${esc(c.name)}`, obj: c.title(isNew ? next : old), why: 'Cadastros', before: isNew ? '—' : this.summary(c, rec), after: this.summary(c, next), ok: '—' });
           App.closeOverlay(); Store.save(); App.toast(isNew ? 'Criado' : 'Salvo', `${c.title(next)} · já aparece em todo o sistema`, 'pos', 'check'); App.rerender(); App.dock(); App.paintIsland();
         };
         const del = $('#crDel', m);
@@ -234,7 +234,7 @@ const CRUD = {
           App.closeOverlay();
           App.confirm({ title: 'Excluir registro', text: `Excluir <b>${esc(c.title(old))}</b>? A exclusão fica registrada na auditoria.`, ok: 'Excluir', kind: 'neg', onOk: () => {
             L.splice(L.indexOf(old), 1); if (c.commit) c.commit(L);
-            AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: `Cadastro excluído · ${c.name}`, obj: c.title(old), why: 'Cadastros', before: this.summary(c, old), after: '—', ok: '—' });
+            AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: `Cadastro excluído · ${esc(c.name)}`, obj: c.title(old), why: 'Cadastros', before: this.summary(c, old), after: '—', ok: '—' });
             Store.save(); App.toast('Excluído', c.title(old), 'info', 'x'); App.rerender(); App.dock();
           } });
         };
@@ -269,11 +269,11 @@ App.register({
     })}
     <div class="adm">
       <div class="glass card adm-nav">
-        <select class="select adm-sel" id="admSel">${groups.map(g => `<optgroup label="${g}">${cols.filter(x => x.group === g).map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${x.name} (${x.list().length})</option>`).join('')}</optgroup>`).join('')}</select>
-        <div class="adm-list">${groups.map(g => `<div class="adm-g">${g}</div>${cols.filter(x => x.group === g).map(x => `<button class="adm-i ${x.id === c.id ? 'on' : ''}" data-action="admCol" data-id="${x.id}">${ic(x.icon)}<span>${x.name}</span><em>${x.list().length}</em></button>`).join('')}`).join('')}</div>
+        <select class="select adm-sel" id="admSel">${groups.map(g => `<optgroup label="${g}">${cols.filter(x => x.group === g).map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)} (${x.list().length})</option>`).join('')}</optgroup>`).join('')}</select>
+        <div class="adm-list">${groups.map(g => `<div class="adm-g">${g}</div>${cols.filter(x => x.group === g).map(x => `<button class="adm-i ${x.id === c.id ? 'on' : ''}" data-action="admCol" data-id="${x.id}">${ic(x.icon)}<span>${esc(x.name)}</span><em>${x.list().length}</em></button>`).join('')}`).join('')}</div>
       </div>
       <div class="glass card">
-        <div class="card-h"><h3>${ic(c.icon)} ${c.name} <span class="sub">${L.length} registro(s)</span></h3>
+        <div class="card-h"><h3>${ic(c.icon)} ${esc(c.name)} <span class="sub">${L.length} registro(s)</span></h3>
           <div style="position:relative;flex:1;max-width:280px;min-width:160px"><input class="input" id="admQ" placeholder="Buscar…" value="${esc(App.adm.q)}" style="padding-left:38px;height:36px"><span style="position:absolute;left:12px;top:9px;color:var(--ink-3)">${ic('search')}</span></div></div>
         <div class="list">${rows.map(r => `<button class="li clickable adm-row" data-action="crudEdit" data-id="${c.id}::${esc(String(r[kk]))}"><div class="li-main"><div class="li-t">${esc(c.title(r)) || '<span class="muted">(sem nome)</span>'}</div><div class="li-s">${esc(c.sub(r))}</div></div>${ic('chevR')}</button>`).join('') || `<div class="empty"><span class="serif">Nada por aqui</span>${q ? 'Nenhum resultado para a busca.' : 'Toque em “Novo” para criar o primeiro.'}</div>`}</div>
       </div>

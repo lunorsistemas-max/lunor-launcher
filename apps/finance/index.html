@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://brasilapi.com.br https://open.cnpja.com https://publica.cnpj.ws; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'"><script src="arquivos-seguros.js" data-max-mb="100" data-ext="pdf,xlsx,xls,ods,csv,ofx,xml,txt,json,png,jpg,jpeg,webp,tif,tiff,zip"></script><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>LUNOR Finance · Crédito PME</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -403,7 +403,7 @@ code, pre { font-family: Consolas, "Courier New", monospace; font-size: 12px; } 
   .rl-aviso { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--info-suave); color: var(--info); font-size: 13px; line-height: 1.45; white-space: pre-wrap; }
   .rl-outras button { background: var(--secundario); color: var(--texto); display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; font-weight: 500; font-size: 13px; }
   </style>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  
   <link rel="stylesheet" href="vendor/fontes/geist.css">
   <style id="tema-lunor">
   /* ===================== Tema LUNOR Finance =====================
@@ -1274,6 +1274,13 @@ async function abaDecisao(corpo, a, r) {
     h("h3", {}, "Decisões registradas"), tabela(["Data", "Decisão", "IA", "Concorda", "Categoria", { t: "Limite", num: true }, "Motivo"], a.decisoes.map((x) => h("tr", {}, h("td", {}, x.criado_em.slice(0, 16)),
       h("td", {}, selo(x.decisao, x.decisao === "negar" ? "negar" : "aprovar")), h("td", {}, rot(x.recomendacao_ia)), h("td", {}, x.concorda_com_ia ? "sim" : "não"), h("td", {}, x.categoria_divergencia || ""),
       h("td", { class: "num" }, brl(x.limite)), h("td", {}, x.motivo))), { vazio: "Nenhuma decisão ainda." }),
+    ["negada", "aprovada"].includes(a.status) && pode("analise:decidir") ? (() => { const fc = h("form", { class: "form" },
+        h("label", { style: "grid-column:1/-1" }, "O que o cliente contesta (fatos, documentos novos)", h("textarea", { name: "motivo", required: true, minlength: "10" })),
+        h("div", {}, h("button", { type: "submit" }, "Registrar contestação e reabrir")));
+      fc.addEventListener("submit", async (ev) => { ev.preventDefault(); try { await api(`/api/analises/${a.id}/contestacao`, { json: { motivo: new FormData(fc).get("motivo") } }); toast("Contestação registrada. A análise voltou para revisão humana."); rotear(); } catch (e) { toast(e.message, true); } });
+      return h("div", { class: "cartao" }, h("h3", {}, "Contestação do parecer"), h("p", { class: "sutil" }, "O cliente pode contestar a decisão. A análise volta para revisão por um analista, que registra nova decisão com motivo."), fc); })() : null,
+    (a.contestacoes || []).length ? h("div", {}, h("h3", {}, "Contestações"), tabela(["Data", "Status", "Contestação", "Resposta"], a.contestacoes.map((c) => h("tr", {}, h("td", {}, c.criado_em.slice(0, 16)), h("td", {}, c.status), h("td", {}, c.motivo), h("td", {}, c.resposta || "—"))))) : null,
+    h("div", { class: "cartao", "data-enquadramento": "" }, h("h3", {}, "Limites de uso"), h("p", { class: "sutil" }, "Ferramenta de apoio à análise. Não concede crédito, não é instituição financeira nem substitui a política de crédito, o compliance e as obrigações regulatórias (Bacen, LGPD, PLD) de quem decide. Score e parecer são indicativos, baseados apenas nos documentos enviados, e sem consulta a bureaus nesta versão.")),
     a.operacao ? h("div", { class: "cartao" }, h("h3", {}, "Operação concedida"), h("p", {}, `#${a.operacao.id} · ${brl(a.operacao.valor)} · ${a.operacao.prazo_meses} meses · status ${a.operacao.status} · próxima reanálise ${a.operacao.proxima_reanalise}`)) : null);
 }
 
@@ -1395,7 +1402,7 @@ const USUARIO_LOCAL = { id: 1, email: "analista@teste", nome: "Analista (teste)"
     "operacao:registrar", "monitoramento:executar", "contrato:gerenciar", "usuario:gerenciar", "historico:importar"] };
 const CHAVE = "credito_pme_teste_v1";
 const VAZIO = () => ({ seq: 1, analises: [], documentos: [], consentimentos: [], reenvios: [], mapeamentos: [], decisoes: [], operacoes: [], alertas: [],
-  conferencias: [], feedbacks: [], auditoria: [], contratos: [], memoria: {}, chats: {} });
+  conferencias: [], feedbacks: [], auditoria: [], contratos: [], memoria: {}, chats: {}, contestacoes: [] });
 let DB = VAZIO();
 let ARMAZENAMENTO_OK = true;
 // ---- cifragem dos dados: no programa (LUNOR Finance.exe / Launcher) a chave vem do cofre do sistema por /api/chave-dados;
@@ -1671,7 +1678,7 @@ function extrairLinhas(linhas, arquivo, anosDoc, opcoes) {
 }
 async function lerPdf(arquivo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou (verifique a conexão)");
-  const doc = await pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await arquivo.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const porPagina = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const pg = await doc.getPage(p); const c = await pg.getTextContent();
@@ -1829,7 +1836,7 @@ async function lerTiffComOcr(file) {
 }
 async function lerPdfComOcr(file, paginasAlvo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou");
-  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const confs = [];
   const alvo = (paginasAlvo && paginasAlvo.length) ? paginasAlvo : Array.from({ length: doc.numPages }, (_, i) => i + 1);
   for (const p of alvo) {
@@ -2441,7 +2448,7 @@ function responderChat(a, pergunta) {
 function visao(a) {
   const docs = DB.documentos.filter((d) => d.analise_id === a.id).map((d) => ({ id: d.id, nome: d.nome, tipos: d.tipos, metodo: d.metodo, paginas: d.paginas, status: d.status, problemas: d.problemas, ativo: d.ativo }));
   return { ...a, razao_social: a.empresa.razao_social, documentos: docs, pedidos_reenvio: DB.reenvios.filter((p) => p.analise_id === a.id), consentimentos: DB.consentimentos.filter((c) => c.analise_id === a.id),
-    decisoes: DB.decisoes.filter((x) => x.analise_id === a.id), operacao: DB.operacoes.find((o) => o.analise_id === a.id) || null, simulado: false };
+    decisoes: DB.decisoes.filter((x) => x.analise_id === a.id), contestacoes: (DB.contestacoes || []).filter((x) => x.analise_id === a.id), operacao: DB.operacoes.find((o) => o.analise_id === a.id) || null, simulado: false };
 }
 function resumoLista(a) {
   const r = a.resultado || {}; const d = r.decisao || {};
@@ -2527,12 +2534,22 @@ async function rotear_api(rota, metodo, J, opcoes, qs, m) {
     const ia = a.resultado && a.resultado.decisao ? a.resultado.decisao.recomendacao : null;
     const concorda = ia === null ? true : (J.decisao === "negar") === (ia === "negar");
     if (!concorda && !J.categoria_divergencia) erro("Sua decisão diverge da recomendação: escolha a categoria da divergência.");
+    if (a.em_contestacao) { const c = (DB.contestacoes || []).find((k) => k.id === a.em_contestacao); if (c) { c.status = "respondida"; c.respondida_em = agora(); c.resposta = J.motivo; } a.em_contestacao = null; }
     DB.decisoes.push({ id: novoId(), analise_id: a.id, criado_em: agora(), decisao: J.decisao, recomendacao_ia: ia, concorda_com_ia: concorda, categoria_divergencia: J.categoria_divergencia, limite: J.limite, prazo_meses: J.prazo_meses, taxa_mensal: J.taxa_mensal, garantias: J.garantias, motivo: J.motivo });
     a.status = J.decisao === "negar" ? "negada" : "aprovada";
     if (a.status === "aprovada") { const re = new Date(); re.setMonth(re.getMonth() + 6);
       DB.operacoes.push({ id: novoId(), analise_id: a.id, empresa: a.empresa.razao_social, cnpj: fmtCnpj(a.cnpj), valor: J.limite || a.valor_solicitado, prazo_meses: J.prazo_meses || a.prazo_meses, data_concessao: hoje(),
         classificacao: a.resultado && a.resultado.decisao ? a.resultado.decisao.classificacao : null, status: "ativa", desfecho: null, proxima_reanalise: re.toISOString().slice(0, 10) }); }
     auditar(a.id, "decisao.registrada", { decisao: J.decisao, recomendacao_ia: ia, concorda_com_ia: concorda, categoria: J.categoria_divergencia }); return { concorda_com_ia: concorda };
+  }
+  // FIN-006: contestação do parecer pelo cliente — reabre a análise para nova revisão humana, com trilha
+  if ((x = m(/^\/api\/analises\/(\d+)\/contestacao$/)) && metodo === "POST") {
+    const a = analise(x[1]); if (!J.motivo || J.motivo.trim().length < 10) erro("Descreva a contestação (mínimo 10 caracteres).");
+    if (!["negada", "aprovada"].includes(a.status)) erro("Só é possível contestar uma análise já decidida.");
+    DB.contestacoes = DB.contestacoes || [];
+    const c = { id: novoId(), analise_id: a.id, criado_em: agora(), motivo: J.motivo.trim(), solicitante: J.solicitante || "cliente", status_anterior: a.status, status: "aberta" };
+    DB.contestacoes.push(c); a.status = "aguardando_revisao"; a.em_contestacao = c.id;
+    auditar(a.id, "contestacao.aberta", { contestacao: c.id, status_anterior: c.status_anterior }); return c;
   }
   if ((x = m(/^\/api\/analises\/(\d+)\/auditoria$/))) return DB.auditoria.filter((r) => r.analise_id === Number(x[1]));
   if ((x = m(/^\/api\/analises\/(\d+)\/conferencias$/))) {
@@ -3263,6 +3280,8 @@ const EVENTO_ERRO = ["senha_incorreta", "email_desconhecido", "conta_desativada"
 const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 function usoArmazenamento() { let b = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); b += (k.length + (localStorage.getItem(k) || "").length) * 2; } } catch (e) { /* sem acesso */ } return b; }
 const tamanho = (b) => (b >= 1048576 ? num(b / 1048576, 1) + " MB" : num(b / 1024, 0) + " KB");
+// FIN-012: neutraliza "injeção de fórmula" em CSV/planilha (texto que começa com = + - @ vira texto puro)
+function celulaSegura(x) { const t = String(x ?? ""); return /^[=+\-@\t\r]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t) ? "'" + t : t; }
 function baixarTexto(texto, nome, tipo) { const url = URL.createObjectURL(new Blob([texto], { type: tipo })); const l = h("a", { href: url, download: nome }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
 
 const ABAS_ADMIN = [["visao", "Visão geral"], ["contas", "Contas"], ["acessos", "Histórico de acessos"], ["config", "Configurações"], ["marca", "Personalização"], ["dados", "Dados e backup"]];
@@ -3317,7 +3336,7 @@ async function adminAcessos(corpo) {
       tabela(["Quando", "Pessoa", "E-mail", "Evento"], l.slice(0, 300).map((e) => h("tr", {}, h("td", {}, dataHora(e.quando)), h("td", {}, e.nome || "—"), h("td", {}, e.email || "—"),
         h("td", {}, selo(EVENTOS[e.evento] || e.evento, EVENTO_ERRO.includes(e.evento) ? "alta" : e.evento === "entrada" ? "ok" : "info")))), { vazio: "Nenhum evento com esses filtros." })); };
   fPessoa.addEventListener("change", desenhar); fTipo.addEventListener("change", desenhar);
-  const csv = () => baixarTexto("﻿Data/hora;Pessoa;E-mail;Evento\r\n" + filtrados().map((e) => [dataHora(e.quando), e.nome || "", e.email || "", EVENTOS[e.evento] || e.evento].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n"),
+  const csv = () => baixarTexto("﻿Data/hora;Pessoa;E-mail;Evento\r\n" + filtrados().map((e) => [dataHora(e.quando), e.nome || "", e.email || "", EVENTOS[e.evento] || e.evento].map((x) => `"${celulaSegura(x).replace(/"/g, '""')}"`).join(";")).join("\r\n"),
     `historico-acessos-${hoje()}.csv`, "text/csv");
   const confirma = h("span", { hidden: true }, " Apagar todo o histórico de acessos? ",
     h("button", { class: "pequeno", style: "background:var(--perigo);color:#fff", onclick: () => { painelContas.limparHistorico(); toast("Histórico de acessos apagado."); rotear(); } }, "Sim, apagar"), " ",
@@ -4992,4 +5011,5 @@ d2luZzIueG1sLnJlbHNQSwECLQAUAAYACAAAACEAHUvhyL8AAAAgAQAAIwAAAAAAAAAAAAAAAADC8QYA
   }
 })();
 </script>
+<script src="lunor-ui.js" data-app="finance"></script>
 </body></html>

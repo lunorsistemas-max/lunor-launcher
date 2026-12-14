@@ -108,7 +108,7 @@
     const maxLbl = Math.max(2, Math.floor((W - pad.l - pad.r) / 44)), step = Math.ceil(items.length / maxLbl);
     items.forEach((it, i) => {
       const x0 = pad.l + i * bw, inner = bw * (o.gap ?? .28);
-      const tip = esc(`<b>${it.tip || it.l}</b>` + ser.map((s, k) => it.v[k] != null ? `<span><i style="background:${s.color}"></i>${s.name}<em>${(o.tfmt || fmt.brl0)(it.v[k])}</em></span>` : '').join(''));
+      const tip = esc(`<b>${it.tip || it.l}</b>` + ser.map((s, k) => it.v[k] != null ? `<span><i style="background:${s.color}"></i>${esc(s.name)}<em>${(o.tfmt || fmt.brl0)(it.v[k])}</em></span>` : '').join(''));
       g += `<rect x="${x0}" y="${pad.t}" width="${bw}" height="${H - pad.t - pad.b}" fill="transparent" class="bar-hit" data-tip="${tip}"/>`;
       if (stacked) {
         let up = 0, dn = 0;
@@ -176,7 +176,7 @@
   charts.donutCard = (parts, { size = 150, center = '', sub = '', fmtv = fmt.brl0 } = {}) => {
     const total = parts.reduce((s, p) => s + p.v, 0);
     return `<div class="donut-wrap"><div class="ring-wrap" style="width:${size}px;height:${size}px">${charts.donut(total > 0 ? parts : [{ name: '', v: 1, color: 'rgba(255,255,255,.12)' }], { size, stroke: 16 })}<div class="ring-c"><b style="font-size:24px">${center}</b><small>${sub}</small></div></div>
-      <div class="donut-leg">${parts.map(p => `<div class="dl-row"><i style="background:${p.color}"></i><span>${p.name}</span><b class="num">${fmt.pct(p.v / total, 0)}</b><em class="num">${fmtv(p.v)}</em></div>`).join('')}</div></div>`;
+      <div class="donut-leg">${parts.map(p => `<div class="dl-row"><i style="background:${p.color}"></i><span>${esc(p.name)}</span><b class="num">${fmt.pct(p.v / total, 0)}</b><em class="num">${fmtv(p.v)}</em></div>`).join('')}</div></div>`;
   };
   /* ---------- barras horizontais (HTML) ---------- */
   charts.hbars = (rows, { max, fmtv = fmt.brl0, color = 'var(--info)' } = {}) => {
@@ -210,7 +210,7 @@
     const hg = boxEl.querySelector('.hover-g'); hg.style.display = '';
     const hx = R.X(i); hg.querySelector('.hover-l').setAttribute('x1', hx); hg.querySelector('.hover-l').setAttribute('x2', hx);
     hg.querySelectorAll('.hover-d').forEach(c => { const s = R.series[+c.dataset.s]; const v = s.values[i]; if (v == null) { c.style.display = 'none'; } else { c.style.display = ''; c.setAttribute('cx', hx); c.setAttribute('cy', R.Y(v)); } });
-    tip.innerHTML = `<b>${R.labels[i] ?? ''}</b>` + R.series.filter(s => s.name && s.values[i] != null).map(s => `<span><i style="background:${s.color}"></i>${s.name}<em>${(s.tfmt || R.tfmt)(s.values[i])}</em></span>`).join('') + (R.extra ? R.extra(i) : '');
+    tip.innerHTML = `<b>${R.labels[i] ?? ''}</b>` + R.series.filter(s => s.name && s.values[i] != null).map(s => `<span><i style="background:${s.color}"></i>${esc(s.name)}<em>${(s.tfmt || R.tfmt)(s.values[i])}</em></span>`).join('') + (R.extra ? R.extra(i) : '');
     tip.hidden = false; place(pt.clientX, pt.clientY);
   };
   document.addEventListener('pointermove', move, { passive: true });

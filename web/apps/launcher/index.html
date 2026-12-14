@@ -404,6 +404,11 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
 .d-dica3d { position: absolute; bottom: 14px; right: 18px; z-index: 3; font: 500 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--t3); display: inline-flex; align-items: center; gap: 7px; padding: 7px 11px; border-radius: 999px; background: rgba(9,7,30,.5); border: 1px solid var(--borda); backdrop-filter: blur(8px); pointer-events: none; opacity: .0; animation: dicaIn .6s var(--ease) 1.4s forwards; }
 .d-dica3d svg { width: 13px; height: 13px; stroke: currentColor; fill: none; stroke-width: 1.6; }
 @keyframes dicaIn { to { opacity: .85; } }
+.mc-t{margin:22px 0 8px;font-size:15px;font-weight:600}.mc-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.08);flex-wrap:wrap}
+.mc-linha small{opacity:.7}.mc-acoes{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.mc-sel{background:rgba(255,255,255,.06);color:inherit;border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:8px 10px;font:inherit}
+.mc-tab{width:100%;border-collapse:collapse;font-size:13px}.mc-tab th,.mc-tab td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(255,255,255,.08)}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.btn-ic{position:relative}.pino{position:absolute;top:2px;right:2px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:#e5484d;color:#fff;font:600 10px/16px system-ui;text-align:center}
+#novid-n{min-width:8px;width:8px;height:8px;padding:0;font-size:0}
 </style>
 <script src="vendor/supabase.js"></script>
 <script src="three.min.js"></script>
@@ -449,6 +454,9 @@ kbd { font: 500 11px/1 var(--mono); padding: 5px 7px; border-radius: 7px; border
     <nav class="seg" aria-label="Seções"><button class="on" data-ir="sistemas">Sistemas</button><button data-ir="atividade">Atividade</button><button data-ir="sobre">Atalhos</button></nav>
     <div class="topo-dir">
       <div class="relogio"><b id="hora">--:--</b><span id="data"></span></div>
+      <button class="btn-ic" id="abrir-notif" aria-label="Notificações" title="Notificações"><svg class="ic" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="pino" id="notif-n" hidden></span></button>
+      <button class="btn-ic" id="abrir-novidades" aria-label="Novidades" title="Novidades"><svg class="ic" viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/></svg><span class="pino" id="novid-n" hidden></span></button>
+      <button class="btn-ic" id="abrir-ajuda" aria-label="Ajuda" title="Ajuda"><svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.7M12 17h.01"/></svg></button>
       <button class="btn-ic" id="abrir-ajustes" title="Ajustes" aria-label="Ajustes"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
       <div class="conta" id="conta"><button id="conta-btn" aria-haspopup="true"><span class="avatar" id="avatar">?</span><span class="conta-nome" id="conta-nome"></span></button></div>
     </div>
@@ -491,7 +499,7 @@ const SIS = [
     texto: "Lê balanços, DRE, SPED, notas fiscais e extratos, calcula 23 indicadores, cruza as fontes e entrega score, limite e parecer com a origem de cada número.",
     chips: ["Score de 0 a 1000", "Parecer com fontes", "Planilha de spread"],
     lista: ["Leitura de PDF, Excel, SPED, OFX e XML de NF-e", "23 indicadores, fluxo de caixa e cruzamentos", "Score por regras, confiança e limite sugerido", "Parecer em 7 seções e chat com a fonte de cada número", "Decisão, trilha de auditoria, carteira e exportação"],
-    acesso: "E-mail <code>teste</code> · senha <code>Teste</code>",
+    acesso: "Entra direto com a sua conta do Launcher. No primeiro uso fora do Launcher, o app pede para criar a sua senha de administrador.",
     acento: "#B3ADF0", fundo: "linear-gradient(130deg, #2E2585 0%, #120C55 45%, #07051A 100%)", glow: "rgba(143,135,224,.5)", tinta: "rgba(60,48,160,.4)", ceu: ["#3C2FA0", "#1A0F66", "#22134F"] },
   { id: "rms", tecla: "2", marca: "RMS", cat: "Restaurantes", nome: "LUNOR RMS",
     titulo: "O restaurante inteiro, <em>em um só sistema.</em>",
@@ -499,7 +507,7 @@ const SIS = [
     texto: "PDV, cozinha, delivery, caixa, reservas, estoque, financeiro e atividades do dia, com entrada por PIN e cada pessoa vendo só o que precisa.",
     chips: ["11 perfis por PIN", "Atividades do dia", "Copiloto e previsão"],
     lista: ["PDV, cozinha (KDS), delivery, caixa e reservas", "Estoque, compras, cardápio e qualidade", "Financeiro, metas, equipe e avaliações", "Atividades do dia por cargo, com horário", "Copiloto, radar, previsão e simulador"],
-    acesso: "Escolha um perfil · PIN <code>1234</code>",
+    acesso: "A base de demonstração tem dados fictícios. Na sua empresa, cada pessoa cria o próprio PIN no primeiro acesso.",
     acento: "#F29BB2", fundo: "linear-gradient(130deg, #6B1A47 0%, #2E0B2C 48%, #0B0516 100%)", glow: "rgba(232,96,128,.42)", tinta: "rgba(150,30,80,.4)", ceu: ["#7A1F55", "#30103F", "#1D0B33"] },
   { id: "equality", tecla: "3", marca: "EQUALITY", cat: "Home Equity", nome: "Lunor Equality",
     titulo: "Crédito com garantia de imóvel, <em>do proponente à liberação.</em>",
@@ -507,7 +515,7 @@ const SIS = [
     texto: "Proponente e participantes, imóvel e laudo, LTV, capacidade de pagamento, simulação SAC ou Price com CET, alçadas, formalização e carteira.",
     chips: ["LTV e laudo", "Simulação com CET", "Formalização"],
     lista: ["Proponente PF ou PJ, cônjuge, coobrigados e sócios", "Imóvel, matrícula, laudo e LTV", "Capacidade de pagamento e estresse", "Simulação SAC ou Price com CET", "Alçadas, formalização, carteira e alertas"],
-    acesso: "<code>teste@homeequity.com.br</code> · senha <code>HomeEquity@2026</code>",
+    acesso: "Entra direto com a sua conta do Launcher (sem senha separada).",
     acento: "#9EA8FF", fundo: "linear-gradient(130deg, #1206A0 0%, #0710E0 40%, #070540 100%)", glow: "rgba(90,110,255,.55)", tinta: "rgba(0,20,255,.35)", ceu: ["#1A2BFF", "#14067E", "#0A0A6E"] },
   { id: "market", tecla: "4", marca: "MARKET", cat: "Vendas online", nome: "LUNOR Market",
     titulo: "Sua loja online, <em>do catálogo ao Pix.</em>",
@@ -539,7 +547,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 const guardar = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 const ler = (k, p) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? p; } catch (e) { return p; } };
 let AJ = ler("lunor_launcher_ajustes", { abertura: true, rotacao: true });
-const EMBUTIDOS = { properties: { instalado: "4.0.0", url: "properties/" }, logistics: { instalado: "1.0.0", url: "logistics/" } };
+const EMBUTIDOS = { properties: { instalado: "4.1.0", url: "properties/" }, logistics: { instalado: "3.0.0", url: "logistics/" } };
 const comEmbutidos = (a) => { const o = Object.assign({}, a); for (const k in EMBUTIDOS) o[k] = Object.assign({}, o[k], { instalado: EMBUTIDOS[k].instalado }); return o; };
 let LOCAL = comEmbutidos({});          // estado vindo do programa: instalado, aberto, progresso
 let CAT = {};            // catálogo vindo do servidor: status, preço, versão de cada app
@@ -666,6 +674,7 @@ function desenharConta() {
   $("#conta-nome").textContent = nome;
 }
 async function sair() {
+  auditar("launcher", "sair");
   await fetch("/api/sair", { method: "POST" }).catch(() => {});
   if (sb) await sb.auth.signOut().catch(() => {});
 }
@@ -674,11 +683,14 @@ async function carregarAcessos() {
   const [a, l, pl] = await Promise.all([sb.from("apps").select("id,status,preco,versao"), sb.from("liberacoes").select("app"), sb.from("planos").select("*").order("ordem")]);
   CAT = {}; (a.data || []).forEach((x) => (CAT[x.id] = x));
   LIB = new Set((l.data || []).map((x) => x.app));
+  try { const ids = SIS.map((x) => x.id).filter((id) => !LIB.has(id) && !LIB.has("*"));
+    const rs = await Promise.all(ids.map((id) => sb.rpc("comercial_tem_acesso", { p_app: id })));
+    rs.forEach((r, i) => { if (r.data === true) LIB.add(ids[i]); }); } catch (e) {}
   if (pl.data && pl.data.length) PLANOS = pl.data;
   if (a.error || l.error) aviso("Não foi possível atualizar a lista de acessos. Tentando de novo em instantes.");
   try { const cf = await sb.from("config").select("chave,valor"); if (cf.data) { CFG = {}; cf.data.forEach((x) => (CFG[x.chave] = x.valor)); } } catch (e) { /* config é opcional */ }
 }
-const liberado = (id) => !!EMBUTIDOS[id] || LIB.has("*") || LIB.has(id);
+const liberado = (id) => LIB.has("*") || LIB.has(id);
 const reais = (c) => (Number(c) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const planoPorId = (id) => PLANOS.find((p) => p.id === id);
 function precoApp() { const u = planoPorId("unique"); return u ? reais(u.preco_centavos) : "R$ 1.500,00"; }
@@ -697,16 +709,21 @@ function situacao(s) {
 function botao(s, grande) {
   const st = situacao(s);
   if (st.tipo === "trancado") return `<button class="btn pri" data-planos="${s.id}">${IC.tag} ${grande ? "Ver planos · a partir de " + precoApp() : "Ver planos"}</button>`;
-  if (st.tipo === "baixando") return `<button class="btn baixando" disabled style="--p:${st.pct}%"><i></i><span>${st.instalando ? "Instalando…" : `Baixando ${st.pct}%`}</span></button>`;
+  if (st.tipo === "baixando") return st.instalando ? `<button class="btn baixando" disabled style="--p:100%"><i></i><span>Instalando…</span></button>` : `<button class="btn baixando" data-cancelar="${s.id}" title="Clique para cancelar o download" aria-label="Baixando ${st.pct}%. Clique para cancelar" style="--p:${st.pct}%"><i></i><span>Baixando ${st.pct}% · cancelar</span></button>`;
   if (st.tipo === "baixar") return `<button class="btn pri" data-baixar="${s.id}">${IC.baixar} Baixar${grande ? " " + esc(s.nome) : ""}</button>`;
   if (st.tipo === "atualizar") return `<button class="btn pri" data-baixar="${s.id}">${IC.atualizar} Atualizar para ${esc(st.versao)}</button>`;
   return `<button class="btn pri" data-abrir="${s.id}">${st.aberto ? "Nova janela" : "Abrir" + (grande ? " " + esc(s.nome) : "")} ${IC.abrir}</button>`;
 }
+// CORE-003: trilha de auditoria imutável (tabela trilha_auditoria, encadeada por hash)
+function auditar(app, acao, objeto, detalhe) { try { if (sb) sb.from("trilha_auditoria").insert({ app, acao, objeto: objeto || null, detalhe: detalhe || {} }).then(() => {}, () => {}); } catch (e) {} }
 async function abrir(id) {
+  auditar(id, "abrir", id); try { sb && sb.rpc("telemetria_registrar", { p_app: id, p_evento: "abrir", p_versao: (LOCAL[id] || {}).instalado || null }).then(() => {}, () => {}); } catch (e) {}
   const s = SIS.find((x) => x.id === id); if (!s) return;
   const st = situacao(s); if (st.tipo === "baixar" || st.tipo === "atualizar") return baixar(id); if (st.tipo !== "abrir") return;
   aviso(`Abrindo ${s.nome}…`, id);
   if (EMBUTIDOS[id]) {
+    const pr = await fetch(`/api/embutido?app=${id}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
+    if (!pr || !pr.ok) { const j = pr ? await pr.json().catch(() => ({})) : {}; aviso(j.erro || "Você não tem acesso a este sistema.", id); if (pr && pr.status === 403) { await carregarAcessos(); desenharTudo(); } return; }
     const w = window.open(EMBUTIDOS[id].url, "lunor_" + id, "popup,width=1440,height=900");
     if (!w) abrirLink(EMBUTIDOS[id].url);
     const lg = ler("lunor_launcher_ativ", []); lg.unshift({ id, ts: Date.now() }); guardar("lunor_launcher_ativ", lg.slice(0, 30)); return;
@@ -717,6 +734,7 @@ async function abrir(id) {
   desenharTudo(); setTimeout(estado, 1500);
 }
 async function baixar(id) {
+  auditar(id, "instalar", id);
   const s = SIS.find((x) => x.id === id), c = CAT[id] || {};
   const r = await fetch(`/api/instalar?app=${id}&versao=${encodeURIComponent(c.versao || "1")}`, { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }).catch(() => null);
   if (!r || !r.ok) { const j = r ? await r.json().catch(() => ({})) : {}; aviso(j.erro || "Não foi possível iniciar o download.", id); return; }
@@ -893,10 +911,11 @@ $("#destaque").addEventListener("mouseleave", () => { const p = $(".pontos"); if
 function desenharCartoes() {
   const log = ler("lunor_launcher_ativ", []); const norm = (x) => x.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); const t = norm(filtro);
   const vis = SIS.filter((s) => !t || norm([s.nome, s.cat, s.texto, ...s.chips, ...s.lista].join(" ")).includes(t));
+  const FAV = new Set(ler("lunor_fav", [])); vis.sort((x, y) => (FAV.has(y.id) ? 1 : 0) - (FAV.has(x.id) ? 1 : 0));
   $("#cartoes").innerHTML = vis.map((s) => {
     const st = situacao(s), ult = (log.find((l) => l.id === s.id) || {}).ts, L = LOCAL[s.id] || {};
     const estadoTxt = { trancado: "A partir de " + precoApp(), baixar: "Disponível para você", atualizar: "Atualização disponível", baixando: "Baixando…", abrir: st.aberto ? "Aberto agora" : "Instalado" }[st.tipo];
-    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button>${L.instalado && !EMBUTIDOS[s.id] ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
+    const menu = menuAberto === s.id ? `<div class="menu-c" role="menu"><button data-detalhes="${s.id}" role="menuitem">${IC.info}Ver detalhes e acesso</button><button data-fav="${s.id}" role="menuitem">${IC.ok}${new Set(ler("lunor_fav", [])).has(s.id) ? "Tirar dos favoritos" : "Favoritar"}</button>${L.instalado && !EMBUTIDOS[s.id] ? `<button data-remover="${s.id}" role="menuitem">${IC.lixo}Remover deste computador</button>` : ""}</div>` : "";
     const meta = st.tipo === "trancado" ? `<span>${IC.tag}Unique ${precoApp()}</span><span>${IC.cadeado}ou Personalité</span>`
       : `<span>${IC.relogio}${esc(quando(ult))}</span><span>${IC.tag}${esc(L.instalado ? "versão " + L.instalado : CAT[s.id] && CAT[s.id].versao ? "versão " + CAT[s.id].versao : "")}</span>${L.instalado ? `<span>${IC.ok}Neste computador</span>` : ""}`;
     return `<article class="cartao ${st.tipo === "trancado" ? "trancado" : ""}" style="--acento-c:${s.acento};--sombra-c:${s.glow};--tinta:${s.tinta}">
@@ -985,6 +1004,113 @@ function verPlanos(appId) {
 }
 const SETA_VOLTA = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>';
 const IC_COPIAR = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
+// ---------- CORE-020 notificações · LAU-019 novidades · CORE-018 ajuda · CORE-017 primeiros passos · LAU-020 marca ----------
+function janela(id, rotulo, html) {
+  fecharVeu(); const v = document.createElement("div"); v.className = "veu";
+  v.innerHTML = `<div class="janela pl-janela" role="dialog" aria-modal="true" aria-label="${esc(rotulo)}"><div class="pl-wrap" id="${id}">${html}</div></div>`;
+  document.body.appendChild(v); v.addEventListener("click", (ev) => { if (ev.target === v || ev.target.closest("[data-fechar]")) fecharVeu(); });
+  return v;
+}
+const cab = (t, s2) => `<div class="pl-head"><div><p class="pl-olho">LUNOR</p><h2 class="pl-h">${t}</h2>${s2 ? `<p class="pl-s">${s2}</p>` : ""}</div><button class="btn-ic" data-fechar aria-label="Fechar">${IC.x}</button></div>`;
+async function contarNotif() {
+  if (!sb || !SESSAO) return;
+  const r = await sb.from("notificacoes").select("id", { count: "exact", head: true }).is("lida_em", null);
+  const n = r.count || 0, el = $("#notif-n"); if (el) { el.hidden = !n; el.textContent = n > 9 ? "9+" : n; }
+  const nv = await sb.from("novidades").select("id").order("id", { ascending: false }).limit(1);
+  const ult = (nv.data && nv.data[0] && nv.data[0].id) || 0, el2 = $("#novid-n"); if (el2) el2.hidden = !(ult > +(localStorage.getItem("lunor_novid_vista") || 0));
+}
+async function painelNotif() {
+  janela("nt", "Notificações", cab("Notificações") + "<p>Carregando…</p>");
+  const r = await sb.from("notificacoes").select("*").order("criado_em", { ascending: false }).limit(50);
+  const L = r.data || [];
+  $("#nt").innerHTML = cab("Notificações") + (L.length ? L.map((n) => `<div class="mc-linha"><div><b>${esc(n.titulo)}</b><br><small>${esc(n.texto || "")} · ${dataBR(n.criado_em)}</small></div>
+    <div class="mc-acoes">${n.link === "minhaconta" ? `<button class="btn sec" data-minhaconta>Ver</button>` : ""}${n.lida_em ? "<small>lida</small>" : `<button class="btn sec" data-notif-lida="${n.id}">Marcar como lida</button>`}</div></div>`).join("") : `<p class="pl-s">Nenhuma notificação.</p>`);
+  contarNotif();
+}
+async function painelNovidades() {
+  janela("nv", "Novidades", cab("Novidades") + "<p>Carregando…</p>");
+  const r = await sb.from("novidades").select("*").order("id", { ascending: false }).limit(30); const L = r.data || [];
+  if (L[0]) localStorage.setItem("lunor_novid_vista", L[0].id);
+  $("#nv").innerHTML = cab("Novidades", "Versão do Launcher: " + esc($("#ver") ? $("#ver").textContent : "")) + (L.map((n) => `<div class="mc-linha"><div><b>${esc(n.titulo)}</b>${n.versao ? ` <small>v${esc(n.versao)}</small>` : ""}<br><small>${esc(n.texto)}</small></div><small>${dataBR(n.publicado_em)}</small></div>`).join("") || `<p class="pl-s">Sem novidades.</p>`);
+  contarNotif();
+}
+const AJUDA = [
+  ["Como instalo um sistema?", "Na lista de sistemas, clique em Baixar. Depois de instalado, clique em Abrir. Clicar em “Baixando…” cancela o download."],
+  ["Funciona sem internet?", "Sim. Sistemas já instalados abrem sem internet. Downloads, compras e atualizações voltam quando a conexão voltar."],
+  ["Meus dados estão seguros?", "Os dados ficam neste computador e são copiados todo dia de forma cifrada (Minha conta → Backups). A conexão com a LUNOR é sempre criptografada."],
+  ["Como pago ou troco de plano?", "Menu da conta → Minha conta. Lá estão suas assinaturas, faturas, troca de plano e cancelamento."],
+  ["Como coloco outra pessoa da empresa?", "Menu da conta → Minha conta → Usuários da sua conta. Ela entra com o próprio e-mail."],
+  ["O Launcher atualiza sozinho?", "Sim, com verificação de assinatura digital. Se uma versão nova não abrir, ele volta sozinho para a anterior."],
+  ["Atalhos de teclado", "Ctrl K busca um sistema · Enter abre o primeiro resultado · Esc limpa a busca · números 1–6 escolhem o sistema em destaque."],
+];
+async function painelAjuda() {
+  let opt = false; try { const r = await sb.from("telemetria_optout").select("usuario").limit(1); opt = !!(r.data && r.data.length); } catch (e) {}
+  janela("aj", "Ajuda", cab("Ajuda", "Dúvidas comuns. Precisa de mais? Escreva para a LUNOR pelo e-mail do seu contrato.") +
+    AJUDA.map(([p, r]) => `<details class="mc-linha" style="display:block"><summary><b>${esc(p)}</b></summary><p class="pl-s" style="margin:8px 0 0">${esc(r)}</p></details>`).join("") +
+    `<div class="mc-linha"><label for="telemetria-off">Não enviar estatísticas de uso anônimas (só contagens de abertura, sem dados seus)</label><input type="checkbox" id="telemetria-off" ${opt ? "checked" : ""}></div>
+     <div class="mc-acoes" style="margin-top:12px"><button class="btn sec" data-tour-prox="0">Ver os primeiros passos de novo</button></div>`);
+}
+const TOUR = [["Bem-vindo ao Lunor Launcher", "Aqui ficam todos os sistemas da LUNOR. Os liberados para você aparecem com Baixar ou Abrir."],
+  ["Busque e favorite", "Use a busca (Ctrl K) e favorite os sistemas que mais usa pelo menu “…” de cada cartão: eles aparecem primeiro."],
+  ["Sua conta", "No menu da conta (canto superior direito) ficam Minha conta, faturas, usuários e backups."],
+  ["Ajuda e novidades", "O botão “?” tem respostas rápidas e o botão de brilho mostra o que mudou em cada versão."]];
+function tourPasso(i) {
+  fecharVeu(); document.getElementById("tour")?.remove(); if (i >= TOUR.length) { localStorage.setItem("lunor_tour_ok", "1"); return; }
+  const d = document.createElement("div"); d.id = "tour"; d.className = "veu";
+  d.innerHTML = `<div class="janela pl-janela" role="dialog" aria-modal="true" aria-label="Primeiros passos" style="max-width:460px"><div class="pl-wrap"><p class="pl-olho">Passo ${i + 1} de ${TOUR.length}</p><h2 class="pl-h">${esc(TOUR[i][0])}</h2><p class="pl-s">${esc(TOUR[i][1])}</p>
+    <div class="mc-acoes" style="margin-top:16px"><button class="btn pri" data-tour-prox="${i + 1}">${i + 1 < TOUR.length ? "Próximo" : "Começar"}</button><button class="btn sec" data-tour-fim>Pular</button></div></div></div>`;
+  document.body.appendChild(d); d.querySelector("[data-tour-prox]").focus();
+}
+async function aplicarMarca() {
+  if (!sb || !SESSAO) return;
+  try { const eu = SESSAO.user.email.toLowerCase(); const m = await sb.from("conta_membros").select("dono").eq("email", eu).limit(1);
+    const dono = (m.data && m.data[0] && m.data[0].dono) || eu; const r = await sb.from("conta_marca").select("*").eq("dono", dono).maybeSingle();
+    const k = r.data; if (!k) return;
+    if (k.cor) document.documentElement.style.setProperty("--lavanda", k.cor);
+    const mk = $(".topo .marca small"); if (mk && k.nome) mk.textContent = k.nome;
+    if (k.logo_url) { const im = $(".topo .marca img"); if (im) { im.src = k.logo_url; im.alt = k.nome || ""; } } } catch (e) {}
+}
+async function listaBackups() {
+  try { const r = await fetch("/api/backups", { headers: { Authorization: "Bearer " + (await token()) } }); if (!r.ok) return ""; const L = await r.json();
+    return `<h3 class="mc-t">Backups deste computador</h3>` + (L.length ? L.map((b) => `<div class="mc-linha"><div>${new Date(b.em).toLocaleString("pt-BR")}<br><small>${(b.bytes / 1048576).toFixed(1)} MB · cifrado</small></div><button class="btn sec" data-restaurar="${esc(b.arquivo)}">Restaurar</button></div>`).join("") : `<p class="pl-s">O primeiro backup é feito 2 minutos depois de abrir o Launcher.</p>`);
+  } catch (e) { return ""; }
+}
+// ---------- COM-010: painel do cliente (plano, faturas, usuários) ----------
+const ST_ASS = { pendente: "Aguardando pagamento", trial: "Em teste", ativa: "Ativa", inadimplente: "Pagamento em atraso", suspensa: "Suspensa", cancelada: "Cancelada" };
+const ST_FAT = { aberta: "Em aberto", paga: "Paga", vencida: "Vencida", cancelada: "Cancelada", estornada: "Estornada" };
+const dataBR = (d) => d ? new Date(d).toLocaleDateString("pt-BR") : "—";
+async function mcAcao(fn, args, pergunta, ok) {
+  if (pergunta && !(window.LunorUI ? await LunorUI.caixa({ titulo: pergunta, texto: "Confira antes de seguir.", perigo: true }) : confirm(pergunta))) return;
+  const r = await sb.rpc(fn, args); if (r.error) { aviso(r.error.message); return; }
+  auditar("launcher", fn, JSON.stringify(args).slice(0, 180)); aviso(ok); minhaConta(); carregarAcessos().catch(() => {});
+}
+async function minhaConta() {
+  fecharVeu();
+  const v = document.createElement("div"); v.className = "veu";
+  v.innerHTML = `<div class="janela pl-janela" role="dialog" aria-modal="true" aria-label="Minha conta"><div class="pl-wrap" id="mc"><p>Carregando…</p></div></div>`;
+  document.body.appendChild(v);
+  v.addEventListener("click", (ev) => { if (ev.target === v || ev.target.closest("[data-fechar]")) fecharVeu(); });
+  const r = await sb.rpc("minha_conta"); const box = document.getElementById("mc"); if (!box) return;
+  if (r.error) { box.innerHTML = `<p>Não foi possível carregar sua conta agora. Tente de novo em instantes.</p><button class="btn sec" data-fechar>Fechar</button>`; return; }
+  const d = r.data || {}; const A = d.assinaturas || [], F = d.faturas || [], M = d.membros || [];
+  const nomeApp = (id) => (SIS.find((x) => x.id === id) || {}).nome || "Todos os sistemas";
+  const outros = (a) => planosLista().filter((p) => p.id !== a.plano_id && p.periodo === a.periodo);
+  box.innerHTML = `<div class="pl-head"><div><p class="pl-olho">LUNOR</p><h2 class="pl-h">Minha <em>conta</em></h2>
+      <p class="pl-s">${esc(SESSAO.user.email)}</p></div><button class="btn-ic" data-fechar aria-label="Fechar">${IC.x}</button></div>
+    <h3 class="mc-t">Assinaturas</h3>
+    ${A.length ? A.map((a) => `<div class="mc-linha"><div><b>${esc(a.plano)}</b> · ${esc(a.app ? nomeApp(a.app) : "Todos os sistemas")}<br>
+        <small>${esc(ST_ASS[a.status] || a.status)}${a.trial_ate && a.status === "trial" ? " até " + dataBR(a.trial_ate) : ""}${a.periodo_ate ? " · válida até " + dataBR(a.periodo_ate) : ""}${a.cancelar_no_fim ? " · cancela no fim do período" : ""}</small></div>
+        <div class="mc-acoes">${["ativa", "trial", "pendente", "inadimplente"].includes(a.status) && !a.cancelar_no_fim ? `<button class="btn sec" data-mc-cancelar="${a.id}">Cancelar</button>` : ""}
+        ${a.cancelar_no_fim && a.status === "ativa" ? `<button class="btn sec" data-mc-reativar="${a.id}">Manter assinatura</button>` : ""}
+        ${outros(a).length && a.status !== "cancelada" ? `<label class="sr" for="mc-plano-${a.id}">Trocar plano</label><select id="mc-plano-${a.id}" class="mc-sel">${outros(a).map((p) => `<option value="${esc(p.id)}">${esc(p.nome)} · ${reais(p.preco_centavos)}</option>`).join("")}</select><button class="btn sec" data-mc-trocar="${a.id}">Trocar</button>` : ""}</div></div>`).join("")
+      : `<p class="pl-s">Você ainda não tem assinatura. <button class="btn pri" data-fechar onclick="verPlanos()">Ver planos</button></p>`}
+    <h3 class="mc-t">Faturas</h3>
+    ${F.length ? `<table class="mc-tab"><thead><tr><th>Nº</th><th>Descrição</th><th>Vencimento</th><th>Valor</th><th>Situação</th><th></th></tr></thead><tbody>${F.map((f) => `<tr><td>${f.numero}</td><td>${esc(f.descricao)}</td><td>${dataBR(f.vencimento)}</td><td>${reais(f.valor_centavos)}</td><td>${esc(ST_FAT[f.status] || f.status)}${f.pago_em ? " em " + dataBR(f.pago_em) : ""}</td>
+      <td>${["aberta", "vencida"].includes(f.status) && CFG.pix_chave ? `<button class="btn pri" data-mc-pagar="${esc((A.find((a) => a.id) || {}).plano_id || "")}" data-app="">Pagar</button>` : ""}</td></tr>`).join("")}</tbody></table>` : `<p class="pl-s">Nenhuma fatura.</p>`}
+    <h3 class="mc-t">Usuários da sua conta</h3>
+    ${M.map((m) => `<div class="mc-linha"><div>${esc(m.email)} <small>${m.papel === "admin" ? "administrador" : "usuário"}</small></div><button class="btn sec" data-sem-confirmar data-mc-membro-x="${esc(m.email)}">Remover</button></div>`).join("") || `<p class="pl-s">Só você usa esta conta.</p>`}
+    <div class="mc-linha"><label class="sr" for="mc-novo-membro">E-mail do novo usuário</label><input id="mc-novo-membro" type="email" placeholder="email@empresa.com.br" class="mc-sel"><button class="btn sec" data-mc-membro-add>Adicionar</button></div>` + await listaBackups();
+}
 // passo 2: tela de confirmação (checkout) dentro do mesmo modal
 function contratar(planoId, appId) {
   const base = planosLista().find((x) => x.id === planoId) || {};
@@ -1017,6 +1143,7 @@ function contratar(planoId, appId) {
 }
 // passo 3: pagamento. Com Pix configurado, mostra QR + copia-e-cola aqui mesmo; senão, link/registro.
 async function pagar(planoId, appId) {
+  try { if (sb) { const r = await sb.rpc("assinatura_iniciar", { p_plano: planoId, p_app: appId || null }); if (r.error && !/já tem/.test(r.error.message)) aviso(r.error.message); else auditar(appId || "launcher", "assinatura_iniciar", planoId); } } catch (e) {}
   if (CFG.pix_chave) { mostrarPix(planoId, appId); return; }
   const base = planosLista().find((x) => x.id === planoId) || {};
   const p = planoPorId(planoId) || { preco_centavos: base.preco_centavos || (planoId === "unique" ? 150000 : 49999) };
@@ -1097,7 +1224,7 @@ function abrirLink(url) { const a = document.createElement("a"); a.href = url; a
 function menuConta() {
   const c = $("#conta"); const ja = $(".menu-c", c); if (ja) { ja.remove(); return; }
   const u = SESSAO.user; const m = document.createElement("div"); m.className = "menu-c"; m.setAttribute("role", "menu");
-  m.innerHTML = `<div class="quem">${esc((u.user_metadata || {}).nome || (u.user_metadata || {}).full_name || "Sua conta")}<span>${esc(u.email)}</span></div><button data-sair role="menuitem">${IC.sair}Sair da conta</button>`;
+  m.innerHTML = `<div class="quem">${esc((u.user_metadata || {}).nome || (u.user_metadata || {}).full_name || "Sua conta")}<span>${esc(u.email)}</span></div><button data-minhaconta role="menuitem">${IC.tag}Minha conta</button><button data-sair role="menuitem">${IC.sair}Sair da conta</button>`;
   c.appendChild(m);
 }
 
@@ -1127,6 +1254,23 @@ function mostrarAtualizacao(fase) {
 document.addEventListener("click", (e) => {
   const q = (s) => e.target.closest(s);
   if (q("[data-sair]")) { sair(); return; }
+  if (q("[data-fav]")) { const id = q("[data-fav]").dataset.fav; const f = new Set(ler("lunor_fav", [])); f.has(id) ? f.delete(id) : f.add(id); localStorage.setItem("lunor_fav", JSON.stringify([...f])); menuAberto = null; desenharCartoes(); return; }
+  if (q("#abrir-notif")) { painelNotif(); return; }
+  if (q("#abrir-novidades")) { painelNovidades(); return; }
+  if (q("#abrir-ajuda")) { painelAjuda(); return; }
+  if (q("[data-notif-lida]")) { sb.from("notificacoes").update({ lida_em: new Date().toISOString() }).eq("id", +q("[data-notif-lida]").dataset.notifLida).then(() => painelNotif()); return; }
+  if (q("[data-restaurar]")) { const a = q("[data-restaurar]").dataset.restaurar; if (confirm("Restaurar os dados deste backup? Feche os sistemas abertos antes. Os dados atuais ficam guardados numa cópia ao lado.")) (async () => { const r = await fetch("/api/backups?arquivo=" + encodeURIComponent(a), { method: "POST", headers: { Authorization: "Bearer " + (await token()) } }); aviso(r.ok ? "Dados restaurados." : "Não foi possível restaurar: " + ((await r.json().catch(() => ({}))).erro || r.status)); })(); return; }
+  if (q("[data-tour-prox]")) { tourPasso(+q("[data-tour-prox]").dataset.tourProx); return; }
+  if (q("[data-tour-fim]")) { localStorage.setItem("lunor_tour_ok", "1"); document.getElementById("tour")?.remove(); return; }
+  if (q("#telemetria-off")) { const on = q("#telemetria-off").checked; (on ? sb.from("telemetria_optout").insert({}) : sb.from("telemetria_optout").delete().neq("usuario", "")).then(() => aviso(on ? "Estatísticas de uso desligadas." : "Estatísticas de uso ligadas.")); return; }
+  if (q("[data-minhaconta]")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); minhaConta(); return; }
+  if (q("[data-mc-cancelar]")) { mcAcao("assinatura_cancelar", { p_id: q("[data-mc-cancelar]").dataset.mcCancelar }, "Cancelar a assinatura? Ela continua valendo até o fim do período já pago.", "Cancelamento registrado."); return; }
+  if (q("[data-mc-reativar]")) { mcAcao("assinatura_reativar", { p_id: q("[data-mc-reativar]").dataset.mcReativar }, null, "Assinatura reativada."); return; }
+  if (q("[data-mc-trocar]")) { const b = q("[data-mc-trocar]"); const sel = document.getElementById("mc-plano-" + b.dataset.mcTrocar); if (sel && sel.value) mcAcao("assinatura_trocar_plano", { p_id: b.dataset.mcTrocar, p_plano: sel.value }, "Trocar de plano? Se for um plano maior, a diferença proporcional vira uma fatura.", "Plano alterado."); return; }
+  if (q("[data-mc-pagar]")) { const b = q("[data-mc-pagar]"); fecharVeu(); verPlanos(b.dataset.app || null); setTimeout(() => mostrarPix(b.dataset.mcPagar, b.dataset.app || null), 50); return; }
+  if (q("[data-mc-membro-x]")) { mcAcao("conta_membro_remover", { p_email: q("[data-mc-membro-x]").dataset.mcMembroX }, "Remover este usuário da sua conta?", "Usuário removido."); return; }
+  if (q("[data-mc-membro-add]")) { const i = document.getElementById("mc-novo-membro"); if (i && /.+@.+\..+/.test(i.value)) mcAcao("conta_membro_adicionar", { p_email: i.value.trim() }, null, "Usuário adicionado. Ele entra com o próprio e-mail."); else aviso("Digite um e-mail válido."); return; }
+  if (q("[data-cancelar]")) { fetch("/api/cancelar?app=" + encodeURIComponent(q("[data-cancelar]").dataset.cancelar), { method: "POST" }).then(() => aviso("Download cancelado.")).catch(() => {}); return; }
   if (q("#conta-btn")) { menuConta(); return; }
   if (!q("#conta")) { const mc = $("#conta .menu-c"); if (mc) mc.remove(); }
   const mo = q("[data-mostrar]"); if (mo) { const i = document.getElementById(mo.dataset.mostrar); i.type = i.type === "password" ? "text" : "password"; mo.textContent = i.type === "password" ? "Mostrar" : "Ocultar"; return; }
@@ -1166,6 +1310,8 @@ document.addEventListener("keydown", (e) => {
 // ------------------------------------------------------------ início
 async function mostrar(sessao) {
   SESSAO = sessao; $("#carregando").classList.add("oculto");
+  setTimeout(() => { contarNotif(); aplicarMarca(); if (!localStorage.getItem("lunor_tour_ok")) tourPasso(0); }, 1200);
+  clearInterval(window._notifT); window._notifT = setInterval(contarNotif, 5 * 60 * 1000);
   if (!sessao) { $("#principal").classList.add("oculto"); $("#entrada").classList.remove("oculto"); LIB = new Set(); return; }
   $("#entrada").classList.add("oculto"); $("#principal").classList.remove("oculto");
   desenharConta(); await carregarAcessos(); await estado(); desenharTudo(); agendar();
@@ -1205,6 +1351,21 @@ function montar3D() {
   });
   if (/[?&](code|error)=/.test(location.search)) { const u = new URL(location.href); const err = u.searchParams.get("error_description"); setTimeout(() => history.replaceState(null, "", "/"), 1500); if (err) { mostrar(null); mostrarMsg(traduzir(err)); } }
 })();
+
+// LAU-012: estado de rede claro. Sistemas já instalados seguem abrindo offline.
+(function () {
+  const b = document.createElement("div");
+  b.id = "rede"; b.setAttribute("role", "status"); b.setAttribute("aria-live", "polite");
+  b.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;padding:10px 16px;border-radius:12px;background:rgba(20,20,24,.92);border:1px solid rgba(255,255,255,.14);color:#fff;font:500 13px/1.4 inherit;display:none";
+  document.body.appendChild(b);
+  const pinta = () => {
+    if (navigator.onLine) { if (b.dataset.off) { b.textContent = "Conexão restabelecida."; b.dataset.off = ""; setTimeout(() => { b.style.display = "none"; }, 2500); } return; }
+    b.dataset.off = "1"; b.style.display = "block";
+    b.textContent = "Sem internet. Os sistemas já instalados continuam abrindo; downloads, compras e atualizações voltam quando a conexão voltar.";
+  };
+  addEventListener("online", pinta); addEventListener("offline", pinta); pinta();
+})();
 </script>
+<script src="lunor-ui.js" data-app="launcher"></script>
 </body>
 </html>

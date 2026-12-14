@@ -247,18 +247,19 @@ const App = {
       if (pin.length === 4) setTimeout(() => {
         if (etapa === 'novo') {
           const fraco = /^(\d)\1{3}$/.test(pin) || ['1234', '4321', '0123', '9876'].includes(pin);
-          const usado = USERS.some(u => u.id !== pick.id && u.active !== false && u.pin === pin);
-          aviso = pin === pick.pin ? 'Escolha um PIN diferente do que você recebeu.' : fraco ? 'PIN fácil demais. Evite sequências e números repetidos.' : usado ? 'Esse PIN já é de outra pessoa. Escolha outro.' : '';
+          const usado = USERS.some(u => u.id !== pick.id && u.active !== false && PinSeg.ok(u, pin));
+          aviso = PinSeg.ok(pick, pin) ? 'Escolha um PIN diferente do que você recebeu.' : fraco ? 'PIN fácil demais. Evite sequências e números repetidos.' : usado ? 'Esse PIN já é de outra pessoa. Escolha outro.' : '';
           if (aviso) { pin = 'x'; return paint(); }
           novo = pin; pin = ''; etapa = 'conf'; return paint();
         }
         if (etapa === 'conf') {
           if (pin !== novo) { aviso = 'Os PINs não conferem. Crie de novo.'; novo = ''; pin = 'x'; etapa = 'novo'; return paint(); }
-          pick.pin = novo; delete pick.trocarPin; Store.save(); aviso = ''; etapa = '';
+          pick.pinH = PinSeg.hash(pick, novo); delete pick.pin; delete pick.trocarPin; Store.save(); aviso = ''; etapa = '';
           AUDIT.unshift({ t: fmt.time(new Date()), who: pick.name, what: 'Criou o próprio PIN', obj: 'PIN', why: 'Primeiro acesso', before: '—', after: '—', ok: '—' });
-        } else if (pin === pick.pin && pick.trocarPin) { pin = ''; etapa = 'novo'; aviso = ''; return paint(); }
-        if (etapa === '' && (pin === pick.pin || novo)) { novo = ''; this.state.userId = pick.id; this.state.role = pick.role; this.save(); this.markActive(true); L.hidden = true; L.onclick = null; document.removeEventListener('keydown', kh, true); if (pick.role === 'bar') App.kds.station = 'bar'; this.applyRole(true); this.toast(`Olá, ${pick.name.split(' ')[0]}`, `${ROLES[pick.role].name} · ${ROLES[pick.role].desc}`, 'info', ROLES[pick.role].icon); AUDIT.unshift({ t: fmt.time(new Date()), who: pick.name, what: 'Entrada no sistema', obj: 'PIN', why: '—', before: '—', after: ROLES[pick.role].name, ok: '—' }); }
-        else { pin = 'x'; paint(); if (navigator.vibrate) navigator.vibrate(120); }
+        } else if (PinSeg.ok(pick, pin) && pick.trocarPin) { pin = ''; etapa = 'novo'; aviso = ''; return paint(); }
+        if (etapa === '' && !novo && PinSeg.bloqueadoAte(pick) > Date.now()) { aviso = 'Muitas tentativas. Aguarde ' + Math.ceil((PinSeg.bloqueadoAte(pick) - Date.now()) / 1000) + ' s.'; pin = 'x'; return paint(); }
+        if (etapa === '' && (PinSeg.ok(pick, pin) || novo)) { PinSeg.acertou(pick); novo = ''; this.state.userId = pick.id; this.state.role = pick.role; this.save(); this.markActive(true); L.hidden = true; L.onclick = null; document.removeEventListener('keydown', kh, true); if (pick.role === 'bar') App.kds.station = 'bar'; this.applyRole(true); this.toast(`Olá, ${pick.name.split(' ')[0]}`, `${ROLES[pick.role].name} · ${ROLES[pick.role].desc}`, 'info', ROLES[pick.role].icon); AUDIT.unshift({ t: fmt.time(new Date()), who: pick.name, what: 'Entrada no sistema', obj: 'PIN', why: '—', before: '—', after: ROLES[pick.role].name, ok: '—' }); }
+        else { if (etapa === '') { const t = PinSeg.falhou(pick); if (t.ate > Date.now()) { aviso = 'Muitas tentativas erradas. Aguarde ' + Math.ceil((t.ate - Date.now()) / 1000) + ' s.'; AUDIT.unshift({ t: fmt.time(new Date()), who: pick.name, what: 'PIN bloqueado por tentativas', obj: 'PIN', why: t.n + ' erros', before: '—', after: '—', ok: '—' }); } } pin = 'x'; paint(); if (navigator.vibrate) navigator.vibrate(120); }
       }, 160);
     };
     const kh = e => { if (L.hidden) return; if (/^\d$/.test(e.key)) { press(e.key); e.preventDefault(); e.stopPropagation(); } else if (e.key === 'Backspace') { press('del'); e.preventDefault(); e.stopPropagation(); } else if (e.key === 'Escape' && pick) { press('back'); e.stopPropagation(); } };

@@ -2,6 +2,7 @@
 package supa
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -44,7 +45,7 @@ func (c *Client) ValidarToken(ctx context.Context, token string) (*Usuario, erro
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/auth/v1/user", nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -68,7 +69,7 @@ func (c *Client) Liberacoes(ctx context.Context, token string) (map[string]bool,
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/v1/liberacoes?select=app", nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -92,11 +93,26 @@ func (c *Client) Liberacoes(ctx context.Context, token string) (map[string]bool,
 
 // PodeApp confirma no servidor que o usuário tem liberação para o app (ou "*").
 func (c *Client) PodeApp(ctx context.Context, token, app string) (bool, error) {
-	libs, err := c.Liberacoes(ctx, token)
+	// fonte única: comercial_tem_acesso (liberação manual OU assinatura vigente)
+	corpo, _ := json.Marshal(map[string]string{"p_app": app})
+	req, _ := http.NewRequestWithContext(ctx, http.MethodPost, c.base+"/rest/v1/rpc/comercial_tem_acesso", bytes.NewReader(corpo))
+	req.Header.Set("apikey", c.anon)
+	req.Header.Set("Authorization", "Bearer "+token)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.do(req)
 	if err != nil {
 		return false, err
 	}
-	return libs["*"] || libs[app], nil
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 {
+		b, _ := io.ReadAll(resp.Body)
+		return false, fmt.Errorf("acesso %d: %s", resp.StatusCode, string(b))
+	}
+	var ok bool
+	if err := json.NewDecoder(resp.Body).Decode(&ok); err != nil {
+		return false, err
+	}
+	return ok, nil
 }
 
 // ChaveApp lê a chave de cifra do app na tabela chaves (RLS: só liberado a quem
@@ -107,7 +123,7 @@ func (c *Client) ChaveApp(ctx context.Context, token, app string) (string, error
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
 	req.Header.Set("Accept", "application/vnd.pgrst.object+json")
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return "", err
 	}
@@ -134,7 +150,7 @@ func (c *Client) BaixarLCX(ctx context.Context, token, app, versao string, prog 
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+token)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -167,10 +183,10 @@ func (c *Client) BaixarLCX(ctx context.Context, token, app, versao string, prog 
 
 // Release é um registro da tabela launcher (uma linha por SO).
 type Release struct {
-	SO        string `json:"so"`
-	Versao    string `json:"versao"`
-	SHA256    string `json:"sha256"`
-	URL       string `json:"url"`
+	SO         string `json:"so"`
+	Versao     string `json:"versao"`
+	SHA256     string `json:"sha256"`
+	URL        string `json:"url"`
 	Assinatura string `json:"assinatura"` // ed25519 base64 do binário (novo na 2.0)
 }
 
@@ -180,7 +196,7 @@ func (c *Client) UltimoRelease(ctx context.Context, so string) (*Release, error)
 	req, _ := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	req.Header.Set("apikey", c.anon)
 	req.Header.Set("Authorization", "Bearer "+c.anon)
-	resp, err := c.http.Do(req)
+	resp, err := c.do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -196,4 +212,27 @@ func (c *Client) UltimoRelease(ctx context.Context, so string) (*Release, error)
 		return nil, nil
 	}
 	return &arr[0], nil
+}
+
+// do executa a requisição repetindo com espera crescente quando a falha é
+// temporária (rede, 429 ou 5xx). Só repete métodos idempotentes (GET/HEAD).
+func (c *Client) do(req *http.Request) (*http.Response, error) {
+	idem := req.Method == http.MethodGet || req.Method == http.MethodHead
+	espera := 400 * time.Millisecond
+	for tent := 1; ; tent++ {
+		resp, err := c.http.Do(req)
+		temporaria := err != nil || resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500
+		if !idem || !temporaria || tent >= 3 || req.Context().Err() != nil {
+			return resp, err
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+		select {
+		case <-req.Context().Done():
+			return nil, req.Context().Err()
+		case <-time.After(espera):
+		}
+		espera *= 3
+	}
 }

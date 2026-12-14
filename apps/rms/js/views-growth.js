@@ -32,18 +32,18 @@ App.register({
         <div class="card-h"><h3>${ic('calendar')} Escala da semana</h3><div class="legend"><span><i style="background:color-mix(in oklab, var(--info) 40%, transparent)"></i>Almoço 10–16</span><span><i style="background:color-mix(in oklab, var(--violet) 40%, transparent)"></i>Jantar 17–00</span><span><i style="background:color-mix(in oklab, var(--warn) 40%, transparent)"></i>Dobra 11–23</span><span><i style="background:var(--neg-bg)"></i>Sem cobertura</span></div></div>
         <div style="overflow-x:auto"><div class="sched">
           <div class="sh"></div>${DAYS.map((d, i) => `<div class="sh">${d}<br><span class="muted">${WEEK_FORECAST[(i + 2) % 7].covers} cv</span></div>`).join('')}
-          ${SCHEDULE.map((r, ri) => `<div class="sn"><span class="avatar" style="width:26px;height:26px;font-size:10px">${r.staff.avatar}</span><span class="sn-t"><b>${r.staff.name.split(' ')[0]}</b><small>${r.staff.role}</small></span></div>
+          ${SCHEDULE.map((r, ri) => `<div class="sn"><span class="avatar" style="width:26px;height:26px;font-size:10px">${r.staff.avatar}</span><span class="sn-t"><b>${esc(r.staff.name.split(' ')[0])}</b><small>${r.staff.role}</small></span></div>
             ${r.week.map((c, di) => `<div class="sc ${c.k}" data-action="cycleShift" data-id="${ri}:${di}" title="Clique para alterar">${c.label}</div>`).join('')}`).join('')}
         </div></div>
       </div>
 
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('trophy')} Trilhas de treinamento</h3></div>
-        <div class="list">${STAFF.slice().sort((a, b) => a.train - b.train).slice(0, 7).map(s => `<div class="li"><span class="avatar" style="width:30px;height:30px;font-size:11px">${s.avatar}</span><div class="li-main"><div class="row between"><span class="li-t">${s.name}${s.onboarding ? ' <span class="tag info">Onboarding</span>' : ''}</span><span class="num muted">${s.train}%</span></div><div class="bar ${s.train < 50 ? 'warn' : 'pos'}" style="margin-top:6px"><i style="width:${s.train}%"></i></div><div class="li-s">${s.role} · ${s.train < 50 ? 'módulo 3: segurança alimentar' : s.train < 100 ? 'módulo final: padrão de atendimento' : 'trilha completa'}</div></div></div>`).join('')}</div>
+        <div class="list">${STAFF.slice().sort((a, b) => a.train - b.train).slice(0, 7).map(s => `<div class="li"><span class="avatar" style="width:30px;height:30px;font-size:11px">${s.avatar}</span><div class="li-main"><div class="row between"><span class="li-t">${esc(s.name)}${s.onboarding ? ' <span class="tag info">Onboarding</span>' : ''}</span><span class="num muted">${s.train}%</span></div><div class="bar ${s.train < 50 ? 'warn' : 'pos'}" style="margin-top:6px"><i style="width:${s.train}%"></i></div><div class="li-s">${s.role} · ${s.train < 50 ? 'módulo 3: segurança alimentar' : s.train < 100 ? 'módulo final: padrão de atendimento' : 'trilha completa'}</div></div></div>`).join('')}</div>
       </div>
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('megaphone')} Comunicados</h3></div>
-        <div class="list">${ANNOUNCEMENTS.map(a => `<div class="li" style="align-items:flex-start"><span class="li-ic violet">${ic('megaphone')}</span><div class="li-main"><div class="li-t" style="white-space:normal">${a.title}</div><div class="li-s" style="margin:2px 0 6px">${a.body}</div><div class="row" style="gap:8px"><div class="bar pos" style="flex:1"><i style="width:${a.reads / a.total * 100}%"></i></div><span class="muted num" style="font-size:11.5px">${a.reads}/${a.total} leram</span></div><div class="li-s" style="margin-top:4px">${a.from} · ${a.when}</div></div></div>`).join('')}</div>
+        <div class="list">${ANNOUNCEMENTS.map(a => `<div class="li" style="align-items:flex-start"><span class="li-ic violet">${ic('megaphone')}</span><div class="li-main"><div class="li-t" style="white-space:normal">${esc(a.title)}</div><div class="li-s" style="margin:2px 0 6px">${a.body}</div><div class="row" style="gap:8px"><div class="bar pos" style="flex:1"><i style="width:${a.reads / a.total * 100}%"></i></div><span class="muted num" style="font-size:11.5px">${a.reads}/${a.total} leram</span></div><div class="li-s" style="margin-top:4px">${a.from} · ${a.when}</div></div></div>`).join('')}</div>
       </div>
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('calendar')} Solicitações da equipe</h3><span class="tag">${REQUESTS.filter(r => r.status === 'pendente').length} pendentes</span></div>
@@ -52,7 +52,7 @@ App.register({
       </div>
       <div class="c-3 glass card">
         <div class="card-h"><h3>${ic('clock')} Ponto de hoje</h3></div>
-        <div class="list">${PUNCH.map(p => `<div class="li"><div class="li-main"><div class="li-t">${p.name.split(' ')[0]}</div></div><span class="mono ${p.late ? 'warn' : 'muted'}">${p.in}</span></div>`).join('')}</div>
+        <div class="list">${PUNCH.map(p => `<div class="li"><div class="li-main"><div class="li-t">${esc(p.name.split(' ')[0])}</div></div><span class="mono ${p.late ? 'warn' : 'muted'}">${p.in}</span></div>`).join('')}</div>
         <p class="muted" style="font-size:11.5px;margin:8px 0 0">Integrado ao registrador homologado. Atrasos > 10 min destacados.</p>
       </div>
       <div class="c-3 glass card">
@@ -98,12 +98,12 @@ App.register({
       <div class="c-3">${UI.kpi({ label: 'NPS', icon: 'star', value: TODAY.nps, foot: window.__LUNOR_MARCA__ ? 'sem pesquisas respondidas' : '1 reclamação aberta', spark: window.__LUNOR_MARCA__ ? null : TODAY.spark.nps, color: 'var(--violet)' })}</div>
 
       ${!TIERS.length ? `<div class="c-12 glass card"><div class="row between wrap" style="gap:12px"><div><b>Sem programa de fidelidade</b><div class="muted" style="font-size:13px">Quando quiser, crie planos (ex.: Bronze, Prata) com pontos e benefícios. Nada é cobrado do cliente até você criar.</div></div>${UI.manageBtn('planos', 'Criar programa de fidelidade').replace('btn sm ghost', 'btn primary')}</div></div>` : ''}
-      ${TIERS.map(t => `<div class="c-3"><div class="tier ${t.id}"><small>Plano ${t.price ? fmt.brl0(t.price) + '/mês' : 'gratuito'}</small><b>${t.name}</b><small style="margin-top:4px">${t.perks.slice(0, 2).join(' · ')}</small><div class="tv"><span><strong>${fmt.n(t.members)}</strong> <small>membros</small></span><small>custo ${fmt.pct(t.cost)} da receita</small></div></div></div>`).join('')}
+      ${TIERS.map(t => `<div class="c-3"><div class="tier ${t.id}"><small>Plano ${t.price ? fmt.brl0(t.price) + '/mês' : 'gratuito'}</small><b>${esc(t.name)}</b><small style="margin-top:4px">${t.perks.slice(0, 2).join(' · ')}</small><div class="tv"><span><strong>${fmt.n(t.members)}</strong> <small>membros</small></span><small>custo ${fmt.pct(t.cost)} da receita</small></div></div></div>`).join('')}
 
       <div class="c-8 glass card">
         <div class="card-h"><h3>${ic('users')} Base de clientes</h3>${UI.seg(segs.map(s => [s[0], `${s[1]} ${s[2].length}`]), App.crm.seg, 'crmSeg')}</div>
         <div class="table-wrap"><table class="table"><thead><tr><th>Cliente</th><th>Nível</th><th class="r">Visitas</th><th class="r">Última visita</th><th class="r">LTV est.</th><th>Canal</th><th>Risco</th></tr></thead><tbody>
-          ${list.map(c => `<tr style="cursor:pointer" data-action="openCustomer" data-id="${c.id}"><td style="font-weight:500">${c.name}${c.complaint ? ' <span class="tag neg">reclamação</span>' : ''}</td><td><span class="tag ${c.tier === 'Platina' ? 'violet' : c.tier === 'Ouro' ? 'warn' : c.tier === 'Prata' ? 'info' : ''}">${c.tier}</span></td><td class="r num">${c.visits}</td><td class="r num ${c.last > 40 ? 'neg' : ''}">há ${c.last} d</td><td class="r num">${restricted ? '<span class="muted">restrito</span>' : fmt.brl0(c.ltv)}</td><td class="muted">${c.channel}</td><td><span class="tag ${c.risk === 'alto' ? 'neg' : c.risk === 'médio' ? 'warn' : 'pos'}">${c.risk}</span></td></tr>`).join('')}
+          ${list.map(c => `<tr style="cursor:pointer" data-action="openCustomer" data-id="${c.id}"><td style="font-weight:500">${esc(c.name)}${c.complaint ? ' <span class="tag neg">reclamação</span>' : ''}</td><td><span class="tag ${c.tier === 'Platina' ? 'violet' : c.tier === 'Ouro' ? 'warn' : c.tier === 'Prata' ? 'info' : ''}">${c.tier}</span></td><td class="r num">${c.visits}</td><td class="r num ${c.last > 40 ? 'neg' : ''}">há ${c.last} d</td><td class="r num">${restricted ? '<span class="muted">restrito</span>' : fmt.brl0(c.ltv)}</td><td class="muted">${c.channel}</td><td><span class="tag ${c.risk === 'alto' ? 'neg' : c.risk === 'médio' ? 'warn' : 'pos'}">${c.risk}</span></td></tr>`).join('')}
         </tbody></table></div>
       </div>
       <div class="c-4 stack">
@@ -180,7 +180,7 @@ App.register({
       <div class="c-7 glass card">
         <div class="card-h"><h3>${ic('target')} Campanhas</h3></div>
         <div class="list">${CAMPAIGNS.map(c => `<div class="li" style="align-items:flex-start"><span class="li-ic ${c.incMargin < 0 ? 'neg' : 'pos'}">${ic(c.channel.includes('Outdoor') ? 'pin' : c.channel.includes('Insta') ? 'megaphone' : 'msg')}</span>
-          <div class="li-main"><div class="row between"><span class="li-t">${c.name}</span><span class="tag ${c.status === 'ativa' ? 'pos' : ''}">${c.status}</span></div>
+          <div class="li-main"><div class="row between"><span class="li-t">${esc(c.name)}</span><span class="tag ${c.status === 'ativa' ? 'pos' : ''}">${c.status}</span></div>
           <div class="li-s">${c.seg} · ${c.channel}${c.control ? ' · com grupo de controle' : ''}${c.redemptions ? ` · ${c.redemptions} resgates rastreados` : ''}</div>
           <div class="row wrap" style="gap:16px;margin-top:6px;font-size:12.5px"><span><span class="muted">Receita</span> <span class="num">${fmt.brl0(c.revenue)}</span></span><span><span class="muted">Custo</span> <span class="num">${fmt.brl0(c.cost)}</span></span><span><span class="muted">Margem incremental</span> <b class="num ${c.incMargin < 0 ? 'neg' : 'pos'}">${fmt.brl0(c.incMargin)}</b></span></div>
           ${c.note ? `<div class="warn" style="font-size:12px;margin-top:4px">${ic('alert').replace('class="ic', 'style="width:12px;height:12px;display:inline" class="ic')} ${c.note}</div>` : ''}</div></div>`).join('')}</div>
@@ -202,7 +202,7 @@ App.register({
       <div class="c-12"><div class="card-h" style="margin:6px 0 10px"><h3>${ic('calendar')} Eventos gastronômicos</h3></div>
         <div class="grid">${EVENTS.map(e => `<div class="c-4 glass card">
           <div class="row between"><span class="tag violet">${e.date}</span>${e.recurring ? `<span class="tag">${ic('refresh').replace('class="ic', 'style="width:11px;height:11px" class="ic')} ${e.recurring}</span>` : ''}</div>
-          <div class="serif" style="font-size:26px;line-height:1.1;margin:12px 0 4px">${e.name}</div>
+          <div class="serif" style="font-size:26px;line-height:1.1;margin:12px 0 4px">${esc(e.name)}</div>
           <div class="muted" style="font-size:12.5px">${e.status}</div>
           <div class="row between" style="margin-top:14px;font-size:12.5px"><span>Reservas</span><span class="num"><b>${e.booked}</b>/${e.cap}</span></div><div class="bar ${e.booked / e.cap > .85 ? 'warn' : 'pos'}" style="margin-top:6px"><i style="width:${e.booked / e.cap * 100}%"></i></div>
           <div class="row between" style="margin-top:10px;font-size:12.5px"><span>Tarefas (compras, equipe, divulgação)</span><span class="num">${e.done}/${e.tasks}</span></div><div class="bar info" style="margin-top:6px"><i style="width:${e.done / e.tasks * 100}%"></i></div>
@@ -242,7 +242,7 @@ App.register({
     <div class="grid">${groups.map(([g, n]) => { const items = list.filter(t => t.prio === g); return `<div class="c-3 stack">
       <div class="row between" style="padding:0 4px">${UI.sevTag(g)}<span class="muted num">${items.length}</span></div>
       ${items.map(t => `<div class="glass card tight" style="opacity:${t.done ? .55 : 1}">
-        <div style="font-weight:500;${t.done ? 'text-decoration:line-through' : ''}">${t.title}</div>
+        <div style="font-weight:500;${t.done ? 'text-decoration:line-through' : ''}">${esc(t.title)}</div>
         <div class="muted" style="font-size:12px;margin-top:6px;display:grid;gap:2px"><span>${ic('user').replace('class="ic', 'style="width:12px;height:12px;display:inline;vertical-align:-2px" class="ic')} ${t.owner}</span><span>${ic('clock').replace('class="ic', 'style="width:12px;height:12px;display:inline;vertical-align:-2px" class="ic')} ${t.due}</span><span>${ic('link').replace('class="ic', 'style="width:12px;height:12px;display:inline;vertical-align:-2px" class="ic')} Origem: ${t.origin}</span></div>
         <div style="font-size:11.5px;margin-top:8px;padding:6px 8px;border-radius:8px;background:var(--glass)"><span class="muted">Evidência:</span> ${t.evidence}</div>
         ${t.done ? '<span class="tag pos" style="margin-top:10px">Concluída</span>' : `<button class="btn sm" style="margin-top:10px;width:100%" data-action="completeTask" data-id="${t.id}">${ic('check')} Concluir com evidência</button>`}
@@ -252,13 +252,13 @@ App.register({
 Object.assign(App.actions, {
   taskF: (el, id) => { App.tasks.f = id; App.rerender(); },
   completeTask: (el, id) => { const t = TASKS.find(x => x.id === id);
-    App.modal({ title: 'Concluir tarefa', size: 'narrow', body: `<p style="margin-top:0"><b>${t.title}</b></p><p class="dim" style="font-size:13px">Evidência exigida: ${t.evidence}</p>
+    App.modal({ title: 'Concluir tarefa', size: 'narrow', body: `<p style="margin-top:0"><b>${esc(t.title)}</b></p><p class="dim" style="font-size:13px">Evidência exigida: ${t.evidence}</p>
       <div class="field"><label>Descrição / justificativa</label><textarea class="input" id="tkE" rows="3" placeholder="O que foi feito e qual o resultado"></textarea></div>
       <button class="btn" style="margin-top:10px;width:100%" onclick="this.innerHTML='✓ foto_balanca.jpg anexada';this.classList.add('pos')">${ic('upload')} Anexar foto ou arquivo</button>`,
       foot: `<button class="btn primary" id="tkOk">Concluir</button>`,
       onMount: m => $('#tkOk', m).onclick = () => { if (!$('#tkE', m).value.trim()) { App.toast('Evidência obrigatória', 'Descreva o que foi feito', 'warn', 'alert'); return; } t.done = true; App.closeOverlay(); App.toast('Tarefa concluída', 'Evidência registrada · resultado será medido', 'pos'); App.rerender(); App.dock(); } }); },
   newTask: () => App.modal({ title: 'Nova tarefa', size: 'narrow', body: `<div class="stack"><div class="field"><label>O que precisa ser feito</label><input class="input" id="ntT"></div>
-      <div class="row"><div class="field" style="flex:1"><label>Responsável</label><select class="select" id="ntO">${STAFF.map(s => `<option>${s.name}</option>`).join('')}</select></div><div class="field" style="flex:1"><label>Prioridade</label><select class="select" id="ntP"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option><option value="crit">Crítica</option></select></div></div>
+      <div class="row"><div class="field" style="flex:1"><label>Responsável</label><select class="select" id="ntO">${STAFF.map(s => `<option>${esc(s.name)}</option>`).join('')}</select></div><div class="field" style="flex:1"><label>Prioridade</label><select class="select" id="ntP"><option value="high">Alta</option><option value="med" selected>Média</option><option value="low">Baixa</option><option value="crit">Crítica</option></select></div></div>
       <div class="field"><label>Evidência exigida</label><input class="input" id="ntE" value="Foto ou justificativa"></div></div>`,
     foot: `<button class="btn primary" id="ntOk">Criar</button>`,
     onMount: m => { $('#ntT', m).focus(); $('#ntOk', m).onclick = () => { TASKS.unshift({ id: 't' + Date.now(), title: $('#ntT', m).value || 'Nova tarefa', owner: $('#ntO', m).value, due: 'Hoje', prio: $('#ntP', m).value, origin: 'Manual', evidence: $('#ntE', m).value, done: false }); App.closeOverlay(); App.toast('Tarefa criada', 'Responsável notificado', 'pos'); if (App.current === 'tarefas') App.rerender(); }; } }),
@@ -275,7 +275,7 @@ App.register({
       actions: `<button class="btn primary" data-action="newProc">${ic('plus')} Novo procedimento</button>`,
     })}
     <div class="glass card" style="margin-bottom:14px"><div class="chat-in" style="background:transparent;border:0;padding:0">${ic('sparkles')}<input id="mnQ" placeholder="Pergunte ao manual: “como fecho o caixa?”, “porção do bife?”, “cliente reclamou, o que faço?”"><button class="btn primary" id="mnGo">${ic('send')}</button></div><div id="mnA"></div></div>
-    <div class="grid">${MANUAL.map(m => `<div class="c-4 glass card"><div class="row between"><span class="tag">${m.area}</span><span class="tag pos">${m.version}</span></div><div class="serif" style="font-size:24px;margin:12px 0 6px;line-height:1.15">${m.title}</div><p class="dim" style="font-size:13.5px;margin:0">${m.body}</p></div>`).join('')}</div>`;
+    <div class="grid">${MANUAL.map(m => `<div class="c-4 glass card"><div class="row between"><span class="tag">${m.area}</span><span class="tag pos">${m.version}</span></div><div class="serif" style="font-size:24px;margin:12px 0 6px;line-height:1.15">${esc(m.title)}</div><p class="dim" style="font-size:13.5px;margin:0">${m.body}</p></div>`).join('')}</div>`;
   },
   mount(el) {
     const ask = () => {
@@ -302,7 +302,7 @@ App.register({
     const myTasks = TASKS.filter(t => !t.done).slice(0, 3);
     return `${UI.head({
       eyebrow: `${ic('user')} ${me.role} · desde ${me.since}`,
-      title: `${UI.greet()}, <em>${me.name.split(' ')[0]}</em>.`,
+      title: `${UI.greet()}, <em>${esc(me.name.split(' ')[0])}</em>.`,
       sub: `Seu próximo turno: <b>${row.week[(new Date().getDay() + 6) % 7].label}</b> hoje. ${ANNOUNCEMENTS.length} comunicados para ler.`,
       actions: `<button class="btn primary" data-action="clockIn">${ic('clock')} Registrar ponto</button>`,
     })}
@@ -317,11 +317,11 @@ App.register({
       </div>
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('megaphone')} Comunicados</h3></div>
-        ${ANNOUNCEMENTS.map(a => `<div class="li" style="align-items:flex-start"><span class="li-ic violet">${ic('megaphone')}</span><div class="li-main"><div class="li-t" style="white-space:normal">${a.title}</div><div class="li-s">${a.body}</div></div><button class="btn sm" data-action="readAnn" data-id="${a.id}">${a.readByMe ? '✓ Lido' : 'Confirmar leitura'}</button></div>`).join('')}
+        ${ANNOUNCEMENTS.map(a => `<div class="li" style="align-items:flex-start"><span class="li-ic violet">${ic('megaphone')}</span><div class="li-main"><div class="li-t" style="white-space:normal">${esc(a.title)}</div><div class="li-s">${a.body}</div></div><button class="btn sm" data-action="readAnn" data-id="${a.id}">${a.readByMe ? '✓ Lido' : 'Confirmar leitura'}</button></div>`).join('')}
       </div>
       <div class="c-6 glass card">
         <div class="card-h"><h3>${ic('checkSq')} Minhas tarefas e checklist</h3></div>
-        <div class="list">${myTasks.map(t => `<div class="li"><span class="li-ic ${t.prio === 'crit' ? 'neg' : 'warn'}">${ic('checkSq')}</span><div class="li-main"><div class="li-t">${t.title}</div><div class="li-s">${t.due}</div></div></div>`).join('')}</div>
+        <div class="list">${myTasks.map(t => `<div class="li"><span class="li-ic ${t.prio === 'crit' ? 'neg' : 'warn'}">${ic('checkSq')}</span><div class="li-main"><div class="li-t">${esc(t.title)}</div><div class="li-s">${t.due}</div></div></div>`).join('')}</div>
         <div style="margin-top:8px">${CHECKLISTS.abertura.slice(0, 3).map((c, i) => `<div class="check ${c.done ? 'on' : ''}" data-action="checkItem" data-id="abertura:${i}"><span class="cb">${ic('check')}</span><span class="ck-t" style="font-size:13px">${c.t}</span></div>`).join('')}</div>
       </div>
     </div>`;

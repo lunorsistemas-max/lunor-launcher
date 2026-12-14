@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://brasilapi.com.br https://open.cnpja.com https://publica.cnpj.ws; worker-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'"><script src="arquivos-seguros.js" data-max-mb="100" data-ext="pdf,xlsx,xls,ods,csv,ofx,xml,txt,json,png,jpg,jpeg,webp,tif,tiff,zip"></script><title>Reunit · Análise de Crédito</title><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
 <meta charset="utf-8">
 <title>Reunit · Análise de Crédito</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -1668,7 +1668,7 @@ function extrairLinhas(linhas, arquivo, anosDoc, opcoes) {
 }
 async function lerPdf(arquivo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou (verifique a conexão)");
-  const doc = await pdfjsLib.getDocument({ data: await arquivo.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await arquivo.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const porPagina = [];
   for (let p = 1; p <= doc.numPages; p++) {
     const pg = await doc.getPage(p); const c = await pg.getTextContent();
@@ -1807,7 +1807,7 @@ async function lerImagemComOcr(file) {
 }
 async function lerPdfComOcr(file, paginasAlvo) {
   if (!window.pdfjsLib) throw new Error("leitor de PDF não carregou");
-  const doc = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+  const doc = await pdfjsLib.getDocument({ isEvalSupported: false, data: await file.arrayBuffer() }).promise;
   const linhas = []; let texto = ""; const confs = [];
   const alvo = (paginasAlvo && paginasAlvo.length) ? paginasAlvo : Array.from({ length: doc.numPages }, (_, i) => i + 1);
   for (const p of alvo) {
@@ -3238,6 +3238,8 @@ const EVENTO_ERRO = ["senha_incorreta", "email_desconhecido", "conta_desativada"
 const dataHora = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—");
 function usoArmazenamento() { let b = 0; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); b += (k.length + (localStorage.getItem(k) || "").length) * 2; } } catch (e) { /* sem acesso */ } return b; }
 const tamanho = (b) => (b >= 1048576 ? num(b / 1048576, 1) + " MB" : num(b / 1024, 0) + " KB");
+// FIN-012: neutraliza "injeção de fórmula" em CSV/planilha (texto que começa com = + - @ vira texto puro)
+function celulaSegura(x) { const t = String(x ?? ""); return /^[=+\-@\t\r]/.test(t) && !/^-?\d+([.,]\d+)?$/.test(t) ? "'" + t : t; }
 function baixarTexto(texto, nome, tipo) { const url = URL.createObjectURL(new Blob([texto], { type: tipo })); const l = h("a", { href: url, download: nome }); document.body.appendChild(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(url), 5000); }
 
 const ABAS_ADMIN = [["visao", "Visão geral"], ["contas", "Contas"], ["acessos", "Histórico de acessos"], ["config", "Configurações"], ["marca", "Personalização"], ["dados", "Dados e backup"]];
@@ -3292,7 +3294,7 @@ async function adminAcessos(corpo) {
       tabela(["Quando", "Pessoa", "E-mail", "Evento"], l.slice(0, 300).map((e) => h("tr", {}, h("td", {}, dataHora(e.quando)), h("td", {}, e.nome || "—"), h("td", {}, e.email || "—"),
         h("td", {}, selo(EVENTOS[e.evento] || e.evento, EVENTO_ERRO.includes(e.evento) ? "alta" : e.evento === "entrada" ? "ok" : "info")))), { vazio: "Nenhum evento com esses filtros." })); };
   fPessoa.addEventListener("change", desenhar); fTipo.addEventListener("change", desenhar);
-  const csv = () => baixarTexto("﻿Data/hora;Pessoa;E-mail;Evento\r\n" + filtrados().map((e) => [dataHora(e.quando), e.nome || "", e.email || "", EVENTOS[e.evento] || e.evento].map((x) => `"${String(x).replace(/"/g, '""')}"`).join(";")).join("\r\n"),
+  const csv = () => baixarTexto("﻿Data/hora;Pessoa;E-mail;Evento\r\n" + filtrados().map((e) => [dataHora(e.quando), e.nome || "", e.email || "", EVENTOS[e.evento] || e.evento].map((x) => `"${celulaSegura(x).replace(/"/g, '""')}"`).join(";")).join("\r\n"),
     `historico-acessos-${hoje()}.csv`, "text/csv");
   const confirma = h("span", { hidden: true }, " Apagar todo o histórico de acessos? ",
     h("button", { class: "pequeno", style: "background:var(--perigo);color:#fff", onclick: () => { reunitContas.limparHistorico(); toast("Histórico de acessos apagado."); rotear(); } }, "Sim, apagar"), " ",
@@ -4961,4 +4963,5 @@ d2luZzIueG1sLnJlbHNQSwECLQAUAAYACAAAACEAHUvhyL8AAAAgAQAAIwAAAAAAAAAAAAAAAADC8QYA
   }
 })();
 </script>
+<script src="lunor-ui.js" data-app="finance"></script>
 </body></html>

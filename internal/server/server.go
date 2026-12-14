@@ -5,6 +5,8 @@ import (
 	"archive/zip"
 	"bytes"
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"io"
@@ -42,6 +44,11 @@ type Server struct {
 	apps      map[string]*estadoApp
 	vivoEm    time.Time
 	atualizac string // "", "baixando", "pronto"
+
+	cancMu  sync.Mutex
+	canc    map[string]context.CancelFunc
+	embMu   sync.Mutex
+	embPass map[string]string // passe (cookie) -> app embutido liberado
 
 	appSrv  *appServer // servidor que serve os sistemas abertos
 	baseURL string     // ex http://127.0.0.1:PORTA (do launcher)
@@ -133,9 +140,12 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/vivo", s.hVivo)
 	mux.HandleFunc("/api/estado", s.hEstado)
 	mux.HandleFunc("/api/instalar", s.hInstalar)
+	mux.HandleFunc("/api/cancelar", s.hCancelar)
+	mux.HandleFunc("/api/backups", s.hBackups)
 	mux.HandleFunc("/api/abrir", s.hAbrir)
 	mux.HandleFunc("/api/remover", s.hRemover)
 	mux.HandleFunc("/api/sair", s.hSair)
+	mux.HandleFunc("/api/embutido", s.hEmbutido)
 	mux.HandleFunc("/api/finance/decifrar", s.hFinanceDecifrar)
 	mux.HandleFunc("/api/finance/cifrar", s.hFinanceCifrar)
 	mux.HandleFunc("/", s.hEstaticos)
@@ -187,6 +197,7 @@ func (s *Server) hEstado(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	json.NewEncoder(w).Encode(map[string]any{
 		"versao":      config.Versao,
+		"ambiente":    config.Ambiente,
 		"atualizacao": atz,
 		"apps":        cp,
 	})
@@ -230,16 +241,36 @@ func (s *Server) hInstalar(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) instalar(app, versao, tok, email string) {
-	ctx := context.Background()
+	ctx, cancel := context.WithCancel(context.Background())
+	s.cancMu.Lock()
+	if s.canc == nil {
+		s.canc = map[string]context.CancelFunc{}
+	}
+	if c := s.canc[app]; c != nil {
+		c()
+	}
+	s.canc[app] = cancel
+	s.cancMu.Unlock()
+	defer func() {
+		s.cancMu.Lock()
+		delete(s.canc, app)
+		s.cancMu.Unlock()
+		cancel()
+	}()
 	dados, err := s.cli.BaixarLCX(ctx, tok, app, versao, func(b, t int64) {
 		if t > 0 {
 			s.setProg(app, "baixando "+itoa(int(b*100/t)))
 		}
 	})
+	if ctx.Err() != nil {
+		s.setProg(app, "")
+		return
+	}
 	if err != nil {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
+	Registrar("info", "instalar", "download concluído", map[string]any{"app": app, "versao": versao})
 	s.setProg(app, "instalando")
 	chave, err := s.cli.ChaveApp(ctx, tok, app)
 	if err != nil {
@@ -256,7 +287,7 @@ func (s *Server) instalar(app, versao, tok, email string) {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
-	if err := descompactar(zipBytes, dir); err != nil {
+	if err := instalarAtomico(zipBytes, dir); err != nil {
 		s.setProg(app, "erro: "+err.Error())
 		return
 	}
@@ -270,6 +301,57 @@ func (s *Server) instalar(app, versao, tok, email string) {
 	e.Instalado = versao
 	e.Progresso = ""
 	s.mu.Unlock()
+}
+
+// instalarAtomico descompacta numa pasta nova e só troca pela antiga se tudo
+// deu certo. Se falhar no meio, a versão instalada antes continua intacta.
+// (Os dados do usuário ficam no perfil do app, fora desta pasta.)
+func instalarAtomico(zipBytes []byte, dir string) error {
+	novo, velho := dir+".novo", dir+".anterior"
+	_ = os.RemoveAll(novo)
+	if err := os.MkdirAll(novo, 0o700); err != nil {
+		return err
+	}
+	if err := descompactar(zipBytes, novo); err != nil {
+		_ = os.RemoveAll(novo)
+		return err
+	}
+	_ = os.RemoveAll(velho)
+	if _, err := os.Stat(dir); err == nil {
+		if err := os.Rename(dir, velho); err != nil {
+			_ = os.RemoveAll(novo)
+			return err
+		}
+	}
+	if err := os.Rename(novo, dir); err != nil {
+		_ = os.Rename(velho, dir)
+		return err
+	}
+	_ = os.RemoveAll(velho)
+	return nil
+}
+
+// hCancelar interrompe um download em andamento.
+func (s *Server) hCancelar(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		erro(w, http.StatusMethodNotAllowed, "use POST")
+		return
+	}
+	if !loopback(r) || !origemOk(r) {
+		erro(w, http.StatusForbidden, "acesso negado")
+		return
+	}
+	app := r.URL.Query().Get("app")
+	s.cancMu.Lock()
+	c := s.canc[app]
+	s.cancMu.Unlock()
+	if c == nil {
+		erro(w, http.StatusNotFound, "nada para cancelar")
+		return
+	}
+	c()
+	s.setProg(app, "")
+	w.WriteHeader(http.StatusNoContent)
 }
 
 func (s *Server) hAbrir(w http.ResponseWriter, r *http.Request) {
@@ -437,7 +519,16 @@ func (s *Server) hEstaticos(w http.ResponseWriter, r *http.Request) {
 		s.servir(w, r, "launcher/index.html")
 		return
 	}
-	// sistemas embutidos (ex.: /properties/, /logistics/) abrem pela pasta
+	// sistemas embutidos (ex.: /properties/, /logistics/) só abrem com passe
+	// emitido por /api/embutido depois de conferir a liberação no servidor.
+	if app := embutidoDe(p); app != "" && !s.passeOk(r, app) {
+		erro(w, http.StatusForbidden, "você não tem acesso a este sistema")
+		return
+	}
+	if app := embutidoDe(p); app != "" && p == "/"+app+"/_segredo" {
+		s.hSegredoEmbutido(w, r, app)
+		return
+	}
 	if strings.HasSuffix(p, "/") {
 		p += "index.html"
 	}
@@ -585,4 +676,99 @@ func itoa(n int) string {
 		n /= 10
 	}
 	return string(b[i:])
+}
+
+// Apps embutidos no executável que exigem liberação por conta.
+var appsEmbutidos = map[string]bool{"properties": true, "logistics": true}
+
+func embutidoDe(p string) string {
+	partes := strings.SplitN(strings.TrimPrefix(p, "/"), "/", 2)
+	if len(partes) == 2 && appsEmbutidos[partes[0]] {
+		return partes[0]
+	}
+	return ""
+}
+
+func (s *Server) passeOk(r *http.Request, app string) bool {
+	c, err := r.Cookie("lunor_emb_" + app)
+	if err != nil || c.Value == "" {
+		return false
+	}
+	s.embMu.Lock()
+	defer s.embMu.Unlock()
+	return s.embPass[c.Value] == app
+}
+
+// hEmbutido confere no servidor (Supabase) se a conta pode abrir o app
+// embutido e entrega um passe em cookie HttpOnly restrito ao caminho do app.
+func (s *Server) hEmbutido(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		erro(w, http.StatusMethodNotAllowed, "use POST")
+		return
+	}
+	if _, ok := s.exigirAuth(w, r); !ok {
+		return
+	}
+	app := r.URL.Query().Get("app")
+	if !appsEmbutidos[app] {
+		erro(w, http.StatusBadRequest, "app embutido desconhecido")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+	pode, err := s.cli.PodeApp(ctx, s.tokenDe(r), app)
+	cancel()
+	if err != nil || !pode {
+		erro(w, http.StatusForbidden, "você não tem acesso a este sistema")
+		return
+	}
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		erro(w, http.StatusInternalServerError, "falha ao gerar passe")
+		return
+	}
+	v := hex.EncodeToString(b)
+	s.embMu.Lock()
+	if s.embPass == nil {
+		s.embPass = map[string]string{}
+	}
+	s.embPass[v] = app
+	s.embMu.Unlock()
+	http.SetCookie(w, &http.Cookie{Name: "lunor_emb_" + app, Value: v, Path: "/" + app + "/", HttpOnly: true, SameSite: http.SameSiteStrictMode})
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// hSegredoEmbutido guarda a chave de API de um app embutido no cofre do sistema
+// operacional (em vez do localStorage). Só responde a quem tem o passe do app.
+func (s *Server) hSegredoEmbutido(w http.ResponseWriter, r *http.Request, app string) {
+	if !origemOk(r) || s.cofre == nil {
+		erro(w, http.StatusForbidden, "acesso negado")
+		return
+	}
+	nome := "emb_ai_" + app
+	switch r.Method {
+	case http.MethodGet:
+		v, err := s.cofre.Ler(nome)
+		if err != nil {
+			erro(w, http.StatusInternalServerError, "cofre indisponível")
+			return
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		_ = json.NewEncoder(w).Encode(map[string]string{"valor": string(v)})
+	case http.MethodPut:
+		b, err := io.ReadAll(io.LimitReader(r.Body, 4096))
+		if err != nil || len(b) == 0 {
+			erro(w, http.StatusBadRequest, "valor vazio")
+			return
+		}
+		if err := s.cofre.Guardar(nome, b); err != nil {
+			erro(w, http.StatusInternalServerError, "cofre indisponível")
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	case http.MethodDelete:
+		_ = s.cofre.Apagar(nome)
+		w.WriteHeader(http.StatusNoContent)
+	default:
+		erro(w, http.StatusMethodNotAllowed, "método não permitido")
+	}
 }

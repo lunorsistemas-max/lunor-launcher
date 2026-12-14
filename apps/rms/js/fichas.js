@@ -96,9 +96,9 @@ const Fichas = (function () {
       const porc = +f.porcoes > 0 ? +f.porcoes : 1;
       (f.itens || []).forEach(it => {
         const ins = INVENTORY.find(i => i.id === it.insumoId);
-        if (!ins) { out.pendencias.push(`${f.nome}: insumo removido`); return; }
+        if (!ins) { out.pendencias.push(`${esc(f.nome)}: insumo removido`); return; }
         const q = converter(+it.qtd * (+it.fc > 0 ? +it.fc : 1), it.un, ins.unit, ins);
-        if (q == null) { out.pendencias.push(`${f.nome}: ${ins.name} sem conversão de ${nomeUn(it.un)} para ${nomeUn(ins.unit)}`); return; }
+        if (q == null) { out.pendencias.push(`${esc(f.nome)}: ${ins.name} sem conversão de ${nomeUn(it.un)} para ${nomeUn(ins.unit)}`); return; }
         consumo[ins.id] = (consumo[ins.id] || 0) + q / porc * +l.q;
       });
     });
@@ -149,7 +149,7 @@ const Fichas = (function () {
       ${f.obs ? `<p class="muted" style="font-size:12.5px">${esc(f.obs)}</p>` : ''}`,
       foot: `<button class="btn ghost" data-action="close">Fechar</button>${p && c.completo && Math.abs((+p.cost || 0) - c.porPorcao) > .005 ? `<button class="btn" id="fiCusto">Atualizar custo do produto para ${brl(c.porPorcao)}</button>` : ''}<button class="btn" id="fiExcluir">${ic('x')} Excluir ficha</button>`,
       onMount: m => {
-        const b = m.querySelector('#fiCusto'); if (b) b.onclick = () => App.confirm({ title: 'Atualizar custo?', text: `${esc(p.name)}: de ${brl(+p.cost || 0)} para ${brl(c.porPorcao)} (custo por porção da ficha).`, ok: 'Atualizar', onOk: () => { const antes = +p.cost || 0; p.cost = c.porPorcao; AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: 'Custo do produto pela ficha', obj: p.name, why: 'Ficha técnica', before: brl(antes), after: brl(p.cost), ok: '—' }); Store.save(); App.toast('Custo atualizado', p.name, 'pos', 'check'); } });
+        const b = m.querySelector('#fiCusto'); if (b) b.onclick = () => App.confirm({ title: 'Atualizar custo?', text: `${p.name}: de ${brl(+p.cost || 0)} para ${brl(c.porPorcao)} (custo por porção da ficha).`, ok: 'Atualizar', onOk: () => { const antes = +p.cost || 0; p.cost = c.porPorcao; AUDIT.unshift({ t: fmt.time(new Date()), who: App.user().name, what: 'Custo do produto pela ficha', obj: p.name, why: 'Ficha técnica', before: brl(antes), after: brl(p.cost), ok: '—' }); Store.save(); App.toast('Custo atualizado', p.name, 'pos', 'check'); } });
         m.querySelector('#fiExcluir').onclick = () => App.confirm({ title: 'Excluir ficha técnica?', text: 'Os insumos continuam cadastrados. Vendas futuras deste produto não baixarão estoque até haver outra ficha.', ok: 'Excluir', kind: 'neg', onOk: () => { const i = FICHAS.indexOf(f); if (i >= 0) FICHAS.splice(i, 1); PRODUCTS.forEach(x => { if (x.fichaId === f.id) delete x.fichaId; }); Store.save(); App.toast('Ficha excluída', f.nome, 'info', 'x'); } });
       } });
   }
