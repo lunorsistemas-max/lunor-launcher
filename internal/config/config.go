@@ -20,10 +20,10 @@ var (
 // nem no repositório: fica offline com o Gabriel. Enquanto estiver vazia, o
 // auto-update exige que o manifesto traga uma assinatura válida — sem ela, o
 // update é recusado (fail-closed).
-const UpdatePubKeyB64 = ""
+const UpdatePubKeyB64 = "TH9tV+annyy0qjoDyJN018zBeeAt1B6FNqaPE9xJZYw="
 
 // Versão deste launcher.
-const Versao = "3.8.0"
+const Versao = "3.8.1"
 
 // IdleShutdown: segundos sem nenhuma janela viva antes do launcher encerrar.
 const IdleShutdownSegundos = 45
