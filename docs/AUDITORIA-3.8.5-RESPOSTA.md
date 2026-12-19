@@ -10,6 +10,18 @@ Versão com correções: **3.8.6** (branch `claude/auditoria-3.8.6`).
 - Rótulos comerciais: Market "EM BREVE · ainda não disponível para compra"; Nexus "PROTÓTIPO · ainda não é versão comercial" (F-03/F-04, gate G7).
 - SBOM inicial (`docs/SBOM.md`).
 
+## Feito em 19/12 (segunda rodada)
+- **Supabase produção:** RLS confirmado em 51/51 tabelas. Corrigida falha crítica: `_fatura_quitar` e `_ass_mudar` (sem checagem de permissão) podiam ser chamadas sem login e permitiam quitar fatura com valor 0. `EXECUTE` revogado (migração em `docs/migracoes/2026-12-19-...`). `telemetria_limpar` e `trilha_encadear` também revogadas; `search_path` fixado em `trilha_bloquear` e `_eu`.
+- Varredura de chaves: só chaves `anon` no cliente; nenhuma service role.
+- Testes de ataque ao servidor local (`ataque_test.go`): fora do loopback, origem externa, Sec-Fetch-Site cross-site, sem token, rajada, path traversal — todos bloqueados.
+- `npm audit` do Market: 0 vulnerabilidades. Testes JS dos apps: 20/20.
+- Documentos: SECURITY.md, THIRD_PARTY_NOTICES.md, docs/POLITICA-ATUALIZACAO.md, POLITICA-BACKUP.md, COMPATIBILIDADE.md, STATUS-PRODUTOS.md, AMEACAS.md, INVENTARIO-DADOS.md (rascunho), RELEASE-CHECKLIST.md, MANUAL-LAUNCHER.md.
+
+## Pendente no Supabase (decisão sua)
+- Ligar "Leaked password protection" no painel Auth (não dá por SQL).
+- Revisar as outras ~39 funções SECURITY DEFINER expostas a `anon`; `comercial_tem_acesso` responde para qualquer e-mail quando chamada sem login (enumeração de clientes).
+- Mover extensão `pg_net` para fora do schema `public`.
+
 ## Já existia na 3.8.5 (conferido no código)
 Loopback-only, checagem de Origin/Sec-Fetch-Site, token Supabase validado no servidor para ações que mudam estado, `PodeApp` server-side, instalação atômica com retorno à versão anterior, update com hash + assinatura ed25519 e rollback, backup AES-GCM.
 
