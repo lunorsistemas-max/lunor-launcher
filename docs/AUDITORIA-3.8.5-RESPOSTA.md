@@ -17,9 +17,12 @@ Versão com correções: **3.8.6** (branch `claude/auditoria-3.8.6`).
 - `npm audit` do Market: 0 vulnerabilidades. Testes JS dos apps: 20/20.
 - Documentos: SECURITY.md, THIRD_PARTY_NOTICES.md, docs/POLITICA-ATUALIZACAO.md, POLITICA-BACKUP.md, COMPATIBILIDADE.md, STATUS-PRODUTOS.md, AMEACAS.md, INVENTARIO-DADOS.md (rascunho), RELEASE-CHECKLIST.md, MANUAL-LAUNCHER.md.
 
+## Revisão das funções expostas (19/12)
+37 funções SECURITY DEFINER chamáveis sem login revisadas: 35 têm checagem adequada ou são públicas de propósito (loja/mesa/pedido por token). Corrigidas: `comercial_tem_acesso` (enumeração de clientes) e `rms_marcas_extras` (sem limite de tentativas). Testado: anônimo com e-mail de cliente → false; cliente logado → true.
+Risco aceito: `rms_previa_cupom` permite testar códigos de cupom sem login (baixo impacto).
+
 ## Pendente no Supabase (decisão sua)
 - Ligar "Leaked password protection" no painel Auth (não dá por SQL).
-- Revisar as outras ~39 funções SECURITY DEFINER expostas a `anon`; `comercial_tem_acesso` responde para qualquer e-mail quando chamada sem login (enumeração de clientes).
 - Mover extensão `pg_net` para fora do schema `public`.
 
 ## Já existia na 3.8.5 (conferido no código)

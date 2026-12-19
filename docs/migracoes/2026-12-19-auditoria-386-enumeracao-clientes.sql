@@ -1,0 +1,6 @@
+-- Aplicada em produção em 19/12/2026. Revisão das 37 funções SECURITY DEFINER expostas a anon:
+-- 35 OK (checagem por _eu/is_central_admin, por chave de integração, por token >=24 ou dados públicos da loja).
+-- Corrigidas:
+--  * comercial_tem_acesso: sem login respondia se qualquer e-mail era cliente. Agora só service_role/admin consultam e-mail de terceiros.
+--  * rms_marcas_extras: ganhou limite de tentativas sem login (20/IP e 5/e-mail a cada 10 min).
+-- Texto completo aplicado: ver histórico de migrações do Supabase "auditoria_386_enumeracao_clientes".
