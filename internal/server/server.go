@@ -149,7 +149,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("/api/finance/decifrar", s.hFinanceDecifrar)
 	mux.HandleFunc("/api/finance/cifrar", s.hFinanceCifrar)
 	mux.HandleFunc("/", s.hEstaticos)
-	return mux
+	return protegido(mux)
 }
 
 // SetBaseURL informa a própria URL do launcher (para origem/SSO).
